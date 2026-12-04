@@ -1106,7 +1106,7 @@ object AppSettings {
         playbackSpeed.value = prefs.getFloat(KEY_SPEED, 1.0f)
         themeMode.value = runCatching {
             ThemeMode.valueOf(prefs.getString(KEY_THEME, null) ?: "DARK")
-        }.getOrDefault(ThemeMode.DARK)
+        }.getOrDefault(ThemeMode.DARK).let { if (it == ThemeMode.LIGHT) it else ThemeMode.DARK }
         appFont.value = runCatching {
             AppFont.valueOf(prefs.getString(KEY_APP_FONT, null) ?: AppFont.DEFAULT.name)
         }.getOrDefault(AppFont.DEFAULT)
@@ -1140,7 +1140,7 @@ object AppSettings {
         VideoThumbnails.square = squareVideoThumbnails.value
         smartVersionAlignment.value = prefs.getBoolean(KEY_SMART_VERSION_ALIGNMENT, true)
         reduceDynamicBlur.value = prefs.getBoolean(KEY_REDUCE_BLUR, false)
-        disableBlendEffects.value = prefs.getBoolean(KEY_DISABLE_BLEND_EFFECTS, false)
+        disableBlendEffects.value = themeMode.value == ThemeMode.LIGHT
         liquidGlass.value = false
         glassPerformance.value = prefs.getBoolean(KEY_GLASS_PERFORMANCE, false)
         progressiveBlur.value = prefs.getBoolean(KEY_PROGRESSIVE_BLUR, false)
@@ -1163,12 +1163,7 @@ object AppSettings {
         fullBleedArtwork.value = true
         fullBleedDetailArtwork.value = false
         showTotalDuration.value = prefs.getBoolean(KEY_SHOW_TOTAL_DURATION, false)
-        // The old legacy mesh switch answers until a theme has been picked.
-        playerTheme.value = runCatching {
-            PlayerTheme.valueOf(prefs.getString(KEY_PLAYER_THEME, null).orEmpty())
-        }.getOrElse {
-            if (prefs.getBoolean(KEY_LEGACY_MESH_GRADIENT, false)) PlayerTheme.LEGACY else PlayerTheme.DEFAULT
-        }
+        playerTheme.value = if (themeMode.value == ThemeMode.LIGHT) PlayerTheme.SIMPLE else PlayerTheme.DEFAULT
         lastPlayerScreen.value = runCatching {
             LastPlayerScreen.valueOf(
                 prefs.getString(KEY_LAST_PLAYER_SCREEN, null) ?: LastPlayerScreen.MAIN.name,
@@ -1550,8 +1545,11 @@ object AppSettings {
     }
 
     fun setThemeMode(value: ThemeMode) {
-        themeMode.value = value
-        prefs.edit().putString(KEY_THEME, value.name).apply()
+        val resolved = if (value == ThemeMode.LIGHT) ThemeMode.LIGHT else ThemeMode.DARK
+        themeMode.value = resolved
+        setPlayerTheme(if (resolved == ThemeMode.LIGHT) PlayerTheme.SIMPLE else PlayerTheme.DEFAULT)
+        setDisableBlendEffects(resolved == ThemeMode.LIGHT)
+        prefs.edit().putString(KEY_THEME, resolved.name).apply()
     }
 
     fun setAppFont(value: AppFont) {
