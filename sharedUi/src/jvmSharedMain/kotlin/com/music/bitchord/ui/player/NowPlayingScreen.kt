@@ -1910,15 +1910,16 @@ fun NowPlayingScreen(
     // besides the sleeve.
     val playerActions: @Composable () -> Unit = {
         if (!sideways && !lyricsOpen && !queueOpen && ratingHost.supportsSongRatings) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceEvenly) {
-                LynerPlayerAction(BitChordIcons.AirPlay, stringResource(Res.string.lyner_player_connection), openAudioOutput)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                LynerPlayerAction(BitChordIcons.AirPlay, stringResource(Res.string.lyner_player_connection), openAudioOutput, modifier = Modifier.weight(1f))
                 LynerPlayerAction(
                     BitChordIcons.Star,
                     if (songRating > 0) "${songRating}/5" else stringResource(Res.string.lyner_player_rating),
                     { showRating = true },
                     selected = songRating > 0,
+                    modifier = Modifier.weight(1f),
                 )
-                LynerPlayerAction(BitChordIcons.Queue, stringResource(Res.string.lyner_player_queue), toggleQueue)
+                LynerPlayerAction(BitChordIcons.Queue, stringResource(Res.string.lyner_player_queue), toggleQueue, modifier = Modifier.weight(1f))
             }
         } else {
             PlayerActionRow(
@@ -4989,9 +4990,10 @@ private fun LynerPlayerAction(
     label: String,
     onClick: () -> Unit,
     selected: Boolean = false,
+    modifier: Modifier = Modifier,
 ) {
     Column(
-        modifier = Modifier.clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick)
+        modifier = modifier.clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
