@@ -81,17 +81,20 @@ internal suspend fun renderLyricsShareCard(
  * is drawn over it per frame by [LyricsCardPainter], so the share video and the
  * sheet's preview can animate the words without laying anything out again.
  */
+internal enum class LynerCardBackground { GRADIENT, NEUTRAL, COVER }
+
 internal suspend fun lyricsCardPainter(
     context: Context,
     card: LyricsShareRequest,
     story: Boolean = false,
     showLogo: Boolean = true,
     transparent: Boolean = false,
+    background: LynerCardBackground = LynerCardBackground.GRADIENT,
 ): LyricsCardPainter = withContext(Dispatchers.Default) {
     val type = Fonts(context)
     val cover = card.artworkUrl?.let { loadBitmap(context, it) }
     val layout = if (story) {
-        layoutStory(context, type, card, cover, showLogo, transparent)
+        layoutStory(context, type, card, cover, showLogo, transparent, background)
     } else {
         layoutCard(context, type, card, cover, showLogo, transparent)
     }
@@ -193,6 +196,7 @@ private fun layoutStory(
     cover: Bitmap?,
     showLogo: Boolean,
     transparent: Boolean,
+    background: LynerCardBackground,
 ): CardLayout {
     val height = MAX_CARD_H
     val bitmap = Bitmap.createBitmap(CARD_W, height.roundToInt(), Bitmap.Config.ARGB_8888)
@@ -200,7 +204,7 @@ private fun layoutStory(
     if (!transparent) drawPlayerBackdrop(canvas, card.backdrop, height)
     val left = (CARD_W - STORY_PANEL_W) / 2f
     val contentW = STORY_PANEL_W - STORY_PAD * 2
-    val thumb = if (card.lines.isEmpty()) 144f else STORY_THUMB
+    val thumb = if (card.lines.isEmpty()) { if (background == LynerCardBackground.COVER) 112f else 144f } else STORY_THUMB
     val headerH = thumb + 42f
     val footerH = if (showLogo) 76f else 0f
     val plan = fittestPlan(type, card.lines, STORY_PANEL_MAX_H - STORY_PAD * 2 - headerH - footerH, contentW, STORY_LADDER)
@@ -208,7 +212,20 @@ private fun layoutStory(
     val top = (height - panelH) / 2f
     val panel = RectF(left, top, left + STORY_PANEL_W, top + panelH)
     val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x66000000 }
+    canvas.save()
+    canvas.clipPath(Path().apply { addRoundRect(panel, STORY_RADIUS, STORY_RADIUS, Path.Direction.CW) })
+    when (background) {
+        LynerCardBackground.NEUTRAL -> canvas.drawColor(0xFF252525.toInt())
+        LynerCardBackground.COVER -> if (cover != null) {
+            val scale = maxOf(panel.width() / cover.width, panel.height() / cover.height)
+            val w = cover.width * scale
+            val h = cover.height * scale
+            canvas.drawBitmap(cover, null, RectF(panel.centerX() - w / 2, panel.centerY() - h / 2, panel.centerX() + w / 2, panel.centerY() + h / 2), Paint(Paint.FILTER_BITMAP_FLAG))
+        }
+        LynerCardBackground.GRADIENT -> Unit
+    }
     canvas.drawRoundRect(panel, STORY_RADIUS, STORY_RADIUS, fill)
+    canvas.restore()
     val x = left + STORY_PAD
     val thumbY = top + STORY_PAD
     drawArtwork(canvas, cover, card.song.title, x, thumbY, thumb, false)
