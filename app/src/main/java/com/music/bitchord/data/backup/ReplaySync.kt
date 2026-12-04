@@ -57,6 +57,7 @@ data class DeviceManifest(
     val months: Map<String, String> = emptyMap(),
     /** That device's settings, restored only by restoring as it. */
     val settings: Map<String, Backup.PrefValue> = emptyMap(),
+    val ratings: Backup.RatingBackup? = null,
 ) {
     companion object {
         const val SCHEMA = 1
@@ -268,6 +269,7 @@ object ReplaySync {
                 versionName = BuildConfig.VERSION_NAME,
                 months = hashes,
                 settings = AppSettings.exportPrefs().mapNotNull { (k, v) -> Backup.PrefValue.of(v)?.let { k to it } }.toMap(),
+                ratings = Backup.exportRatings(),
             )
             val written = DriveApi.put(
                 token = token,
@@ -355,6 +357,7 @@ object ReplaySync {
         val listing = Listing(DriveApi.listAll(token))
         val manifestFile = listing.manifests[device.deviceId] ?: error("That device is no longer in Google Drive")
         val manifest = readManifest(token, manifestFile)
+        val ratings = manifest.ratings?.also { Backup.validateRatings(it) }
         val files = listing.months[device.deviceId].orEmpty()
         val months = manifest.months.keys.filter { it in files }.sorted()
 
@@ -383,6 +386,14 @@ object ReplaySync {
         ListeningStats.importAll(combined)
         AppSettings.importPrefs(manifest.settings.mapValues { it.value.decoded() })
         SearchHistory.reload()
+        ratings?.let { remoteRatings ->
+            val localRatings = if (keepLocal) Backup.exportRatings() else null
+            val combinedRatings = if (localRatings == null) remoteRatings else Backup.RatingBackup(
+                notes = remoteRatings.notes + localRatings.notes,
+                metadata = remoteRatings.metadata.filterKeys { it !in localRatings.notes } + localRatings.metadata,
+            )
+            Backup.restoreRatings(combinedRatings)
+        }
 
         // What is in Drive for this partition is exactly what came down, so
         // the next sync uploads only what this phone adds to it.
