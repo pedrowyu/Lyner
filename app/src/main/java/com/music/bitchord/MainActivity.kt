@@ -5669,6 +5669,11 @@ private fun BitChordApp(
                 onNameChosen = ListenTogether::setNickname,
                 onSignIn = { webSession = WebSessionMode.SIGN_IN },
                 onFinish = AppSettings::setOnboardingComplete,
+                onOpenDriveDevices = {
+                    AppSettings.setOnboardingComplete()
+                    navigator.push(AppRoute.DriveBackup)
+                    navigator.push(AppRoute.DriveDevices)
+                },
             )
         }
 

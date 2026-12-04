@@ -1510,4 +1510,11 @@
     <string name="lyner_category_language_hint">Choose the app language</string>
     <string name="lyner_category_offline_title">Downloads &amp; storage</string>
     <string name="lyner_category_advanced_title">Advanced</string>
+    <string name="onboarding_step">Step %1$d of %2$d</string>
+    <string name="onboarding_drive_title">Keep your listening history</string>
+    <string name="onboarding_drive_body">Connect Google Drive to back up your listening history and Replay. This is optional and separate from YouTube sign-in.</string>
+    <string name="onboarding_drive_warning">Without a backup, you may lose your listening history if you uninstall Lyner, clear its data or change devices. You can connect Google Drive later in Settings.</string>
+    <string name="onboarding_drive_connected">Google Drive connected: %1$s</string>
+    <string name="onboarding_drive_connecting">Connecting…</string>
+    <string name="onboarding_drive_skip">Continue without backup</string>
 </resources>
