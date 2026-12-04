@@ -50,6 +50,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -87,13 +88,23 @@ fun ReplayShareSheet(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var poster by remember { mutableStateOf<Bitmap?>(null) }
-    var failed by remember { mutableStateOf(false) }
-    var saved by remember { mutableStateOf(false) }
+    val configuration = LocalConfiguration.current
+    val previewWidth = minOf(
+        (configuration.screenWidthDp * 0.58f).dp,
+        (configuration.screenHeightDp * 0.36f * 9f / 16f).dp,
+        240.dp,
+    )
+    var poster by remember(summary, page, holder, memberSince) { mutableStateOf<Bitmap?>(null) }
+    var failed by remember(summary, page, holder, memberSince) { mutableStateOf(false) }
+    var saved by remember(summary, page, holder, memberSince) { mutableStateOf(false) }
+    var saving by remember(summary, page, holder, memberSince) { mutableStateOf(false) }
 
-    LaunchedEffect(summary, page) {
+    LaunchedEffect(summary, page, holder, memberSince) {
         poster = runCatching { renderReplayPoster(context, summary, holder, memberSince, page) }
-            .onFailure { failed = true }
+            .onFailure {
+                if (it is kotlinx.coroutines.CancellationException) throw it
+                failed = true
+            }
             .getOrNull()
     }
 
@@ -127,7 +138,7 @@ fun ReplayShareSheet(
         // nobody scrolls past, and the targets are the point of the sheet.
         Box(
             Modifier
-                .fillMaxWidth(0.42f)
+                .width(previewWidth)
                 .align(Alignment.CenterHorizontally)
                 .aspectRatio(9f / 16f)
                 .clip(RoundedCornerShape(18.dp))
@@ -173,11 +184,20 @@ fun ReplayShareSheet(
                 label = if (saved) stringResource(R.string.saved) else stringResource(R.string.save),
                 icon = Icons.Rounded.Download,
                 accent = false,
-                enabled = ready && !saved,
+                enabled = ready && !saved && !saving,
+                saved = saved,
+                busy = saving,
                 modifier = Modifier.weight(1f),
             ) {
                 val image = poster ?: return@ShareAction
-                scope.launch { saved = saveToGallery(context, image, summary.label) }
+                saving = true
+                scope.launch {
+                    try {
+                        saved = saveToGallery(context, image, summary.label)
+                    } finally {
+                        saving = false
+                    }
+                }
             }
             ShareAction(
                 label = stringResource(R.string.share),
@@ -251,7 +271,7 @@ internal fun ShareAction(
             // The sides carried nothing but the label's own advance, so the
             // words sat against the pill's edges; the vertical rhythm is the
             // one the Replay's buttons use.
-            .padding(horizontal = 18.dp, vertical = 15.dp),
+            .padding(horizontal = 10.dp, vertical = 14.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -282,18 +302,19 @@ internal fun ShareAction(
                         modifier = Modifier.size(19.dp),
                     )
                 }
-                Spacer(Modifier.width(10.dp))
+                Spacer(Modifier.width(6.dp))
                 Text(
                     text = when (now) {
                         ActionState.BUSY -> busyLabel ?: label
                         ActionState.SAVED -> savedLabel ?: label
                         ActionState.IDLE -> label
                     },
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.bodyLarge,
                     fontWeight = FontWeight.W700,
                     color = foreground,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
+                    overflow = TextOverflow.Clip,
                 )
             }
         }
