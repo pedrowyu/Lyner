@@ -20,6 +20,10 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
+import java.time.YearMonth
+import java.time.Month
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -48,70 +52,89 @@ class ReplayState(
      * chips were switched to This month.
      */
     val memberSince: String?,
+    val month: YearMonth = YearMonth.now(),
+    val availableMonths: List<YearMonth> = emptyList(),
+    val annualAvailable: Boolean = LocalDate.now().month == Month.DECEMBER,
+    val onMonthChange: (YearMonth) -> Unit = {},
 )
 
 /**
- * @param active whether the Replay is open in any of its three forms — the
- *   page, the stories, the share sheet. The state is hoisted to the app so all
- *   three read one set of numbers, and this is what stops that hoisting from
- *   costing a file merge on every cold start for a page most launches never
- *   open. It also means reopening Replay re-reads: whatever has been played
- *   since is on it.
- * @param pageOpen whether the Replay page is open (on the stack, or showing
- *   its stories or share sheet). Only there can a tab other than Lifetime be
- *   picked: everywhere else, the Library cards above all, the period is
- *   Lifetime, and the page opens on Lifetime again each time.
+ * The ordinary Replay opens on the current month. An archived month is a
+ * user selection, while a null month follows the calendar as it rolls over.
  */
 @Composable
 fun rememberReplayState(active: Boolean, pageOpen: Boolean): Pair<ReplayState, (ReplayPeriod) -> Unit> {
-    var picked by rememberSaveable { mutableStateOf(ReplayPeriod.ALL_TIME) }
-    LaunchedEffect(pageOpen) { if (!pageOpen) picked = ReplayPeriod.ALL_TIME }
-    // Read straight off [pageOpen] rather than waiting for the reset above, so
-    // the frame the page closes on already asks for Lifetime.
-    val period = if (pageOpen) picked else ReplayPeriod.ALL_TIME
+    var picked by rememberSaveable { mutableStateOf(ReplayPeriod.THIS_MONTH) }
+    var pickedMonth by rememberSaveable { mutableStateOf<String?>(null) }
+    var today by remember { mutableStateOf(LocalDate.now()) }
+    LaunchedEffect(active) {
+        if (!active) return@LaunchedEffect
+        while (true) {
+            today = LocalDate.now()
+            delay(15_000L)
+        }
+    }
+    LaunchedEffect(pageOpen) {
+        if (!pageOpen) {
+            picked = ReplayPeriod.THIS_MONTH
+            pickedMonth = null
+        }
+    }
+    val annualAvailable = today.month == Month.DECEMBER
+    val period = if (pageOpen && annualAvailable && picked == ReplayPeriod.THIS_YEAR)
+        ReplayPeriod.THIS_YEAR else ReplayPeriod.THIS_MONTH
+    val currentMonth = YearMonth.from(today)
+    val month = if (pageOpen) pickedMonth?.let { runCatching { YearMonth.parse(it) }.getOrNull() }
+        ?.takeIf { it <= currentMonth } ?: currentMonth else currentMonth
     var summary by remember { mutableStateOf<ReplaySummary?>(null) }
     var loading by remember { mutableStateOf(true) }
     var memberSince by remember { mutableStateOf<String?>(null) }
+    var months by remember { mutableStateOf<List<YearMonth>>(emptyList()) }
 
-    LaunchedEffect(active) {
+    LaunchedEffect(period, month, active) {
         if (!active) return@LaunchedEffect
-        // A directory listing, so off the composition's thread.
-        memberSince = withContext(Dispatchers.IO) {
-            ListeningStats.allMonths().firstOrNull()?.let {
+        suspend fun refresh() {
+            summary = if (period == ReplayPeriod.THIS_MONTH) ListeningStats.month(month)
+                else ListeningStats.summary(period)
+            val recorded = withContext(Dispatchers.IO) { ListeningStats.allMonths() }
+            months = (recorded + currentMonth).distinct().filter { it <= currentMonth }.sortedDescending()
+            memberSince = recorded.minOrNull()?.let {
                 "%02d/%02d".format(Locale.ROOT, it.monthValue, it.year % 100)
             }
+            loading = false
         }
-    }
-    LaunchedEffect(period, active) {
-        if (!active) return@LaunchedEffect
-        // Only the first read shows a spinner. Switching period must not blank
-        // the charts for the beat it takes to merge the files — that reads as
-        // the page breaking rather than as it answering a different question.
-        loading = summary == null
-        summary = ListeningStats.summary(period)
-        loading = false
-
-        // Artist pictures and pages arrive after the page has been built — see
-        // [ArtistFacts.revision] — so the charts are rebuilt when they do.
-        //
-        // Collected inside the effect rather than as composed state on purpose:
-        // this function is called from the app's root, so a revision held as
-        // state would recompose the whole tree every time a lookup landed, even
-        // with the Replay closed. `collectLatest` gives the debounce for free —
-        // a burst of lookups cancels each pending delay and only the last one
-        // gets as far as a rebuild.
-        // So do other devices' months, when a sync brings newer ones down.
-        merge(ArtistFacts.revision.drop(1), ListeningStats.peerRevision.drop(1)).collectLatest {
+        loading = true
+        refresh()
+        // Refresh live totals even if no artist artwork or Drive sync changes.
+        merge(
+            ArtistFacts.revision.drop(1).map { Unit },
+            ListeningStats.peerRevision.drop(1).map { Unit },
+            flow { while (true) { delay(15_000L); emit(Unit) } },
+        ).collectLatest {
             delay(SETTLE_MILLIS)
-            summary = ListeningStats.summary(period)
+            refresh()
         }
     }
-    // The page keeps the last tab's charts up while the next one is read (see
-    // above). Outside it they would be the wrong numbers: the tab the page was
-    // left on, shown on the Library's Lifetime cards until Lifetime arrives.
-    val shown = summary?.takeIf { pageOpen || it.period == period }
-    return ReplayState(period, shown, loading || (summary != null && shown == null), memberSince) to
-        { next: ReplayPeriod -> picked = next }
+    val shown = summary?.takeIf {
+        it.period == period && (period != ReplayPeriod.THIS_MONTH || it.monthKey == month.toString())
+    }
+    return ReplayState(
+        period = period,
+        summary = shown,
+        loading = loading || shown == null,
+        memberSince = memberSince,
+        month = month,
+        availableMonths = (months + currentMonth).distinct().sortedDescending(),
+        annualAvailable = annualAvailable,
+        onMonthChange = { selected ->
+            if (selected <= currentMonth) {
+                picked = ReplayPeriod.THIS_MONTH
+                pickedMonth = selected.takeUnless { it == currentMonth }?.toString()
+            }
+        },
+    ) to { next ->
+        if (next == ReplayPeriod.THIS_MONTH || (next == ReplayPeriod.THIS_YEAR && annualAvailable)) picked = next
+    }
 }
 
 /** How long a burst of artist lookups is allowed to settle before a rebuild. */
@@ -191,7 +214,7 @@ fun ReplaySummary.storyHeadline(context: Context, page: ReplayStoryPage): List<H
     ReplayStoryPage.SUMMARY -> runs(
         context.getString(R.string.replay_summary_start) to false,
         " " to false,
-        if (period == ReplayPeriod.THIS_WEEK) context.getString(R.string.replay_summary_end_week) to true else label to true,
+        if (period == ReplayPeriod.THIS_WEEK) context.getString(R.string.replay_summary_end_week) to true else localizedLabel(context) to true,
         if (period == ReplayPeriod.THIS_WEEK) " in music." to false else " in music." to false,
     )
 }
@@ -211,11 +234,13 @@ fun ReplayPeriod.localizedTab(context: Context): String = when (this) {
     ReplayPeriod.ALL_TIME -> context.getString(R.string.replay_period_lifetime)
 }
 
+fun localizedMonth(month: YearMonth): String =
+    DateTimeFormatter.ofPattern("MMMM yyyy", Locale.getDefault()).format(month)
+        .replaceFirstChar { it.titlecase(Locale.getDefault()) }
+
 fun ReplaySummary.localizedLabel(context: Context): String = when (period) {
     ReplayPeriod.THIS_WEEK -> "This week"
-    ReplayPeriod.THIS_MONTH -> DateTimeFormatter.ofPattern("MMMM yyyy", Locale.getDefault())
-        .format(LocalDate.now())
-        .replaceFirstChar { it.titlecase(Locale.getDefault()) }
+    ReplayPeriod.THIS_MONTH -> localizedMonth(monthKey?.let { runCatching { YearMonth.parse(it) }.getOrNull() } ?: YearMonth.now())
     ReplayPeriod.THIS_YEAR -> LocalDate.now().year.toString()
     ReplayPeriod.ALL_TIME -> context.getString(R.string.all_time)
 }

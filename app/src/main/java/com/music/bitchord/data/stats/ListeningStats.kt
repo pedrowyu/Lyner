@@ -321,6 +321,17 @@ object ListeningStats {
      * files, and the one being written to is flushed first so that the page
      * agrees with what has just been playing.
      */
+    /** A calendar month, including an unfinished month, with its own shareable label. */
+    suspend fun month(month: YearMonth): ReplaySummary = withContext(Dispatchers.IO) {
+        require(month <= YearMonth.now())
+        flushAndAwait()
+        val merged = MergedBucket()
+        bucketsOf(month).forEach(merged::add)
+        merged.toSummary(ReplayPeriod.THIS_MONTH, month.atDay(1)).copy(
+            monthKey = month.toString(),
+        )
+    }
+
     suspend fun summary(period: ReplayPeriod): ReplaySummary = withContext(Dispatchers.IO) {
         flushAndAwait()
         val today = LocalDate.now()
@@ -1214,6 +1225,8 @@ data class ReplaySummary(
     val distinctAlbums: Int,
     /** The earliest month with anything in it, `YYYY-MM`. */
     val since: String?,
+    /** ISO calendar month for a monthly Replay, including archived months. */
+    val monthKey: String? = null,
 ) {
     val minutes: Long get() = totalMs / 60_000
     val hours: Long get() = totalMs / 3_600_000

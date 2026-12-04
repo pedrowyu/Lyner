@@ -132,8 +132,8 @@ fun ReplayScreen(
     // this page composes it again, and landing a second time threw away
     // wherever it had been scrolled to. Saveable, so it outlives that trip —
     // the page's state is kept while it is on the back stack.
-    var landed by rememberSaveable(landingPage, state.period) { mutableStateOf(false) }
-    LaunchedEffect(landingPage, state.period, summary == null) {
+    var landed by rememberSaveable(landingPage, state.period, state.month.toString()) { mutableStateOf(false) }
+    LaunchedEffect(landingPage, state.period, state.month, summary == null) {
         if (landed) return@LaunchedEffect
         val target = when {
             landingPage == ReplayStoryPage.INTRO || landingPage == ReplayStoryPage.MINUTES -> 0
@@ -278,12 +278,36 @@ private fun Heading(state: ReplayState, onPeriodChange: (ReplayPeriod) -> Unit, 
             color = textColor,
         )
         Text(
-            text = state.summary?.localizedLabel(context) ?: state.period.localizedChip(context),
+            text = if (state.period == ReplayPeriod.THIS_MONTH) localizedMonth(state.month)
+                else state.summary?.localizedLabel(context) ?: state.period.localizedChip(context),
             style = MaterialTheme.typography.titleMedium,
             color = textColor.copy(alpha = 0.6f),
         )
         Spacer(Modifier.height(14.dp))
-        PeriodPicker(state.period, onPeriodChange, dark)
+        if (state.annualAvailable) {
+            PeriodPicker(state.period, onPeriodChange, dark)
+        }
+        if (state.period == ReplayPeriod.THIS_MONTH) {
+            LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                items(state.availableMonths, key = { it.toString() }) { month ->
+                    val selected = month == state.month
+                    Text(
+                        localizedMonth(month),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.W700,
+                        color = if (selected) Color.White else textColor,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(if (selected) Color(0xFF6D28D9) else textColor.copy(alpha = 0.10f))
+                            .clickable { state.onMonthChange(month) }
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                    )
+                }
+            }
+        }
         Spacer(Modifier.height(18.dp))
     }
 }
@@ -311,7 +335,7 @@ private fun PeriodPicker(selected: ReplayPeriod, onSelect: (ReplayPeriod) -> Uni
             .padding(3.dp),
         horizontalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        ReplayPeriod.entries.forEach { period ->
+        listOf(ReplayPeriod.THIS_MONTH, ReplayPeriod.THIS_YEAR).forEach { period ->
             val active = period == selected
             val background by animateColorAsState(
                 if (active) textColor.copy(alpha = 0.92f) else Color.Transparent,
