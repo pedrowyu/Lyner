@@ -198,75 +198,34 @@ private fun layoutStory(
     val bitmap = Bitmap.createBitmap(CARD_W, height.roundToInt(), Bitmap.Config.ARGB_8888)
     val canvas = Canvas(bitmap)
     if (!transparent) drawPlayerBackdrop(canvas, card.backdrop, height)
-
     val left = (CARD_W - STORY_PANEL_W) / 2f
     val contentW = STORY_PANEL_W - STORY_PAD * 2
-    // The song sits on its own lighter band across the foot of the card.
-    val bandH = STORY_BAND_PAD * 2 + STORY_THUMB
-    val lyricRoom = STORY_PANEL_MAX_H - STORY_PAD * 2 - bandH
-    val plan = fittestPlan(type, card.lines, lyricRoom, contentW, STORY_LADDER)
-    val panelH = STORY_PAD + plan.content + STORY_PAD + bandH
+    val thumb = if (card.lines.isEmpty()) 144f else STORY_THUMB
+    val headerH = thumb + 42f
+    val footerH = if (showLogo) 76f else 0f
+    val plan = fittestPlan(type, card.lines, STORY_PANEL_MAX_H - STORY_PAD * 2 - headerH - footerH, contentW, STORY_LADDER)
+    val panelH = maxOf(STORY_PANEL_W, STORY_PAD * 2 + headerH + plan.content + footerH)
     val top = (height - panelH) / 2f
     val panel = RectF(left, top, left + STORY_PANEL_W, top + panelH)
-
-    // Frosted glass, faked on a software canvas: the backdrop is already a
-    // blur, so a light grey veil — lighter than the frame, as Apple's is — and
-    // a hairline rim read as the same material.
-    val fill = Paint(Paint.ANTI_ALIAS_FLAG)
-    fill.color = 0x12000000
+    val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x66000000 }
     canvas.drawRoundRect(panel, STORY_RADIUS, STORY_RADIUS, fill)
-    fill.color = 0x1FFFFFFF
-    canvas.drawRoundRect(panel, STORY_RADIUS, STORY_RADIUS, fill)
-    val rim = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE
-        strokeWidth = 2f
-        color = 0x1FFFFFFF
-    }
-    val bandTop = panel.bottom - bandH
-    canvas.save()
-    canvas.clipPath(Path().apply { addRoundRect(panel, STORY_RADIUS, STORY_RADIUS, Path.Direction.CW) })
-    fill.color = 0x1AFFFFFF
-    canvas.drawRect(panel.left, bandTop, panel.right, panel.bottom, fill)
-    canvas.restore()
-    canvas.drawRoundRect(panel, STORY_RADIUS, STORY_RADIUS, rim)
-
     val x = left + STORY_PAD
-
-    // The song, and under it the app it came from in place of Apple's "Music".
-    val thumbY = bandTop + STORY_BAND_PAD
-    drawArtwork(canvas, cover, card.song.title, x, thumbY, STORY_THUMB, false)
-    val textX = x + STORY_THUMB + 28f
-    val room = left + STORY_PANEL_W - STORY_PAD - textX
-    // Title and artist at one size and nearly one brightness, as in Apple's:
-    // the credit is read, not skimmed past.
-    val title = type.body(36f, Color.WHITE, bold = true)
-    val artist = type.body(36f, 0xE6FFFFFF.toInt())
-    val lines = if (showLogo) 3 else 2
-    // The credit's lines, centred as a block on the sleeve beside them.
-    val lineH = 44f
-    var baseline = thumbY + (STORY_THUMB - lineH * lines) / 2f + lineH - 10f
-    canvas.drawText(ellipsised(card.song.title, title, room), textX, baseline, title)
-    baseline += lineH
-    canvas.drawText(ellipsised(card.song.artist, artist, room), textX, baseline, artist)
+    val thumbY = top + STORY_PAD
+    drawArtwork(canvas, cover, card.song.title, x, thumbY, thumb, false)
+    val textX = x + thumb + 28f
+    val room = panel.right - STORY_PAD - textX
+    val title = type.body(if (card.lines.isEmpty()) 48f else 36f, Color.WHITE, bold = true)
+    val artist = type.body(if (card.lines.isEmpty()) 40f else 32f, 0xE6FFFFFF.toInt())
+    canvas.drawText(ellipsised(card.song.title, title, room), textX, thumbY + thumb * 0.43f, title)
+    canvas.drawText(ellipsised(card.song.artist, artist, room), textX, thumbY + thumb * 0.80f, artist)
     if (showLogo) {
-        baseline += lineH
-        val brand = type.body(30f, 0x99FFFFFF.toInt(), bold = true)
-        val mark = runCatching { ResourcesCompat.getDrawable(context.resources, R.drawable.ic_logo, null) }.getOrNull()
-        var brandX = textX
-        if (mark != null) {
-            val markH = 22f
-            val markW = markH * mark.intrinsicWidth / mark.intrinsicHeight.coerceAtLeast(1)
-            mark.setTint(0x99FFFFFF.toInt())
-            mark.setBounds(
-                brandX.toInt(), (baseline - markH).toInt(),
-                (brandX + markW).toInt(), baseline.toInt(),
-            )
-            mark.draw(canvas)
-            brandX += markW + 8f
-        }
-        canvas.drawText(BRAND, brandX, baseline, brand)
+        val baseline = panel.bottom - STORY_PAD
+        val mark = ResourcesCompat.getDrawable(context.resources, R.drawable.ic_launcher_foreground, null)
+        mark?.setBounds(x.toInt(), (baseline - 52f).toInt(), (x + 52f).toInt(), baseline.toInt())
+        mark?.draw(canvas)
+        canvas.drawText("Lyner", x + 60f, baseline - 8f, type.body(38f, Color.WHITE, bold = true))
     }
-    return CardLayout(bitmap.width, bitmap.height, bitmap, place(plan, x, top + STORY_PAD))
+    return CardLayout(bitmap.width, bitmap.height, bitmap, place(plan, x, thumbY + headerH))
 }
 
 /**
