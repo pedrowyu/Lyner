@@ -300,7 +300,7 @@ private val VERSION_PILL_ART_INSET = 12.dp
  * short enough to still be reading as artwork where it ends reads as a picture
  * that was cut off rather than one that ran out.
  */
-private const val HERO_FADE_FRACTION = 0.50f
+private const val HERO_FADE_FRACTION = 0.62f
 /** Kept transparent so the cover remains edge-to-edge, while aiding icon contrast. */
 /** A modest floor while a subview replaces the hero with its blurred artwork backdrop. */
 private const val SUBVIEW_STATUS_SCRIM_MIN_ALPHA = 0.40f
@@ -2817,6 +2817,15 @@ fun NowPlayingScreen(
                             .then(if (!frostOff) Modifier.hazeSource(queueHaze, zIndex = -1f) else Modifier)
                             .graphicsLayer { alpha = fullArtworkBackdropAlpha },
                     )
+                    // Keep the artwork itself untouched; deepen only the portrait
+                    // player's ambient mesh, fading the tint out as panels open.
+                    if (artworkMeshBackdrop && !spotifyCanvasPresentation && !videoMode) {
+                        Box(
+                            Modifier.matchParentSize().drawBehind {
+                                drawRect(Color.Black.copy(alpha = 0.36f * (1f - fullArtworkBackdropAlpha)))
+                            },
+                        )
+                    }
                 }
 
                 // Mount once, behind the controls. A known portrait aspect changes the
