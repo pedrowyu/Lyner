@@ -140,8 +140,8 @@ android {
     productFlavors {
         create("dev") {
             dimension = "env"
-            applicationId = "com.dev.bitchord"
-            resValue("string", "app_name", "BitChord Dev")
+            applicationId = "com.music.lyner"
+            resValue("string", "app_name", "Lyner")
         }
         create("prod") {
             dimension = "env"
