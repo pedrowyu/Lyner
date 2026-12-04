@@ -48,8 +48,8 @@ val lastfmSecret: String = (
  * the screen. See ListenTogether.DEFAULT_SERVER.
  */
 val listenTogetherServer: String = (
-    localProps.getProperty("LISTEN_TOGETHER_SERVER")
-        ?: System.getenv("LISTEN_TOGETHER_SERVER")
+    localProps.getProperty("LISTEN_TOGETHER_SERVER")?.trim()?.takeIf { it.isNotEmpty() }
+        ?: System.getenv("LISTEN_TOGETHER_SERVER")?.trim()?.takeIf { it.isNotEmpty() }
         ?: "https://bitchord-listen-together.onrender.com"
     ).trim().trimEnd('/')
 
