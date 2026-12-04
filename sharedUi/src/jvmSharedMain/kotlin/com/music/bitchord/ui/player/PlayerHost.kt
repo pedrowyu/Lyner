@@ -10,6 +10,7 @@ import com.music.bitchord.data.listentogether.PartyMember
 import com.music.bitchord.data.lyrics.LyricLine
 import com.music.bitchord.data.lyrics.LyricsSource
 import com.music.bitchord.data.model.Song
+import com.music.bitchord.data.model.ShelfItem
 import com.music.bitchord.data.settings.AudioQuality
 import com.music.bitchord.data.settings.LastPlayerScreen
 import com.music.bitchord.data.settings.PlayerTheme
@@ -37,6 +38,7 @@ interface PlayerHost {
 
     /** Personal ratings are separate from account likes. Zero means unrated. */
     val supportsSongRatings: Boolean get() = false
+    val ratedSongs: StateFlow<List<RatedSong>> get() = NoRatedSongs
     fun songRating(song: Song): Int = 0
     fun setSongRating(song: Song, rating: Int) = Unit
 
@@ -190,6 +192,11 @@ interface PlayerHost {
     @Composable
     fun LyricsShareSheet(hazeState: HazeState, request: LyricsShareRequest, onDismiss: () -> Unit) = Unit
 }
+
+/** A saved rating with the real track metadata available at rating time. */
+data class RatedSong(val item: ShelfItem, val rating: Int, val playable: Boolean)
+
+private val NoRatedSongs = MutableStateFlow<List<RatedSong>>(emptyList())
 
 private val NoCast = MutableStateFlow(CastUi())
 
