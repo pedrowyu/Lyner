@@ -60,6 +60,22 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val main = Handler(Looper.getMainLooper())
 
+    private val ratingPrefs by lazy {
+        app.getSharedPreferences("lyner_song_ratings", Context.MODE_PRIVATE)
+    }
+
+    override val supportsSongRatings: Boolean get() = true
+
+    override fun songRating(song: Song): Int =
+        ratingPrefs.getInt(song.videoId, 0).coerceIn(0, 5)
+
+    override fun setSongRating(song: Song, rating: Int) {
+        require(rating in 0..5)
+        ratingPrefs.edit().apply {
+            if (rating == 0) remove(song.videoId) else putInt(song.videoId, rating)
+        }.apply()
+    }
+
     override val autoMixVisualState get() = AutoMixVisualFeed.state
 
     override fun onAutoMixScrubIntent() = AutoMixVisualFeed.cancel()
