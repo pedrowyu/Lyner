@@ -294,4 +294,7 @@
     <string name="lyner_player_connection">Connection</string>
     <string name="lyner_player_rating">Rating</string>
     <string name="lyner_player_queue">Queue</string>
+    <string name="lyner_player_song_info">About this song</string>
+    <string name="lyner_player_artist_info">Artist</string>
+    <string name="lyner_player_album_info">Album</string>
 </resources>
