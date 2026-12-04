@@ -1,4 +1,4 @@
-name: TV
+name: TV (paused - manual only)
 
 # The Android TV app builds from the phone app's sources (see tv/README.md), so
 # a change under app/, shared/, sharedUi/ or native/ can break it as easily as
@@ -44,7 +44,7 @@ jobs:
       - run: chmod +x gradlew
 
       - name: Build the TV dev APK
-        run: ./gradlew :tv:assembleDevDebug
+        run: ./gradlew :tv:assembleDevDebug -Plyner.otherPlatforms=true -Pbitchord.bundleWear=false
 
       - name: Upload the TV dev APK
         uses: actions/upload-artifact@v4
