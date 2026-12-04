@@ -19,7 +19,7 @@ jobs:
       - name: Build Android test APK
         run: |
           chmod +x gradlew
-          ./gradlew :app:assembleDevDebug --stacktrace
+          ./gradlew :app:assembleDevDebug -Pbitchord.bundleWear=false --stacktrace
       - uses: actions/upload-artifact@v4
         with:
           name: lyner-alpha-test
