@@ -15,7 +15,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "BitChord"
+rootProject.name = "Lyner"
 include(":shared")
 include(":sharedUi")
 
@@ -35,8 +35,11 @@ val androidSdk: String? = file("local.properties")
 
 if (androidSdk != null && file(androidSdk).isDirectory) {
     include(":app")
-    include(":tv")
-    include(":wearos")
+    // Archived platforms are opt-in during mobile development.
+    if (providers.gradleProperty("lyner.otherPlatforms").orNull == "true") {
+        include(":tv")
+        include(":wearos")
+    }
 } else {
     logger.lifecycle("No Android SDK found — building the desktop targets only.")
 }
