@@ -6,10 +6,6 @@ import org.jetbrains.compose.resources.painterResource
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.background
 import androidx.compose.foundation.Image
@@ -126,7 +122,6 @@ fun LibraryScreen(
 ) {
     val pinnedPlaylists by AppUi.host.pinnedPlaylists.collectAsStateWithLifecycle()
     val onDevice = stringResource(Res.string.on_device)
-    var filter by remember { mutableStateOf(0) }
     PullToRefresh(
         refreshing = refreshing,
         onRefresh = onRefresh,
@@ -148,32 +143,28 @@ fun LibraryScreen(
                     )
                 }
             }
-            item(key = "library-filters") {
-                Row(
-                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
-                        .padding(horizontal = PAGE_GUTTER, vertical = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+            item(key = "replay") {
+                Column(
+                    Modifier.padding(horizontal = PAGE_GUTTER, vertical = 12.dp)
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(24.dp))
+                        .background(androidx.compose.ui.graphics.Brush.linearGradient(
+                            if (MaterialTheme.colorScheme.primary == Color(0xFFD0A5FF))
+                                listOf(Color(0xFF350A62), Color(0xFF8242B8))
+                            else listOf(Color(0xFF202020), Color(0xFF525252))
+                        ))
+                        .padding(vertical = 18.dp)
                 ) {
-                    listOf("Tudo", "Playlists", "No dispositivo", "Replay").forEachIndexed { index, label ->
-                        val selected = filter == index
-                        Text(
-                            text = label,
-                            style = MaterialTheme.typography.labelLarge,
-                            color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.clip(RoundedCornerShape(50))
-                                .background(if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant)
-                                .clickable { filter = index }
-                                .padding(horizontal = 18.dp, vertical = 10.dp),
-                        )
-                    }
+                    Text("Seu Replay", color = Color.White,
+                        style = MaterialTheme.typography.titleLarge,
+                        modifier = Modifier.padding(horizontal = 22.dp, vertical = 8.dp))
+                    replay()
                 }
             }
-            if (filter == 0 || filter == 3) item(key = "replay") { replay() }
-            if (filter == 3) return@LazyColumn
-            if ((filter == 0 || filter == 2) && links.isNotEmpty()) {
+            if (links.isNotEmpty()) {
                 item(key = "links") { LibraryLinkList(links = links, onClick = onShelfItemClick) }
             }
-            if ((filter == 0 || filter == 2) && deviceItems.isNotEmpty()) {
+            if (deviceItems.isNotEmpty()) {
                 item(key = "shelf:$onDevice") {
                     val onDeviceShelf = HomeShelf(title = onDevice, items = deviceItems)
                     LibraryGridShelf(
@@ -184,7 +175,6 @@ fun LibraryScreen(
                     )
                 }
             }
-            if (filter == 2) return@LazyColumn
             if (!signedIn) {
                 item(key = "shelf:$PLAYLISTS") {
                     val emptyPlaylists = HomeShelf(PLAYLISTS, emptyList())
@@ -216,7 +206,7 @@ fun LibraryScreen(
                     // is exactly the account most in need of the button that
                     // makes one — so the row is drawn either way, empty but
                     // for the tile that creates the first playlist.
-                    val shelves = state.data.shelves.filter { filter == 0 || it.title == PLAYLISTS }
+                    val shelves = state.data.shelves
                     if (shelves.none { it.title == PLAYLISTS }) {
                         item(key = "shelf:$PLAYLISTS") {
                             val emptyPlaylists = HomeShelf(PLAYLISTS, emptyList())
