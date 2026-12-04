@@ -3,6 +3,8 @@ package com.music.bitchord.ui.replay
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
@@ -154,9 +156,9 @@ fun ReplayScreen(
                 .background(
                     Brush.verticalGradient(
                         if (dark) listOf(
-                            Color.Black.copy(alpha = 0.30f),
-                            Color.Black.copy(alpha = 0.72f),
-                            Color.Black.copy(alpha = 0.88f),
+                            Color(0xFF10091C).copy(alpha = 0.83f),
+                            Color(0xFF0C0812).copy(alpha = 0.94f),
+                            Color(0xFF08070A),
                         ) else listOf(
                             Color.White.copy(alpha = 0.25f),
                             Color.White.copy(alpha = 0.65f),
@@ -185,10 +187,9 @@ fun ReplayScreen(
                 summary == null || summary.isEmpty -> item("empty") { EmptyReplay(state.period, dark) }
                 else -> {
                     item("cards") {
-                        ReplayCardRow(
+                        ReplayOverviewGrid(
                             cards = summary.cards(context),
-                            holder = holder,
-                            memberSince = state.memberSince,
+                            dark = dark,
                             onCardClick = onOpenStory,
                         )
                     }
@@ -337,6 +338,116 @@ private fun PeriodPicker(selected: ReplayPeriod, onSelect: (ReplayPeriod) -> Uni
 }
 
 // ── The cards ───────────────────────────────────────────────────────────────
+
+/** A glanceable overview for the selected period. All values come from ReplaySummary. */
+@Composable
+private fun ReplayOverviewGrid(
+    cards: List<ReplayHeroCard>,
+    dark: Boolean,
+    onCardClick: (ReplayStoryPage) -> Unit,
+) {
+    val byPage = cards.associateBy { it.page }
+    val minutes = byPage[ReplayStoryPage.MINUTES]
+    val artist = byPage[ReplayStoryPage.ARTISTS]
+    val song = byPage[ReplayStoryPage.SONGS]
+    val album = byPage[ReplayStoryPage.ALBUMS]
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = PAGE_GUTTER + 4.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        minutes?.let {
+            ReplayOverviewTile(it, dark, Modifier.fillMaxWidth(), onCardClick)
+        }
+        val artworkCards = listOfNotNull(artist, song, album)
+        artworkCards.chunked(2).forEach { pair ->
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                pair.forEach { card ->
+                    ReplayOverviewTile(card, dark, Modifier.weight(1f), onCardClick)
+                }
+                if (pair.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+@Composable
+private fun ReplayOverviewTile(
+    card: ReplayHeroCard,
+    dark: Boolean,
+    modifier: Modifier,
+    onCardClick: (ReplayStoryPage) -> Unit,
+) {
+    val ink = if (dark) Color.White else Color(0xFF20152D)
+    val accent = if (dark) Color(0xFFD8B4FE) else Color(0xFF6D28D9)
+    val shape = RoundedCornerShape(20.dp)
+    val minutes = card.page == ReplayStoryPage.MINUTES
+    Column(
+        modifier
+            .clip(shape)
+            .background(
+                Brush.linearGradient(
+                    if (dark) listOf(Color(0xFF251737), Color(0xFF151019))
+                    else listOf(Color(0xFFF5EEFF), Color(0xFFFFFBFF)),
+                ),
+            )
+            .border(1.dp, accent.copy(alpha = 0.16f), shape)
+            .clickable { onCardClick(card.page) }
+            .padding(14.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = card.label,
+                color = accent,
+                style = MaterialTheme.typography.labelLarge,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            Icon(BitChordIcons.ChevronRight, contentDescription = null, tint = accent, modifier = Modifier.size(14.dp))
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(
+            text = card.value,
+            fontSize = if (minutes) 44.sp else 20.sp,
+            lineHeight = if (minutes) 46.sp else 23.sp,
+            fontWeight = FontWeight.W800,
+            color = ink,
+            maxLines = if (minutes) 1 else 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+        if (!minutes) {
+            Spacer(Modifier.height(12.dp))
+            val artworkShape = if (card.page == ReplayStoryPage.ARTISTS) CircleShape else RoundedCornerShape(14.dp)
+            Box(
+                Modifier.fillMaxWidth().aspectRatio(1f).clip(artworkShape)
+                    .background(accent.copy(alpha = 0.12f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (card.artworkUrl != null) {
+                    AsyncImage(
+                        model = card.artworkUrl.artworkAt(com.music.bitchord.data.model.CARD_ART_PX),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                } else {
+                    Text(card.value.take(1).uppercase(), color = accent, fontSize = 36.sp, fontWeight = FontWeight.W800)
+                }
+            }
+        }
+        card.detail?.let {
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = it,
+                style = MaterialTheme.typography.bodySmall,
+                color = ink.copy(alpha = 0.66f),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
 
 /**
  * The wallet of cards, wherever it is drawn.

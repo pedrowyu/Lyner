@@ -912,24 +912,40 @@ private fun ColumnScope.Summary(year: ReplayYear, accent: Color) {
     val clock = LocalSlideClock.current
     val summary = year.data.summary
     val artist = summary.artists.firstOrNull()
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Cover(
-            url = artist?.artworkUrl ?: summary.songs.firstOrNull()?.song?.thumbnailUrl,
-            fallbackText = artist?.title.orEmpty(),
-            size = 112.dp,
-            shape = if (artist != null) CircleShape else RoundedCornerShape(8.dp),
-            px = CARD_ART_PX,
-            elevated = true,
-            modifier = Modifier.slam(clock, 200, from = 1.8f),
-        )
-        Spacer(Modifier.width(16.dp))
-        Text(
-            stringResource(R.string.replay_year_summary_title, year.year.toString()),
-            style = huge(44.sp).copy(letterSpacing = (-1.5).sp),
-            modifier = Modifier.enter(clock, 450),
-        )
+    val song = summary.songs.firstOrNull()?.song
+    val album = summary.albums.firstOrNull()
+    Text(
+        "LYNER / REPLAY",
+        style = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.W800, letterSpacing = 2.sp),
+        color = accent,
+        modifier = Modifier.enter(clock, 120),
+    )
+    Spacer(Modifier.height(8.dp))
+    Text(
+        stringResource(R.string.replay_year_summary_title, year.year.toString()),
+        style = huge(38.sp).copy(letterSpacing = (-1.5).sp),
+        modifier = Modifier.enter(clock, 250),
+    )
+    Spacer(Modifier.height(16.dp))
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        artist?.let {
+            Cover(it.artworkUrl, it.title, 76.dp, CircleShape, CARD_ART_PX,
+                modifier = Modifier.slam(clock, 400, from = 1.5f), elevated = true)
+        }
+        song?.let {
+            Cover(it.thumbnailUrl, it.title, 88.dp, RoundedCornerShape(14.dp), CARD_ART_PX,
+                modifier = Modifier.slam(clock, 550, from = 1.5f), elevated = true)
+        }
+        album?.let {
+            Cover(it.artworkUrl, it.title, 76.dp, RoundedCornerShape(14.dp), CARD_ART_PX,
+                modifier = Modifier.slam(clock, 700, from = 1.5f), elevated = true)
+        }
     }
-    Spacer(Modifier.height(26.dp))
+    Spacer(Modifier.height(20.dp))
     Row(Modifier.fillMaxWidth()) {
         SummaryColumn(
             stringResource(R.string.replay_year_summary_artists),
