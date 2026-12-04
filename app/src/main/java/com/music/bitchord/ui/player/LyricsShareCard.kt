@@ -104,7 +104,11 @@ internal suspend fun lyricsCardPainter(
 /** A row of the passage, and where it sits on the card. */
 internal class PlacedRow internal constructor(val row: Row, val x: Float, val baseline: Float)
 
-internal class CardLayout internal constructor(val width: Int, val height: Int, val base: Bitmap, val rows: List<PlacedRow>)
+internal class CardLayout internal constructor(
+    val width: Int, val height: Int, val base: Bitmap, val rows: List<PlacedRow>,
+    val songCredit: ((Canvas, Float) -> Unit)? = null,
+    val creditCompactness: Float = 0f,
+)
 
 /** Places [plan]'s rows from [top] down, starting at [x]. */
 private fun place(plan: Plan, x: Float, top: Float): List<PlacedRow> {
@@ -228,14 +232,18 @@ private fun layoutStory(
     canvas.restore()
     val x = left + STORY_PAD
     val thumbY = top + STORY_PAD
-    drawArtwork(canvas, cover, card.song.title, x, thumbY, thumb, false)
-    val textX = x + thumb + 28f
-    val room = panel.right - STORY_PAD - textX
-    val compactCredit = card.lines.isEmpty() && background == LynerCardBackground.COVER
-    val title = type.body(if (compactCredit) 38f else if (card.lines.isEmpty()) 48f else 36f, Color.WHITE, bold = true)
-    val artist = type.body(if (compactCredit) 32f else if (card.lines.isEmpty()) 40f else 32f, 0xE6FFFFFF.toInt())
-    canvas.drawText(ellipsised(card.song.title, title, room), textX, thumbY + thumb * 0.43f, title)
-    canvas.drawText(ellipsised(card.song.artist, artist, room), textX, thumbY + thumb * 0.80f, artist)
+    val drawCredit: (Canvas, Float) -> Unit = { target, compactness ->
+        val size = if (card.lines.isEmpty()) 144f - 32f * compactness else STORY_THUMB
+        drawArtwork(target, cover, card.song.title, x, thumbY, size, false)
+        val textX = x + size + 28f
+        val room = panel.right - STORY_PAD - textX
+        val title = type.body(if (card.lines.isEmpty()) 48f - 10f * compactness else 36f, Color.WHITE, bold = true)
+        val artist = type.body(if (card.lines.isEmpty()) 40f - 8f * compactness else 32f, 0xE6FFFFFF.toInt())
+        target.drawText(ellipsised(card.song.title, title, room), textX, thumbY + size * 0.43f, title)
+        target.drawText(ellipsised(card.song.artist, artist, room), textX, thumbY + size * 0.80f, artist)
+    }
+    val compactness = if (background == LynerCardBackground.COVER) 1f else 0f
+    if (card.lines.isNotEmpty()) drawCredit(canvas, compactness)
     if (showLogo) {
         val baseline = panel.bottom - STORY_PAD
         val mark = ResourcesCompat.getDrawable(context.resources, R.drawable.ic_launcher_foreground, null)
@@ -243,7 +251,8 @@ private fun layoutStory(
         mark?.draw(canvas)
         canvas.drawText("Lyner", x + 60f, baseline - 8f, type.body(38f, Color.WHITE, bold = true))
     }
-    return CardLayout(bitmap.width, bitmap.height, bitmap, place(plan, x, thumbY + headerH))
+    return CardLayout(bitmap.width, bitmap.height, bitmap, place(plan, x, thumbY + headerH),
+        drawCredit.takeIf { card.lines.isEmpty() }, compactness)
 }
 
 /**
@@ -271,6 +280,12 @@ internal class LyricsCardPainter internal constructor(
     val width: Int get() = layout.width
     val height: Int get() = layout.height
 
+    val hasSeparateCredit: Boolean get() = layout.songCredit != null
+    val creditCompactness: Float get() = layout.creditCompactness
+
+    fun drawBase(canvas: Canvas) { canvas.drawBitmap(layout.base, 0f, 0f, basePaint) }
+    fun drawCredit(canvas: Canvas, compactness: Float) { layout.songCredit?.invoke(canvas, compactness.coerceIn(0f, 1f)) }
+
     private val basePaint = Paint(Paint.FILTER_BITMAP_FLAG)
     private val scratch = Paint(Paint.ANTI_ALIAS_FLAG)
     private val glow = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -293,7 +308,8 @@ internal class LyricsCardPainter internal constructor(
 
     /** Draws the card onto [canvas] at the card's own pixel size. */
     fun drawOn(canvas: Canvas, positionMs: Long?) {
-        canvas.drawBitmap(layout.base, 0f, 0f, basePaint)
+        drawBase(canvas)
+        drawCredit(canvas, creditCompactness)
         val active = positionMs?.let(::activeLine) ?: -1
         for (placed in layout.rows) drawRow(canvas, placed, positionMs, active)
     }
