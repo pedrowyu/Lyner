@@ -183,7 +183,7 @@ object Backup {
         val metadata: Map<String, String> = emptyMap(),
     )
 
-    private fun exportRatings(): RatingBackup? {
+    internal fun exportRatings(): RatingBackup? {
         val (notes, metadata) = AppSettings.ratingBackupPreferences() ?: return null
         val values = notes.all.mapNotNull { (key, value) ->
             (value as? Int)?.takeIf { it in 1..5 }?.let { key to it }
@@ -193,14 +193,14 @@ object Backup {
         }.toMap())
     }
 
-    private fun validateRatings(ratings: RatingBackup) {
+    internal fun validateRatings(ratings: RatingBackup) {
         require(ratings.notes.all { (id, value) -> id.isNotBlank() && value in 1..5 })
         require(ratings.metadata.all { (id, value) ->
             id in ratings.notes && runCatching { org.json.JSONObject(value) }.isSuccess
         })
     }
 
-    private fun restoreRatings(ratings: RatingBackup) {
+    internal fun restoreRatings(ratings: RatingBackup) {
         val (notes, metadata) = AppSettings.ratingBackupPreferences() ?: return
         metadata.edit().apply {
             clear()
