@@ -94,13 +94,16 @@ fun ReplayShareSheet(
         (configuration.screenHeightDp * 0.36f * 9f / 16f).dp,
         240.dp,
     )
-    var poster by remember(summary, page, holder, memberSince) { mutableStateOf<Bitmap?>(null) }
-    var failed by remember(summary, page, holder, memberSince) { mutableStateOf(false) }
-    var saved by remember(summary, page, holder, memberSince) { mutableStateOf(false) }
-    var saving by remember(summary, page, holder, memberSince) { mutableStateOf(false) }
+    // The monthly dashboard updates while this sheet is open. Keep the
+    // actual image and the save state stable for the duration of sharing.
+    val snapshot = remember(summary.period, summary.monthKey, page) { summary }
+    var poster by remember(snapshot, page, holder, memberSince) { mutableStateOf<Bitmap?>(null) }
+    var failed by remember(snapshot, page, holder, memberSince) { mutableStateOf(false) }
+    var saved by remember(snapshot, page, holder, memberSince) { mutableStateOf(false) }
+    var saving by remember(snapshot, page, holder, memberSince) { mutableStateOf(false) }
 
-    LaunchedEffect(summary, page, holder, memberSince) {
-        poster = runCatching { renderReplayPoster(context, summary, holder, memberSince, page) }
+    LaunchedEffect(snapshot, page, holder, memberSince) {
+        poster = runCatching { renderReplayPoster(context, snapshot, holder, memberSince, page) }
             .onFailure {
                 if (it is kotlinx.coroutines.CancellationException) throw it
                 failed = true
@@ -193,7 +196,7 @@ fun ReplayShareSheet(
                 saving = true
                 scope.launch {
                     try {
-                        saved = saveToGallery(context, image, summary.label)
+                        saved = saveToGallery(context, image, snapshot.monthKey ?: snapshot.label)
                     } finally {
                         saving = false
                     }

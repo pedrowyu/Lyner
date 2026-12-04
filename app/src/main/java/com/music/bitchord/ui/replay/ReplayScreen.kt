@@ -195,8 +195,16 @@ fun ReplayScreen(
                         )
                     }
                     item("open") {
-                        ReplayActionRow(BitChordIcons.Play, stringResource(R.string.play_your_replay), dark) {
-                            onOpenStory(ReplayStoryPage.INTRO)
+                        Column {
+                            ReplayActionRow(
+                                Icons.Rounded.IosShare,
+                                stringResource(R.string.share_my_replay),
+                                dark,
+                                onShare,
+                            )
+                            ReplayActionRow(BitChordIcons.Play, stringResource(R.string.play_your_replay), dark) {
+                                onOpenStory(ReplayStoryPage.INTRO)
+                            }
                         }
                     }
 
