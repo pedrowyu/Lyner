@@ -1044,7 +1044,7 @@ class PlaybackService : MediaLibraryService() {
             // stop being told about play: its sampler measures the gap between
             // ticks, and an unclosed one across a pause is an afternoon on the
             // lock screen arriving as an afternoon of listening.
-            if (!isPlaying) ListeningRecorder.onStopped()
+            if (!isPlaying) ListeningRecorder.onPaused()
 
             // ListenBrainz: "now playing" on play/resume too, not just on
             // transition — a track started from idle or resumed from pause
@@ -7472,7 +7472,7 @@ class PlaybackService : MediaLibraryService() {
                         }
                     } else if (remoteSampling) {
                         // Paused on the speaker: close the gap like a local pause does.
-                        ListeningRecorder.onStopped()
+                        ListeningRecorder.onPaused()
                     }
                     remoteSampling = playingRemotely
                 } else if (remoteSampling) {
