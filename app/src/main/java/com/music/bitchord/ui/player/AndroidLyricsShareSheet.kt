@@ -122,7 +122,8 @@ internal fun AndroidLyricsShareSheet(
     // Video — the song, the words sweeping with it, on the gradient or a
     // Canvas — or Image: the still card, every line lit white. Image has no
     // background choice; the clip only exists in motion.
-    var asVideo by remember(request) { mutableStateOf(true) }
+    var asVideo by remember(request) { mutableStateOf(false) }
+    var cardBackground by remember(request) { mutableStateOf(LynerCardBackground.GRADIENT) }
     val clip = background.source?.takeIf { asVideo }?.let(clips::get)?.let { found ->
         // A story is 9:16: the 3:4 rendition crops to it with less thrown away.
         if (story) found.copy(url = found.portraitUrl ?: found.url) else found
@@ -141,13 +142,13 @@ internal fun AndroidLyricsShareSheet(
     // preview runs it on the song's own clock, so what is shared is what was
     // seen. [image] is the still card, for the frame's shape and for a PNG.
     var painter by remember(request) { mutableStateOf<LyricsCardPainter?>(null) }
-    LaunchedEffect(request, story, showLogo, background, asVideo) {
+    LaunchedEffect(request, story, showLogo, background, asVideo, cardBackground) {
         image = null
         painter = null
         failed = false
         saved = false
         runCatching {
-            val paint = lyricsCardPainter(context, request, story, showLogo, transparent = clip != null)
+            val paint = lyricsCardPainter(context, request, story, showLogo, transparent = clip != null, background = if (asVideo) LynerCardBackground.GRADIENT else cardBackground)
             image = withContext(Dispatchers.Default) { paint.render(null) }
             painter = paint
         }.onFailure { failed = true }
@@ -219,6 +220,14 @@ internal fun AndroidLyricsShareSheet(
                     disabled = choices.withIndex()
                         .filter { (_, choice) -> choice.source != null && choice.source !in clips }
                         .mapTo(HashSet()) { it.index },
+                )
+            }
+
+            if (!asVideo && story) {
+                SegmentedControl(
+                    options = listOf("Degradê", "Neutro", "Capa"),
+                    selectedIndex = cardBackground.ordinal,
+                    onSelect = { cardBackground = LynerCardBackground.entries[it] },
                 )
             }
 
