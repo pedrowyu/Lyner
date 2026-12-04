@@ -68,6 +68,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.rounded.IosShare
@@ -981,6 +982,7 @@ fun NowPlayingScreen(
      */
     onLiveCanvasChanged: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier,
+    onMinimize: (() -> Unit)? = null,
 ) {
     val density = LocalDensity.current
     val haptics = rememberHaptics()
@@ -3189,6 +3191,19 @@ fun NowPlayingScreen(
                                 .additiveChrome(LocalPlayerChrome.current)
                                 .background(chromeWhite(0.70f)),
                         )
+                        if (onMinimize != null && !lyricsOpen && !queueOpen) {
+                            Box(
+                                Modifier.align(Alignment.CenterStart)
+                                    .padding(start = PLAYER_GUTTER)
+                                    .graphicsLayer { alpha = spotifyChromeAlpha },
+                            ) {
+                                CircleGlyph(
+                                    icon = Icons.Rounded.KeyboardArrowDown,
+                                    contentDescription = stringResource(Res.string.lyner_player_minimize),
+                                    onClick = onMinimize,
+                                )
+                            }
+                        }
                         // Keep the main player menu above the artwork; the compact
                         // lyrics/queue header retains its own contextual menu.
                         if (!lyricsOpen && !queueOpen && !showRevertCue) {
