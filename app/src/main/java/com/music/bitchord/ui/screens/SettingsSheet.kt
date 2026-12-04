@@ -433,7 +433,9 @@ fun SettingsScreen(
     // rows that answer from all of them, as the single page Settings once was.
     val search = SettingsSearch(if (section == null) searchQuery else "", inPage = section != null)
     val searching = section == null && searchQuery.isNotBlank()
-    fun shows(category: SettingsCategory) = section == category || searching
+    fun shows(category: SettingsCategory) = searching || section == category ||
+        (section == SettingsCategory.DOWNLOADS && category in listOf(SettingsCategory.LOCAL_MUSIC, SettingsCategory.STORAGE)) ||
+        (section == SettingsCategory.PERFORMANCE && category == SettingsCategory.MISCELLANEOUS)
     val watchAvailable = remember { WatchInstaller.available(context) }
 
     // What is left after a keystroke is a different list, and the offset the
@@ -458,7 +460,7 @@ fun SettingsScreen(
             .verticalScroll(scrollState)
             .padding(contentPadding),
     ) {
-        SettingsPageTitle(stringResource(section?.title ?: R.string.settings))
+        SettingsPageTitle(stringResource(section?.let { when (it) { SettingsCategory.DOWNLOADS -> R.string.lyner_category_offline_title; SettingsCategory.PERFORMANCE -> R.string.lyner_category_advanced_title; else -> it.title } } ?: R.string.settings))
         if (section == null) {
             SearchField(
                 query = searchQuery,
@@ -3022,11 +3024,17 @@ enum class SettingsChoiceKind(@param:StringRes val title: Int) {
 @Composable
 private fun SettingsCategoryList(onOpen: (SettingsCategory) -> Unit) {
     SettingsGroup {
-        SettingsCategory.entries.forEachIndexed { index, category ->
+        listOf(SettingsCategory.PLAYBACK, SettingsCategory.APPEARANCE, SettingsCategory.CONTENT_PREFERENCES,
+            SettingsCategory.DOWNLOADS, SettingsCategory.YOUR_DATA, SettingsCategory.LANGUAGE,
+            SettingsCategory.PERFORMANCE).forEachIndexed { index, category ->
             if (index > 0) RowDivider()
             SettingsRow(
                 icon = category.icon,
-                title = stringResource(category.title),
+                title = stringResource(when (category) {
+                    SettingsCategory.DOWNLOADS -> R.string.lyner_category_offline_title
+                    SettingsCategory.PERFORMANCE -> R.string.lyner_category_advanced_title
+                    else -> category.title
+                }),
                 subtitle = stringResource(when (category) {
                     SettingsCategory.DOWNLOADS -> R.string.lyner_category_downloads_hint
                     SettingsCategory.PLAYBACK -> R.string.lyner_category_playback_hint
