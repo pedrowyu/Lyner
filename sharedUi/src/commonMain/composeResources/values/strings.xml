@@ -301,4 +301,7 @@
     <string name="lyner_rating_title">Rate this song</string>
     <string name="lyner_rating_remove">Remove rating</string>
     <string name="lyner_rating_done">Done</string>
+    <string name="lyner_rated_songs">Rated songs</string>
+    <string name="lyner_rated_all">All</string>
+    <string name="lyner_rated_empty">Rate a song to see it here</string>
 </resources>
