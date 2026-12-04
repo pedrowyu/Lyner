@@ -1641,4 +1641,11 @@
     <string name="lyner_category_language_hint">בחירת שפת האפליקציה</string>
     <string name="lyner_category_offline_title">הורדות ואחסון</string>
     <string name="lyner_category_advanced_title">מתקדם</string>
+    <string name="onboarding_step">שלב %1$d מתוך %2$d</string>
+    <string name="onboarding_drive_title">שמירה על היסטוריית ההאזנה</string>
+    <string name="onboarding_drive_body">אפשר לחבר את Google Drive כדי לגבות את היסטוריית ההאזנה ואת Replay. החיבור אינו חובה ונפרד מהכניסה ל-YouTube.</string>
+    <string name="onboarding_drive_warning">ללא גיבוי, היסטוריית ההאזנה עלולה להימחק בעת הסרת Lyner, ניקוי הנתונים או החלפת מכשיר. אפשר לחבר את Google Drive בהמשך בהגדרות.</string>
+    <string name="onboarding_drive_connected">Google Drive מחובר: %1$s</string>
+    <string name="onboarding_drive_connecting">מתחבר…</string>
+    <string name="onboarding_drive_skip">המשך ללא גיבוי</string>
 </resources>

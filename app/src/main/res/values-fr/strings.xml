@@ -1637,4 +1637,11 @@
     <string name="lyner_category_language_hint">Choisissez la langue de l’application</string>
     <string name="lyner_category_offline_title">Téléchargements et stockage</string>
     <string name="lyner_category_advanced_title">Avancé</string>
+    <string name="onboarding_step">Étape %1$d sur %2$d</string>
+    <string name="onboarding_drive_title">Conservez votre historique d’écoute</string>
+    <string name="onboarding_drive_body">Connectez Google Drive pour sauvegarder votre historique d’écoute et Replay. Cette étape est facultative et indépendante de la connexion à YouTube.</string>
+    <string name="onboarding_drive_warning">Sans sauvegarde, vous risquez de perdre votre historique si vous désinstallez Lyner, effacez ses données ou changez d’appareil. Vous pourrez connecter Google Drive plus tard dans les paramètres.</string>
+    <string name="onboarding_drive_connected">Google Drive connecté : %1$s</string>
+    <string name="onboarding_drive_connecting">Connexion…</string>
+    <string name="onboarding_drive_skip">Continuer sans sauvegarde</string>
 </resources>

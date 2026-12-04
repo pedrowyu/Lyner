@@ -1602,4 +1602,11 @@
     <string name="lyner_category_language_hint">Pilih bahasa aplikasi</string>
     <string name="lyner_category_offline_title">Unduhan dan penyimpanan</string>
     <string name="lyner_category_advanced_title">Lanjutan</string>
+    <string name="onboarding_step">Langkah %1$d dari %2$d</string>
+    <string name="onboarding_drive_title">Lindungi riwayat mendengarkan</string>
+    <string name="onboarding_drive_body">Hubungkan Google Drive untuk mencadangkan riwayat mendengarkan dan Replay. Langkah ini opsional dan terpisah dari login YouTube.</string>
+    <string name="onboarding_drive_warning">Tanpa cadangan, riwayat mendengarkan dapat hilang saat Anda menghapus Lyner, menghapus datanya, atau mengganti perangkat. Anda dapat menghubungkan Google Drive nanti di Pengaturan.</string>
+    <string name="onboarding_drive_connected">Google Drive terhubung: %1$s</string>
+    <string name="onboarding_drive_connecting">Menghubungkan…</string>
+    <string name="onboarding_drive_skip">Lanjutkan tanpa cadangan</string>
 </resources>

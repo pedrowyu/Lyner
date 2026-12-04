@@ -1603,4 +1603,11 @@
     <string name="lyner_category_language_hint">アプリの言語を選択</string>
     <string name="lyner_category_offline_title">ダウンロードとストレージ</string>
     <string name="lyner_category_advanced_title">詳細設定</string>
+    <string name="onboarding_step">ステップ %1$d / %2$d</string>
+    <string name="onboarding_drive_title">再生履歴を守ろう</string>
+    <string name="onboarding_drive_body">Google Drive を接続して、再生履歴と Replay をバックアップできます。この設定は任意で、YouTube へのログインとは別です。</string>
+    <string name="onboarding_drive_warning">バックアップがないと、Lyner のアンインストール、データの消去、機種変更時に再生履歴が失われる可能性があります。後から設定で Google Drive を接続できます。</string>
+    <string name="onboarding_drive_connected">Google Drive に接続済み：%1$s</string>
+    <string name="onboarding_drive_connecting">接続中…</string>
+    <string name="onboarding_drive_skip">バックアップせずに続ける</string>
 </resources>

@@ -1602,4 +1602,11 @@
     <string name="lyner_category_language_hint">选择应用语言</string>
     <string name="lyner_category_offline_title">下载与存储</string>
     <string name="lyner_category_advanced_title">高级设置</string>
+    <string name="onboarding_step">第 %1$d 步，共 %2$d 步</string>
+    <string name="onboarding_drive_title">保护你的收听记录</string>
+    <string name="onboarding_drive_body">连接 Google Drive，备份收听记录和 Replay。此步骤为可选项，与 YouTube 登录无关。</string>
+    <string name="onboarding_drive_warning">如果没有备份，卸载 Lyner、清除数据或更换设备时可能会丢失收听记录。你可以稍后在设置中连接 Google Drive。</string>
+    <string name="onboarding_drive_connected">已连接 Google Drive：%1$s</string>
+    <string name="onboarding_drive_connecting">正在连接…</string>
+    <string name="onboarding_drive_skip">不备份，继续</string>
 </resources>

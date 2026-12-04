@@ -1608,4 +1608,11 @@
     <string name="lyner_category_language_hint">Elige el idioma de la aplicación</string>
     <string name="lyner_category_offline_title">Descargas y almacenamiento</string>
     <string name="lyner_category_advanced_title">Avanzado</string>
+    <string name="onboarding_step">Paso %1$d de %2$d</string>
+    <string name="onboarding_drive_title">Protege tu historial de escucha</string>
+    <string name="onboarding_drive_body">Conecta Google Drive para respaldar tu historial de escucha y Replay. Es opcional e independiente del inicio de sesión en YouTube.</string>
+    <string name="onboarding_drive_warning">Sin una copia de seguridad, podrías perder tu historial al desinstalar Lyner, borrar sus datos o cambiar de dispositivo. Puedes conectar Google Drive más tarde en Ajustes.</string>
+    <string name="onboarding_drive_connected">Google Drive conectado: %1$s</string>
+    <string name="onboarding_drive_connecting">Conectando…</string>
+    <string name="onboarding_drive_skip">Continuar sin copia de seguridad</string>
 </resources>

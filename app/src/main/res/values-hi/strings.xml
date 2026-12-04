@@ -1631,4 +1631,11 @@
     <string name="lyner_category_language_hint">ऐप की भाषा चुनें</string>
     <string name="lyner_category_offline_title">डाउनलोड और स्टोरेज</string>
     <string name="lyner_category_advanced_title">उन्नत</string>
+    <string name="onboarding_step">चरण %1$d / %2$d</string>
+    <string name="onboarding_drive_title">अपना सुनने का इतिहास सुरक्षित रखें</string>
+    <string name="onboarding_drive_body">अपने सुनने के इतिहास और Replay का बैकअप लेने के लिए Google Drive कनेक्ट करें। यह वैकल्पिक है और YouTube साइन-इन से अलग है।</string>
+    <string name="onboarding_drive_warning">बैकअप के बिना Lyner अनइंस्टॉल करने, उसका डेटा मिटाने या डिवाइस बदलने पर आपका सुनने का इतिहास खो सकता है। आप बाद में सेटिंग्स में Google Drive कनेक्ट कर सकते हैं।</string>
+    <string name="onboarding_drive_connected">Google Drive कनेक्ट है: %1$s</string>
+    <string name="onboarding_drive_connecting">कनेक्ट हो रहा है…</string>
+    <string name="onboarding_drive_skip">बिना बैकअप जारी रखें</string>
 </resources>

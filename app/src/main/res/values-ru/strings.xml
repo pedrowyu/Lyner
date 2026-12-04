@@ -1675,4 +1675,11 @@
     <string name="lyner_category_language_hint">Выберите язык приложения</string>
     <string name="lyner_category_offline_title">Загрузки и хранилище</string>
     <string name="lyner_category_advanced_title">Расширенные</string>
+    <string name="onboarding_step">Шаг %1$d из %2$d</string>
+    <string name="onboarding_drive_title">Сохраните историю прослушивания</string>
+    <string name="onboarding_drive_body">Подключите Google Drive для резервного копирования истории прослушивания и Replay. Это необязательно и не зависит от входа в YouTube.</string>
+    <string name="onboarding_drive_warning">Без резервной копии история прослушивания может быть потеряна при удалении Lyner, очистке данных или смене устройства. Google Drive можно подключить позже в настройках.</string>
+    <string name="onboarding_drive_connected">Google Drive подключён: %1$s</string>
+    <string name="onboarding_drive_connecting">Подключение…</string>
+    <string name="onboarding_drive_skip">Продолжить без резервной копии</string>
 </resources>

@@ -1588,4 +1588,11 @@
     <string name="lyner_category_language_hint">Uygulama dilini seç</string>
     <string name="lyner_category_offline_title">İndirmeler ve depolama</string>
     <string name="lyner_category_advanced_title">Gelişmiş</string>
+    <string name="onboarding_step">%1$d / %2$d. adım</string>
+    <string name="onboarding_drive_title">Dinleme geçmişini koru</string>
+    <string name="onboarding_drive_body">Dinleme geçmişini ve Replay verilerini yedeklemek için Google Drive’ı bağla. Bu adım isteğe bağlıdır ve YouTube oturumundan bağımsızdır.</string>
+    <string name="onboarding_drive_warning">Yedekleme olmadan Lyner’ı kaldırırsan, verilerini silersen veya cihaz değiştirirsen dinleme geçmişini kaybedebilirsin. Google Drive’ı daha sonra Ayarlar’dan bağlayabilirsin.</string>
+    <string name="onboarding_drive_connected">Google Drive bağlandı: %1$s</string>
+    <string name="onboarding_drive_connecting">Bağlanıyor…</string>
+    <string name="onboarding_drive_skip">Yedeklemeden devam et</string>
 </resources>

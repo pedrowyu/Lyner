@@ -1631,4 +1631,11 @@
     <string name="lyner_category_language_hint">Wähle die App-Sprache</string>
     <string name="lyner_category_offline_title">Downloads und Speicher</string>
     <string name="lyner_category_advanced_title">Erweitert</string>
+    <string name="onboarding_step">Schritt %1$d von %2$d</string>
+    <string name="onboarding_drive_title">Bewahre deinen Hörverlauf</string>
+    <string name="onboarding_drive_body">Verbinde Google Drive, um deinen Hörverlauf und Replay zu sichern. Dies ist optional und unabhängig von der YouTube-Anmeldung.</string>
+    <string name="onboarding_drive_warning">Ohne Sicherung kannst du deinen Hörverlauf verlieren, wenn du Lyner deinstallierst, seine Daten löschst oder das Gerät wechselst. Du kannst Google Drive später in den Einstellungen verbinden.</string>
+    <string name="onboarding_drive_connected">Google Drive verbunden: %1$s</string>
+    <string name="onboarding_drive_connecting">Verbindung wird hergestellt…</string>
+    <string name="onboarding_drive_skip">Ohne Sicherung fortfahren</string>
 </resources>

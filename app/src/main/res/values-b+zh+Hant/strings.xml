@@ -1590,4 +1590,11 @@
     <string name="replay_year_summary_minutes">收聽分鐘數</string>
     <string name="replay_year_mute">將故事靜音</string>
     <string name="replay_year_unmute">取消故事靜音</string>
+    <string name="onboarding_step">第 %1$d 步，共 %2$d 步</string>
+    <string name="onboarding_drive_title">保護你的聆聽記錄</string>
+    <string name="onboarding_drive_body">連結 Google Drive 以備份聆聽記錄和 Replay。此步驟為選用，與 YouTube 登入無關。</string>
+    <string name="onboarding_drive_warning">若未備份，解除安裝 Lyner、清除資料或更換裝置時可能會遺失聆聽記錄。你可以稍後在設定中連結 Google Drive。</string>
+    <string name="onboarding_drive_connected">已連結 Google Drive：%1$s</string>
+    <string name="onboarding_drive_connecting">正在連結…</string>
+    <string name="onboarding_drive_skip">不備份，繼續</string>
 </resources>
