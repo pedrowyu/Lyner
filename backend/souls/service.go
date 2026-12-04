@@ -157,6 +157,7 @@ type membership struct {
     Invite string `json:"invite,omitempty"`
 }
 func (s *Service) Register(mux *http.ServeMux) {
+    mux.HandleFunc("GET /souls", invitePage)
     mux.HandleFunc("GET /api/souls/health",func(w http.ResponseWriter,r *http.Request){reply(w,200,map[string]bool{"ok":true})})
     mux.HandleFunc("POST /api/souls",s.create)
     mux.HandleFunc("POST /api/souls/accept",s.accept)

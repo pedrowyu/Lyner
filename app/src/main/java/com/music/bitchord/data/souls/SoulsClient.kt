@@ -56,6 +56,15 @@ internal object SoulsClient {
         return if (u.scheme == "https" && u.userInfo == null && u.host in
             listOf("i.ytimg.com","lh3.googleusercontent.com","yt3.ggpht.com","yt3.googleusercontent.com")) u.toASCIIString() else ""
     }
+    fun safeArtwork(value: String?) = art(value)
+
+    fun track(song: Song): JSONObject {
+        require(catalogId.matches(song.videoId))
+        return JSONObject().put("id", song.videoId).put("title", song.title.take(120))
+            .put("artist", song.artist.take(120)).put("artwork", art(song.thumbnailUrl))
+            .put("weight", 0).put("source", "added")
+    }
+
     suspend fun profile(name: String): JSONObject = withContext(Dispatchers.IO) {
         val buckets = ListeningStats.exportAll()
         val tracks = buckets.flatMap { it.tracks }.filter { catalogId.matches(it.id) && it.ms > 0 && it.title.isNotBlank() }

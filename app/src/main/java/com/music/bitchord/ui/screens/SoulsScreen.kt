@@ -1,6 +1,19 @@
 package com.music.bitchord.ui.screens
 
 import android.content.Intent
+import android.graphics.BitmapFactory
+import android.util.Base64
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.foundation.Image
+import androidx.compose.ui.layout.ContentScale
+import coil3.compose.AsyncImage
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import com.music.bitchord.data.YtMusicRepository
+import com.music.bitchord.data.model.SearchFilter
+import com.music.bitchord.data.model.SearchResult
 import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -44,6 +57,8 @@ internal fun SoulsScreen(contentPadding: PaddingValues, initialName: String, inc
     var error by remember { mutableStateOf<String?>(null) }
     var draft by remember { mutableStateOf<JSONObject?>(null) }
     var confirmDelete by remember { mutableStateOf(false) }
+    var searchQuery by remember { mutableStateOf("") }
+    var searchResults by remember { mutableStateOf(emptyList<Song>()) }
 
     fun run(action: suspend () -> Unit) {
         if (busy) return
@@ -52,6 +67,30 @@ internal fun SoulsScreen(contentPadding: PaddingValues, initialName: String, inc
             try { action() } catch (e: CancellationException) { throw e }
             catch (e: Exception) { error = e.message ?: "Erro no Souls" }
             finally { busy = false }
+        }
+    }
+    val coverPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        val editing = draft
+        if (uri != null && editing != null) run {
+            val cover = withContext(Dispatchers.IO) {
+                val bytes = context.contentResolver.openInputStream(uri)?.use { input ->
+                    val output = java.io.ByteArrayOutputStream()
+                    val buffer = ByteArray(8192)
+                    while (true) {
+                        val n = input.read(buffer)
+                        if (n < 0) break
+                        check(output.size() + n <= 512 * 1024) { "Escolha uma imagem de até 512 KB" }
+                        output.write(buffer, 0, n)
+                    }
+                    output.toByteArray()
+                } ?: error("Não foi possível abrir a imagem")
+                val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
+                require(options.outWidth in 1..2048 && options.outHeight in 1..2048 &&
+                    options.outMimeType in listOf("image/jpeg", "image/png")) { "Escolha um JPEG ou PNG de até 2048 pixels" }
+                "data:" + options.outMimeType + ";base64," + Base64.encodeToString(bytes, Base64.NO_WRAP)
+            }
+            draft = JSONObject(editing.toString()).put("artwork", cover)
         }
     }
     LaunchedEffect(Unit) {
@@ -134,14 +173,18 @@ internal fun SoulsScreen(contentPadding: PaddingValues, initialName: String, inc
                             var target by remember { mutableStateOf(0) }
                             LaunchedEffect(match.optInt("percent")) { target = match.optInt("percent") }
                             val value by animateIntAsState(target, tween(1000), label = "soulsPercent")
-                            Text("Na mesma frequência", color = lavender, fontSize = 20.sp)
+                            Text(soulsPhrase(match.optInt("percent")), color = lavender, fontSize = 20.sp)
+                            val names = current.optJSONArray("members")
+                            if (names != null) Text((0 until names.length()).joinToString(" + ") { names.optString(it) }, color = Color.White)
                             Text("$value%", color = Color.White, fontSize = 76.sp, fontWeight = FontWeight.Black)
                             Text("Compatibilidade musical", color = lavender)
                         }
                         1, 2 -> {
                             val item = match.optJSONObject(if (story == 1) "song" else "artist")
                             Text(if (story == 1) "A música que une vocês" else "O artista que conecta vocês", color = lavender, fontSize = 21.sp)
-                            Spacer(Modifier.height(24.dp))
+                            Spacer(Modifier.height(18.dp))
+                            if (item != null) SoulsArtwork(SoulsClient.safeArtwork(item.optString("artwork")), Modifier.size(160.dp))
+                            Spacer(Modifier.height(16.dp))
                             Text(item?.optString(if (story == 1) "title" else "name") ?: "Nenhum em comum", color = Color.White, fontSize = 32.sp, fontWeight = FontWeight.Bold)
                             if (story == 1 && item != null) Text(item.optString("artist"), color = lavender)
                         }
@@ -157,6 +200,7 @@ internal fun SoulsScreen(contentPadding: PaddingValues, initialName: String, inc
                     Button(onClick = { story++ }) { Text(if (story == 3) "Abrir playlist" else "Avançar") }
                 }
             } else if (playlist != null) {
+                SoulsArtwork(playlist.optString("artwork"), Modifier.fillMaxWidth().height(210.dp))
                 Text(playlist.optString("title"), color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Bold)
                 Text(playlist.optString("description"), color = lavender)
                 Row {
@@ -165,17 +209,44 @@ internal fun SoulsScreen(contentPadding: PaddingValues, initialName: String, inc
                 }
                 val editing = draft
                 if (editing == null) {
-                    TextButton(onClick = { draft = JSONObject(playlist.toString()) }) { Text("Editar playlist") }
+                    TextButton(onClick = { draft = JSONObject(playlist.toString()); searchQuery = ""; searchResults = emptyList() }) { Text("Editar playlist") }
                     val songs = SoulsClient.songs(playlist)
                     songs.forEachIndexed { i, song ->
                         TextButton(onClick = { onPlay(songs, i) }) {
-                            Column { Text(song.title, color = Color.White); Text(song.artist, color = lavender) }
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                SoulsArtwork(song.thumbnailUrl.orEmpty(), Modifier.size(48.dp))
+                                Column { Text(song.title, color = Color.White); Text(song.artist, color = lavender) }
+                            }
                         }
                     }
                 } else {
                     OutlinedTextField(editing.optString("title"), { draft = JSONObject(editing.toString()).put("title", it.take(70)) }, label = { Text("Nome") }, enabled = !busy)
                     OutlinedTextField(editing.optString("description"), { draft = JSONObject(editing.toString()).put("description", it.take(240)) }, label = { Text("Descrição") }, enabled = !busy)
+                    SoulsArtwork(editing.optString("artwork"), Modifier.size(120.dp))
+                    Row {
+                        TextButton(enabled = !busy, onClick = { coverPicker.launch("image/*") }) { Text("Alterar capa") }
+                        TextButton(enabled = !busy, onClick = { draft = JSONObject(editing.toString()).put("artwork", "") }) { Text("Remover capa") }
+                    }
+                    OutlinedTextField(searchQuery, { searchQuery = it.take(100); searchResults = emptyList() },
+                        label = { Text("Buscar músicas") }, enabled = !busy, singleLine = true)
+                    TextButton(enabled = !busy && searchQuery.isNotBlank(), onClick = {
+                        run {
+                            searchResults = YtMusicRepository.search(searchQuery.trim(), SearchFilter.SONGS).getOrThrow()
+                                .mapNotNull { result -> when (result) {
+                                    is SearchResult.Track -> result.song
+                                    is SearchResult.TopTrack -> result.song
+                                    is SearchResult.Browse -> null
+                                } }.distinctBy { it.videoId }.take(15)
+                        }
+                    }) { Text("Buscar") }
                     val rows = editing.optJSONArray("tracks") ?: JSONArray()
+                    searchResults.forEach { song ->
+                        val already = (0 until rows.length()).any { rows.getJSONObject(it).optString("id") == song.videoId }
+                        TextButton(enabled = !busy && !already && rows.length() < 200, onClick = {
+                            val added = JSONArray(rows.toString()).put(SoulsClient.track(song))
+                            draft = JSONObject(editing.toString()).put("tracks", added)
+                        }) { Text((if (already) "✓ " else "+ ") + song.title + " — " + song.artist) }
+                    }
                     fun reorder(from: Int, to: Int?) {
                         val items = (0 until rows.length()).map { rows.getJSONObject(it) }.toMutableList()
                         val item = items.removeAt(from)
@@ -205,4 +276,37 @@ internal fun SoulsScreen(contentPadding: PaddingValues, initialName: String, inc
             run { SoulsClient.leave(context, member); members = SoulsClient.members(context); selected = null; view = null }
         } }) { Text("Excluir") } },
         dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancelar") } })
+}
+
+private fun soulsPhrase(percent: Int): String = when {
+    percent >= 91 -> "As almas de vocês quase cantam juntas."
+    percent >= 76 -> "Vocês vibram em frequências parecidas."
+    percent >= 51 -> "Vocês têm uma boa conexão musical."
+    percent >= 26 -> "Algumas faixas aproximam vocês."
+    else -> "Dois universos musicais diferentes."
+}
+
+@Composable
+private fun SoulsArtwork(value: String, modifier: Modifier = Modifier) {
+    val bitmap = remember(value) {
+        if (value.startsWith("data:image/jpeg;base64,") || value.startsWith("data:image/png;base64,")) {
+            runCatching {
+                val encoded = value.substringAfter(',')
+                require(encoded.length <= 700_000)
+                val data = Base64.decode(encoded, Base64.DEFAULT)
+                val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                BitmapFactory.decodeByteArray(data, 0, data.size, opts)
+                require(opts.outWidth in 1..2048 && opts.outHeight in 1..2048)
+                BitmapFactory.decodeByteArray(data, 0, data.size)?.asImageBitmap()
+            }.getOrNull()
+        } else null
+    }
+    val url = SoulsClient.safeArtwork(value)
+    Box(modifier.clip(RoundedCornerShape(16.dp)).background(Color(0xFF4A2868)), contentAlignment = Alignment.Center) {
+        when {
+            bitmap != null -> Image(bitmap, contentDescription = "Capa", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            url.isNotBlank() -> AsyncImage(model = url, contentDescription = "Capa", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            else -> Text("souls.", color = Color(0xFFE9D5FF), fontWeight = FontWeight.Bold, fontSize = 18.sp)
+        }
+    }
 }
