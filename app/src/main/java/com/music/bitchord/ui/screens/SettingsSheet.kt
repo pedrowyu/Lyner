@@ -1122,11 +1122,9 @@ fun SettingsScreen(
                 SettingsRow(icon = Icons.Rounded.Brightness4, title = themeTitle)
                 SegmentedControl(
                     options = listOf("Vibrante", "Monocromático").let { if (java.util.Locale.getDefault().language == "pt") it else listOf("Vibrant", "Monochrome") },
-                    selectedIndex = if (playerTheme == PlayerTheme.SIMPLE) 1 else 0,
+                    selectedIndex = if (theme == ThemeMode.LIGHT) 1 else 0,
                     onSelect = {
-                        AppSettings.setThemeMode(ThemeMode.DARK)
-                        AppSettings.setPlayerTheme(if (it == 0) PlayerTheme.DEFAULT else PlayerTheme.SIMPLE)
-                        AppSettings.setDisableBlendEffects(it == 1)
+                        AppSettings.setThemeMode(if (it == 0) ThemeMode.DARK else ThemeMode.LIGHT)
                     },
                     modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
                 )
