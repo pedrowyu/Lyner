@@ -195,6 +195,13 @@ enum class SongSort {
 object AppSettings {
 
     private lateinit var prefs: SharedPreferences
+    private lateinit var ratingBackupContext: Context
+
+    internal fun ratingBackupPreferences(): Pair<SharedPreferences, SharedPreferences>? {
+        if (!this::ratingBackupContext.isInitialized) return null
+        return ratingBackupContext.getSharedPreferences("lyner_song_ratings", Context.MODE_PRIVATE) to
+            ratingBackupContext.getSharedPreferences("lyner_song_rating_metadata", Context.MODE_PRIVATE)
+    }
 
     /** Only for the Discord, WebDAV and SMB secrets — everything else on here is plain prefs. */
     private lateinit var authStore: AuthStore
@@ -987,6 +994,7 @@ object AppSettings {
      */
     fun init(context: Context, authStore: AuthStore) {
         prefs = context.getSharedPreferences("bitchord_settings", Context.MODE_PRIVATE)
+        ratingBackupContext = context.applicationContext
         this.authStore = authStore
         moveSecretsOutOfSettings()
         com.music.bitchord.data.spotify.LocalPlaylistStore.init(context)
