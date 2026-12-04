@@ -1101,7 +1101,7 @@
     <string name="settings_search_empty">No settings match “%1$s”</string>
 
 
-    <string name="content_preferences">Content Preferences</string>
+    <string name="content_preferences">Preferências de conteúdo</string>
     <string name="hide_recents">Hide Recents</string>
     <string name="hide_home_videos">Hide videos from Home</string>
     <string name="hide_home_videos_subtitle">Shelves of only videos go too. Search, artists and playlists still show them</string>
@@ -1629,14 +1629,16 @@
     <string name="replay_year_summary_minutes">Minutos ouvidos</string>
     <string name="replay_year_mute">Silenciar a história</string>
     <string name="replay_year_unmute">Ativar o som da história</string>
-    <string name="lyner_category_downloads_hint">Qualidade, músicas offline e downloads automáticos</string>
+    <string name="lyner_category_downloads_hint">Downloads, músicas locais, cache e armazenamento</string>
     <string name="lyner_category_playback_hint">Som, equalizador e transições entre músicas</string>
     <string name="lyner_category_content_hint">Escolha o que aparece na tela inicial</string>
     <string name="lyner_category_appearance_hint">Tema, player, capas e letras</string>
-    <string name="lyner_category_performance_hint">Fluidez das animações e desempenho do celular</string>
+    <string name="lyner_category_performance_hint">Desempenho, gestos e controles extras</string>
     <string name="lyner_category_local_music_hint">Músicas armazenadas no celular</string>
     <string name="lyner_category_storage_hint">Cache e espaço de armazenamento</string>
     <string name="lyner_category_your_data_hint">Replay, backups e Google Drive</string>
     <string name="lyner_category_miscellaneous_hint">Gestos de reprodução e controles extras</string>
     <string name="lyner_category_language_hint">Escolha o idioma do aplicativo</string>
+    <string name="lyner_category_offline_title">Downloads e armazenamento</string>
+    <string name="lyner_category_advanced_title">Avançado</string>
 </resources>
