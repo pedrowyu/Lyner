@@ -993,7 +993,7 @@
     <string name="profile_unavailable">No signed-in profile is available on this page yet.</string>
 
     <!-- Listen together -->
-    <string name="listen_together">Listen together</string>
+    <string name="listen_together">Party</string>
     <string name="listen_together_subtitle">Share a code and play the same music, in time</string>
     <string name="listen_together_in_party">In a party · %1$s</string>
     <string name="listen_together_sign_in_footer">Listening together needs an account, so everyone in the party can see who else is in it.</string>
@@ -1312,7 +1312,7 @@
     <string name="onboarding_title">Millions of songs, stream on Lyner</string>
     <string name="onboarding_name_prompt">What should we call you?</string>
     <string name="onboarding_name_hint">Your name</string>
-    <string name="onboarding_name_footer">Friends see this when you Listen Together. You can change it later in Settings.</string>
+    <string name="onboarding_name_footer">Friends see this name in Party. You can change it later in Settings.</string>
     <string name="onboarding_next">Next</string>
     <string name="onboarding_connect_title">Connect your YouTube account</string>
     <string name="onboarding_connect_body">Bring your library, playlists and mixes with you, and start a Listen Together party with friends.</string>
