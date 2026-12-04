@@ -1979,6 +1979,7 @@ fun NowPlayingScreen(
             LynerRatingDialog(
                 song = song,
                 rating = songRating,
+                hazeState = playerHaze,
                 onRate = { value ->
                     ratingHost.setSongRating(song, value)
                     songRating = value
@@ -2570,7 +2571,7 @@ fun NowPlayingScreen(
                                     // Faded with the player rather than flown with
                                     // the sleeve: the cover in the bar has none.
                                     .graphicsLayer { alpha = if (panelOpen) 0f else dockFade() },
-                                bestPart = { BestPartPill(song, position, playerHaze, onSeek, overlayOpen = { overlayOpen.value }) },
+                                bestPart = {},
                             )
                         }
                     },
@@ -4195,7 +4196,7 @@ fun NowPlayingScreen(
                                             }
                                         },
                                     // Under the stats, or in their place with them off.
-                                    bestPart = { BestPartPill(song, position, playerHaze, onSeek, overlayOpen = { overlayOpen.value }) },
+                                    bestPart = {},
                                 )
                             }
                         }
@@ -4994,96 +4995,61 @@ private fun LynerPlainGlyph(
 private fun LynerRatingDialog(
     song: Song,
     rating: Int,
+    hazeState: HazeState,
     onRate: (Int) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val gold = Color(0xFFFFC857)
-    val foreground = MaterialTheme.colorScheme.onSurface
-    val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    androidx.compose.material3.AlertDialog(
-        onDismissRequest = onDismiss,
-        shape = RoundedCornerShape(28.dp),
-        title = {
-            Text(
-                stringResource(Res.string.lyner_rating_title),
-                modifier = Modifier.fillMaxWidth(),
-                textAlign = TextAlign.Center,
-                fontWeight = FontWeight.SemiBold,
-            )
-        },
-        text = {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp),
-            ) {
-                Box(
-                    Modifier.size(92.dp).clip(RoundedCornerShape(18.dp))
-                        .background(MaterialTheme.colorScheme.surfaceVariant),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(BitChordIcons.MusicNote, null, tint = muted, modifier = Modifier.size(32.dp))
-                    if (!song.thumbnailUrl.isNullOrBlank()) {
-                        AsyncImage(
-                            model = song.thumbnailUrl,
-                            contentDescription = null,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize(),
-                        )
+    val gold = Color(0xFFFFD278)
+    val foreground = Color.White
+    val muted = Color.White.copy(alpha = 0.62f)
+    val reduceBlur by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
+    val shape = RoundedCornerShape(32.dp)
+    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.38f))
+        .clickable { onDismiss() }, contentAlignment = Alignment.Center) {
+        Column(
+            Modifier.padding(horizontal = 26.dp).widthIn(max = 400.dp).fillMaxWidth()
+                .clip(shape)
+                .then(if (reduceBlur) Modifier.background(Color(0xFF261A36)) else Modifier.optimizedHazeEffect(
+                    state = hazeState, style = HazeStyle(
+                        backgroundColor = Color(0xFF22172E), tints = listOf(HazeTint(Color(0xFF35234D).copy(alpha = 0.68f))),
+                        blurRadius = 36.dp, noiseFactor = 0f, fallbackTint = HazeTint(Color(0xFF261A36))
+                    )
+                ))
+                .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.15f), Color.Transparent)))
+                .then(Modifier.clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) {})
+                .padding(22.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(13.dp),
+        ) {
+            Text(stringResource(Res.string.lyner_rating_title), color = foreground, fontSize = 22.sp, fontWeight = FontWeight.W800)
+            Box(Modifier.size(116.dp).clip(RoundedCornerShape(23.dp)).background(Color.White.copy(alpha = 0.10f)), contentAlignment = Alignment.Center) {
+                Icon(BitChordIcons.MusicNote, null, tint = muted, modifier = Modifier.size(32.dp))
+                if (!song.thumbnailUrl.isNullOrBlank()) AsyncImage(song.thumbnailUrl, null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            }
+            Text(song.title, color = foreground, fontWeight = FontWeight.W700, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(song.artist, color = muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text("$rating / 5", color = if (rating > 0) gold else muted, fontSize = 32.sp, fontWeight = FontWeight.W900)
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(23.dp)).background(Color.White.copy(alpha = 0.10f)).padding(6.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                for (value in 1..5) {
+                    val filled = value <= rating
+                    val scale by animateFloatAsState(if (value == rating) 1.22f else 1f, tween(240), label = "ratingStar")
+                    Box(Modifier.weight(1f).height(52.dp).clip(RoundedCornerShape(15.dp))
+                        .background(if (filled) gold.copy(alpha = 0.12f) else Color.Transparent)
+                        .clickable(role = androidx.compose.ui.semantics.Role.Button) { onRate(value) }
+                        .semantics { contentDescription = "$value/5" }, contentAlignment = Alignment.Center) {
+                        Text(if (filled) "★" else "☆", color = if (filled) gold else muted, fontSize = 29.sp, modifier = Modifier.scale(scale))
                     }
                 }
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(song.title, color = foreground, style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
-                        maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Text(song.artist, color = muted, style = MaterialTheme.typography.bodyMedium,
-                        textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-                Column(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))
-                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f))
-                        .padding(horizontal = 4.dp, vertical = 12.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        for (value in 1..5) {
-                            val filled = value <= rating
-                            val scale by animateFloatAsState(
-                                targetValue = if (value == rating) 1.13f else 1f,
-                                animationSpec = tween(180), label = "ratingStar",
-                            )
-                            Box(
-                                Modifier.weight(1f).height(48.dp)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .clickable(role = androidx.compose.ui.semantics.Role.Button) { onRate(value) }
-                                    .semantics { contentDescription = "$value/5" },
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Text(
-                                    text = if (filled) "★" else "☆",
-                                    color = if (filled) gold else muted,
-                                    fontSize = 29.sp,
-                                    modifier = Modifier.scale(scale),
-                                )
-                            }
-                        }
-                    }
-                    Text("$rating / 5", color = if (rating > 0) gold else muted,
-                        fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-                }
             }
-        },
-        confirmButton = {
-            androidx.compose.material3.TextButton(onClick = onDismiss) {
-                Text(stringResource(Res.string.lyner_rating_done))
+            androidx.compose.material3.TextButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Color(0xFF7542CB))) {
+                Text(stringResource(Res.string.lyner_rating_done), color = Color.White, fontWeight = FontWeight.W700)
             }
-        },
-        dismissButton = {
             if (rating > 0) androidx.compose.material3.TextButton(onClick = { onRate(0) }) {
-                Text(stringResource(Res.string.lyner_rating_remove))
+                Text(stringResource(Res.string.lyner_rating_remove), color = muted)
             }
-        },
-    )
+        }
+    }
 }
 
 @Composable

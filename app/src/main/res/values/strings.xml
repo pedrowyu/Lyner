@@ -1517,4 +1517,9 @@
     <string name="onboarding_drive_connected">Google Drive connected: %1$s</string>
     <string name="onboarding_drive_connecting">Connecting…</string>
     <string name="onboarding_drive_skip">Continue without backup</string>
+    <string name="replay_habits_closing">Every listen tells a little more of your story.</string>
+    <string name="replay_intro_live">is taking shape.</string>
+    <string name="replay_summary_music_suffix"> in music.</string>
+    <string name="lyner_video_blur">Blurred</string>
+    <string name="lyner_video_sharp">Without blur</string>
 </resources>

@@ -89,12 +89,11 @@ fun ReplayYearShareSheet(year: ReplayYear, slide: YearSlide, onDismiss: () -> Un
         (configuration.screenHeightDp * 0.36f * CARD_WIDTH / CARD_HEIGHT).dp,
         240.dp,
     )
-    val pager = rememberPagerState(pageCount = { 3 })
+    val pager = rememberPagerState(pageCount = { 2 })
     val selected = pager.settledPage
     val cardName = when (selected) {
         0 -> "overview"
-        1 -> "highlights"
-        else -> slide.name.lowercase()
+        else -> "highlights"
     }
     var picture by remember(year, slide, selected) { mutableStateOf<Bitmap?>(null) }
     var saved by remember(year, slide, selected) { mutableStateOf(false) }
@@ -172,8 +171,7 @@ fun ReplayYearShareSheet(year: ReplayYear, slide: YearSlide, onDismiss: () -> Un
                         .clipToBounds()
                     when (index) {
                         0 -> ReplaySharePoster(year, highlights = false, modifier = cardModifier)
-                        1 -> ReplaySharePoster(year, highlights = true, modifier = cardModifier)
-                        else -> YearCardStill(year, slide, cardModifier)
+                        else -> ReplaySharePoster(year, highlights = true, modifier = cardModifier)
                     }
                     if (index == selected && failed) {
                         Text(stringResource(R.string.couldnt_draw_picture), color = Color.White,
@@ -189,7 +187,7 @@ fun ReplayYearShareSheet(year: ReplayYear, slide: YearSlide, onDismiss: () -> Un
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            repeat(3) { index ->
+            repeat(2) { index ->
                 Box(
                     Modifier.size(30.dp).clickable(enabled = !saving && !sharing) {
                         scope.launch { pager.animateScrollToPage(index) }

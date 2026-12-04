@@ -127,6 +127,7 @@ internal fun AndroidLyricsShareSheet(
     // Canvas — or Image: the still card, every line lit white. Image has no
     // background choice; the clip only exists in motion.
     var asVideo by remember(request) { mutableStateOf(false) }
+    var blurVideo by remember(request) { mutableStateOf(true) }
     var cardBackground by remember(request) { mutableStateOf(LynerCardBackground.GRADIENT) }
     val clip = background.source?.takeIf { asVideo }?.let(clips::get)?.let { found ->
         // A story is 9:16: the 3:4 rendition crops to it with less thrown away.
@@ -146,7 +147,7 @@ internal fun AndroidLyricsShareSheet(
     // preview runs it on the song's own clock, so what is shared is what was
     // seen. [image] is the still card, for the frame's shape and for a PNG.
     var painter by remember(request) { mutableStateOf<LyricsCardPainter?>(null) }
-    val renderKey = listOf(request, story, showLogo, clip, asVideo, cardBackground)
+    val renderKey = listOf(request, story, showLogo, clip, asVideo, cardBackground, blurVideo)
     var renderedKey by remember(request) { mutableStateOf<List<Any?>?>(null) }
     val ready = image != null && renderedKey == renderKey
     LaunchedEffect(renderKey) {
@@ -167,14 +168,14 @@ internal fun AndroidLyricsShareSheet(
     var exporting by remember(request) { mutableStateOf(false) }
     var exported by remember(request) { mutableStateOf<Pair<Any, File>?>(null) }
     suspend fun videoFile(): File? {
-        val look = listOf(clip, story, showLogo)
+        val look = listOf(clip, story, showLogo, blurVideo)
         exported?.takeIf { it.first == look && it.second.exists() }?.let { return it.second }
         exporting = true
         return try {
             // The export lays its own background — the clip, or the backdrop —
             // so the card it is handed is always the bare one.
             val overlay = lyricsCardPainter(context, request, story, showLogo, transparent = true)
-            exportLyricsVideo(context, request, clip, overlay, portrait = story)
+            exportLyricsVideo(context, request, clip, overlay, portrait = story, blurVideo = blurVideo)
                 ?.also { exported = look to it }
         } finally {
             exporting = false
@@ -232,6 +233,13 @@ internal fun AndroidLyricsShareSheet(
                 )
             }
 
+            if (asVideo && clip != null) {
+                SegmentedControl(
+                    options = listOf(stringResource(R.string.lyner_video_blur), stringResource(R.string.lyner_video_sharp)),
+                    selectedIndex = if (blurVideo) 0 else 1,
+                    onSelect = { blurVideo = it == 0 },
+                )
+            }
             if (!asVideo && story) {
                 SegmentedControl(
                     options = listOf("Degradê", "Neutro", "Capa"),
@@ -271,10 +279,10 @@ internal fun AndroidLyricsShareSheet(
                     CanvasArtworkPlayer(
                         canvas = clip,
                         isPlaying = true,
-                        modifier = Modifier.matchParentSize().blur(PREVIEW_BLUR),
+                        modifier = Modifier.matchParentSize().then(if (blurVideo) Modifier.blur(PREVIEW_BLUR) else Modifier),
                     )
                     // As dark as the export's: about the player's own backdrop.
-                    Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = CLIP_SCRIM)))
+                    Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = if (blurVideo) CLIP_SCRIM else 0.18f)))
                     CardPreview(painter, bitmap, timeline.takeIf { isVideo }, Modifier.matchParentSize())
                     if (exporting) ExportSpinner()
                 }

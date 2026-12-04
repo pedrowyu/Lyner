@@ -151,17 +151,11 @@ fun LibraryScreen(
                 Column(
                     Modifier.padding(horizontal = PAGE_GUTTER, vertical = 12.dp)
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(24.dp))
-                        .background(androidx.compose.ui.graphics.Brush.linearGradient(
-                            if (MaterialTheme.colorScheme.primary == Color(0xFFD0A5FF))
-                                listOf(Color(0xFF350A62), Color(0xFF8242B8))
-                            else listOf(Color(0xFF202020), Color(0xFF525252))
-                        ))
-                        .padding(vertical = 18.dp)
+                        .padding(vertical = 4.dp)
                 ) {
-                    Text("Seu Replay", color = Color.White,
+                    Text("Seu Replay", color = MaterialTheme.colorScheme.onBackground,
                         style = MaterialTheme.typography.titleLarge,
-                        modifier = Modifier.padding(horizontal = 22.dp, vertical = 8.dp))
+                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp))
                     replay()
                 }
             }
@@ -180,7 +174,7 @@ fun LibraryScreen(
                                 )
                             }
                         }
-                        if (ratedSongs.isEmpty()) {
+                        if (ratedSongs.none { ratingFilter == 0 || it.rating == ratingFilter }) {
                             Text(stringResource(Res.string.lyner_rated_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }

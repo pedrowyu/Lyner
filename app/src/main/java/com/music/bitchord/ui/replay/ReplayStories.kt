@@ -1,6 +1,8 @@
 package com.music.bitchord.ui.replay
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -319,7 +321,16 @@ private fun Stage(
         // about and rotated per card — so no two backdrops in the run are the
         // same colour. Keyed on the page as well as the artwork, or a card
         // sharing a cover with the one before it would not crossfade at all.
-        MeshGradientBackground(palette = palette, trackKey = page.name, animated = false)
+        Box(Modifier.fillMaxSize().background(Brush.linearGradient(
+            when (page) {
+                ReplayStoryPage.INTRO, ReplayStoryPage.SUMMARY -> listOf(Color(0xFF351566), Color(0xFF120A22), Color(0xFF080610))
+                ReplayStoryPage.MINUTES -> listOf(Color(0xFF5630A6), Color(0xFF28124C), Color(0xFF0D0818))
+                ReplayStoryPage.ARTISTS -> listOf(Color(0xFF642D78), Color(0xFF30123D), Color(0xFF100818))
+                ReplayStoryPage.SONGS -> listOf(Color(0xFF1F5865), Color(0xFF153346), Color(0xFF0A1020))
+                ReplayStoryPage.ALBUMS -> listOf(Color(0xFF3A408B), Color(0xFF24204D), Color(0xFF100C20))
+                else -> listOf(Color(0xFF632F91), Color(0xFF28133D), Color(0xFF0D0717))
+            }
+        )))
         // Enough ink for white type, weighted to the top where the headline sits
         // and to the foot where the controls do.
         //
@@ -341,7 +352,7 @@ private fun Stage(
         )
 
         HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { index ->
-            StoryPage(page = pages[index], summary = summary, onShare = onShare)
+            StoryPage(page = pages[index], summary = summary, onShare = onShare, active = index == current)
         }
 
         StoryChrome(
@@ -454,14 +465,16 @@ private fun StoryPage(
     page: ReplayStoryPage,
     summary: ReplaySummary,
     onShare: (ReplayStoryPage) -> Unit,
+    active: Boolean,
 ) {
+    val reveal by animateFloatAsState(if (active) 1f else 0f, tween(520), label = "replayReveal")
     Column(
         Modifier
             .fillMaxSize()
             .padding(horizontal = 20.dp)
             .padding(top = CHROME_HEIGHT, bottom = 18.dp),
     ) {
-        Box(Modifier.weight(1f).fillMaxWidth()) {
+        Box(Modifier.weight(1f).fillMaxWidth().graphicsLayer { alpha = reveal; translationY = (1f - reveal) * 28.dp.toPx() }) {
             Column(Modifier.fillMaxSize()) {
                 val headline = summary.storyHeadline(LocalContext.current, page)
                 when (page) {
@@ -553,7 +566,12 @@ private fun ColumnScope.Minutes(summary: ReplaySummary, headline: List<HeadlineR
     val context = LocalContext.current
     Headline(headline)
     Spacer(Modifier.weight(1f))
-    ArtworkCollage(summary)
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(formatMinutes(summary.totalMs), fontSize = 92.sp, lineHeight = 98.sp, fontWeight = FontWeight.W900, color = Color.White)
+            Text(stringResource(R.string.minutes_listened), color = Color(0xFFD8B4FE), fontSize = 19.sp, fontWeight = FontWeight.W700)
+        }
+    }
     Spacer(Modifier.weight(1f))
     Text(
         // "That's 0 hours" is what an unconditional hours line says for the
@@ -572,14 +590,14 @@ private fun ColumnScope.Minutes(summary: ReplaySummary, headline: List<HeadlineR
                 append(", ")
             }
             append(context.resources.getQuantityString(
-                R.plurals.replay_play_count,
-                summary.totalPlays,
-                grouped(summary.totalPlays.toLong()),
+                R.plurals.replay_song_count,
+                summary.distinctSongs,
+                grouped(summary.distinctSongs.toLong()),
             ))
             // Replace period+comma with just a comma
             if (summary.peakHour != null) {
-                append(", mostly around ")
-                append(formatHour(context, summary.peakHour!!))
+                append(" · ")
+                append(context.getString(R.string.listen_most_around, formatHour(context, summary.peakHour!!)))
                 append(".")
             } else {
                 append(".")

@@ -21,7 +21,7 @@ import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.YearMonth
-import java.time.Month
+import com.music.bitchord.ui.replay.year.ReplayYear
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import java.time.format.DateTimeFormatter
@@ -54,7 +54,7 @@ class ReplayState(
     val memberSince: String?,
     val month: YearMonth = YearMonth.now(),
     val availableMonths: List<YearMonth> = emptyList(),
-    val annualAvailable: Boolean = LocalDate.now().month == Month.DECEMBER,
+    val annualAvailable: Boolean = ReplayYear.yearShown(LocalDate.now()) != null,
     val onMonthChange: (YearMonth) -> Unit = {},
 )
 
@@ -80,7 +80,7 @@ fun rememberReplayState(active: Boolean, pageOpen: Boolean): Pair<ReplayState, (
             pickedMonth = null
         }
     }
-    val annualAvailable = today.month == Month.DECEMBER
+    val annualAvailable = ReplayYear.yearShown(today) != null
     val period = if (pageOpen && annualAvailable && picked == ReplayPeriod.THIS_YEAR)
         ReplayPeriod.THIS_YEAR else ReplayPeriod.THIS_MONTH
     val currentMonth = YearMonth.from(today)
@@ -160,7 +160,7 @@ fun ReplaySummary.storyHeadline(context: Context, page: ReplayStoryPage): List<H
         " " to false,
         "Replay" to true,
         " " to false,
-        context.getString(R.string.replay_intro_end) to false,
+        (if (period == ReplayPeriod.THIS_MONTH && monthKey == YearMonth.now().toString()) context.getString(R.string.replay_intro_live) else context.getString(R.string.replay_intro_end)) to false,
     )
     ReplayStoryPage.MINUTES -> runs(
         context.getString(R.string.replay_minutes_start) to false,
@@ -176,7 +176,7 @@ fun ReplaySummary.storyHeadline(context: Context, page: ReplayStoryPage): List<H
     ReplayStoryPage.SONGS -> runs(
         context.getString(R.string.replay_songs_start) to false,
         " " to false,
-        context.replayCount(totalPlays, R.plurals.replay_song_count) to true,
+        context.replayCount(distinctSongs, R.plurals.replay_song_count) to true,
         " " to false,
         (if (period == ReplayPeriod.THIS_WEEK) context.getString(R.string.replay_songs_end_week) else context.getString(R.string.replay_songs_end)) to false,
     )
@@ -215,7 +215,7 @@ fun ReplaySummary.storyHeadline(context: Context, page: ReplayStoryPage): List<H
         context.getString(R.string.replay_summary_start) to false,
         " " to false,
         if (period == ReplayPeriod.THIS_WEEK) context.getString(R.string.replay_summary_end_week) to true else localizedLabel(context) to true,
-        if (period == ReplayPeriod.THIS_WEEK) " in music." to false else " in music." to false,
+        context.getString(R.string.replay_summary_music_suffix) to false,
     )
 }
 
@@ -327,7 +327,7 @@ fun formatMinutes(ms: Long): String = grouped(ms / 60_000)
 fun grouped(value: Long): String = String.format(Locale.US, "%,d", value)
 
 /** "3 pm", "midnight" — an hour of the day said the way anyone would say it. */
-fun formatHour(context: Context, hour: Int): String = when (hour) {
+fun formatHour(context: Context, hour: Int): String = if (context.resources.configuration.locales[0].language == "pt") "${hour}h" else when (hour) {
     0 -> context.getString(R.string.midnight)
     12 -> context.getString(R.string.midday)
     in 1..11 -> context.getString(R.string.hour_am, hour)
@@ -337,7 +337,7 @@ fun formatHour(context: Context, hour: Int): String = when (hour) {
 /** `2026-08-14` as "14 August". */
 fun formatDay(context: Context, iso: String): String = runCatching {
     LocalDate.parse(iso).format(
-        DateTimeFormatter.ofPattern("d MMMM", context.resources.configuration.locales[0]),
+        DateTimeFormatter.ofPattern(if (context.resources.configuration.locales[0].language == "pt") "d 'de' MMMM" else "d MMMM", context.resources.configuration.locales[0]),
     )
 }.getOrDefault(iso)
 
@@ -448,7 +448,7 @@ fun ReplaySummary.cards(context: Context): List<ReplayHeroCard> = buildList {
         ReplayHeroCard(
             label = context.getString(R.string.minutes_listened),
             value = formatMinutes(totalMs),
-            detail = "${context.replayCount(totalPlays, R.plurals.replay_play_count)} · " +
+            detail = "${context.replayCount(distinctSongs, R.plurals.replay_song_count)} · " +
                 localizedLabel(context),
             artworkUrl = songs.firstOrNull()?.song?.thumbnailUrl,
             page = ReplayStoryPage.MINUTES,
@@ -459,7 +459,7 @@ fun ReplaySummary.cards(context: Context): List<ReplayHeroCard> = buildList {
             ReplayHeroCard(
                 label = context.getString(R.string.top_song),
                 value = it.song.title,
-                detail = "${it.song.artist} · ${context.replayCount(it.plays, R.plurals.replay_play_count)}",
+                detail = "${it.song.artist} · ${formatListening(context, it.ms)}",
                 artworkUrl = it.song.thumbnailUrl,
                 page = ReplayStoryPage.SONGS,
             ),
@@ -470,8 +470,7 @@ fun ReplaySummary.cards(context: Context): List<ReplayHeroCard> = buildList {
             ReplayHeroCard(
                 label = context.getString(R.string.top_artist),
                 value = it.title,
-                detail = "${formatListening(context, it.ms)} · " +
-                    context.replayCount(it.plays, R.plurals.replay_play_count),
+                detail = formatListening(context, it.ms),
                 artworkUrl = it.artworkUrl,
                 page = ReplayStoryPage.ARTISTS,
             ),

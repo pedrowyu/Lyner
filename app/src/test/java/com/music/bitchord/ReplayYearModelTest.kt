@@ -51,8 +51,13 @@ class ReplayYearModelTest {
 
     @Test
     fun theButtonIsUpOnlyThroughDecember() {
-        assertEquals(2026, ReplayYear.yearShown(LocalDate.of(2026, 12, 1)))
-        assertEquals(2026, ReplayYear.yearShown(LocalDate.of(2026, 12, 31)))
+        assertNull(ReplayYear.yearShown(LocalDate.of(2026, 12, 1)))
+        assertEquals(2027, ReplayYear.yearShown(LocalDate.of(2027, 12, 1)))
+        assertNull(ReplayYear.yearShown(LocalDate.of(2026, 12, 31)))
+        assertEquals(2027, ReplayYear.yearShown(LocalDate.of(2027, 12, 31)))
+        assertNull(ReplayYear.yearShown(LocalDate.of(2027, 11, 30)))
+        assertNull(ReplayYear.yearShown(LocalDate.of(2028, 1, 1)))
+        assertEquals(2028, ReplayYear.yearShown(LocalDate.of(2028, 12, 1)))
         assertNull(ReplayYear.yearShown(LocalDate.of(2026, 11, 30)))
         assertNull(ReplayYear.yearShown(LocalDate.of(2027, 1, 1)))
     }

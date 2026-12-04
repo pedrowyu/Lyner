@@ -53,7 +53,6 @@ fun ReplayCreditCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val palette = rememberArtworkColors(artworkUrl)
     BoxWithConstraints(
         modifier = modifier
             .aspectRatio(CARD_RATIO)
@@ -64,26 +63,12 @@ fun ReplayCreditCard(
     ) {
         val compact = maxWidth < 300.dp
         val inset = if (compact) 12.dp else 18.dp
-        MeshGradientBackground(
-            palette = palette,
-            trackKey = artworkUrl ?: label,
-            blurRadius = 34.dp,
-            animated = false,
-        )
-        // Deepened towards the foot, where the embossed lines are: the mesh is
-        // built to be bright and those lines are pale, and without this the
-        // cardholder name lands on whichever blob happened to drift under it.
-        Box(
-            Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        0.0f to Color.Black.copy(alpha = 0.24f),
-                        0.55f to Color.Black.copy(alpha = 0.38f),
-                        1.0f to Color.Black.copy(alpha = 0.66f),
-                    ),
-                ),
-        )
+        Box(Modifier.fillMaxSize().background(
+            Brush.linearGradient(listOf(Color(0xFF482184), Color(0xFF24123D), Color(0xFF0E0917)))
+        ))
+        Box(Modifier.fillMaxSize().background(
+            Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.08f), Color.Transparent, Color.Black.copy(alpha = 0.25f)))
+        ))
 
         Column(Modifier.fillMaxSize().padding(horizontal = inset, vertical = if (compact) 10.dp else 14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {

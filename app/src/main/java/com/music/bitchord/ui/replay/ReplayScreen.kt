@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.replay
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -116,36 +117,15 @@ fun ReplayScreen(
 ) {
     val context = LocalContext.current
     val summary = state.summary
-    val leadArtwork = summary?.songs?.firstOrNull()?.song?.thumbnailUrl
-    val palette = rememberArtworkColors(leadArtwork)
-    val topSongs = stringResource(R.string.top_songs)
-    val topArtists = stringResource(R.string.top_artists)
-    val topAlbums = stringResource(R.string.top_albums)
-    val topGenres = stringResource(R.string.top_genres)
-
-    // Library cards open this same page, but category cards should land on the
-    // corresponding chart rather than making the user find it again. Wait for
-    // a loaded summary because the loading/empty layouts do not contain these
-    // keyed sections yet.
-    //
-    // Once only per opening, though. Back from an artist or album opened off
-    // this page composes it again, and landing a second time threw away
-    // wherever it had been scrolled to. Saveable, so it outlives that trip —
-    // the page's state is kept while it is on the back stack.
-    var landed by rememberSaveable(landingPage, state.period, state.month.toString()) { mutableStateOf(false) }
-    LaunchedEffect(landingPage, state.period, state.month, summary == null) {
-        if (landed) return@LaunchedEffect
-        val target = when {
-            landingPage == ReplayStoryPage.INTRO || landingPage == ReplayStoryPage.MINUTES -> 0
-            summary == null || summary.isEmpty -> 0
-            else -> replayChartIndex(summary, landingPage)
-        }
-        listState.scrollToItem(target)
-        if (summary != null) landed = true
+    var detailPage by rememberSaveable(state.period, state.month.toString()) {
+        mutableStateOf(landingPage.takeUnless { it == ReplayStoryPage.INTRO })
+    }
+    BackHandler(enabled = detailPage != null) { detailPage = null }
+    LaunchedEffect(landingPage) {
+        if (landingPage != ReplayStoryPage.INTRO) detailPage = landingPage
     }
 
     Box(modifier.fillMaxSize()) {
-        MeshGradientBackground(palette = palette, trackKey = leadArtwork, animated = false)
         // The mesh is built to sit behind a player, where the only thing over it
         // is a handful of large controls. A page of ranked lists needs a good
         // deal more separation than that, so most of it is put back under ink.
@@ -156,13 +136,13 @@ fun ReplayScreen(
                 .background(
                     Brush.verticalGradient(
                         if (dark) listOf(
-                            Color(0xFF10091C).copy(alpha = 0.83f),
-                            Color(0xFF0C0812).copy(alpha = 0.94f),
+                            Color(0xFF1B102B),
+                            Color(0xFF0C0812),
                             Color(0xFF08070A),
                         ) else listOf(
-                            Color.White.copy(alpha = 0.25f),
-                            Color.White.copy(alpha = 0.65f),
-                            Color.White.copy(alpha = 0.82f),
+                            Color(0xFFF3E9FF),
+                            Color(0xFFFAF7FF),
+                            Color.White,
                         ),
                     ),
                 ),
@@ -171,6 +151,7 @@ fun ReplayScreen(
         val textColor = if (dark) Color.White else Color.Black
         val textVariant = if (dark) Color.White.copy(alpha = 0.55f) else Color.Black.copy(alpha = 0.55f)
 
+        if (detailPage == null || summary == null || summary.isEmpty) {
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
@@ -191,7 +172,7 @@ fun ReplayScreen(
                             cards = summary.cards(context),
                             summary = summary,
                             dark = dark,
-                            onCardClick = onOpenStory,
+                            onCardClick = { detailPage = it },
                         )
                     }
                     item("open") {
@@ -208,67 +189,52 @@ fun ReplayScreen(
                         }
                     }
 
-                    chart(
-                        key = "songs",
-                        title = topSongs,
-                        rows = summary.songRows(CHART_LENGTH),
-                        dark = dark,
-                        onClick = { index ->
-                            summary.songs.getOrNull(index)?.let { onPlaySong(it.song) }
-                        },
-                    )
-                    chart(
-                        key = "artists",
-                        title = topArtists,
-                        rows = summary.artistRows(CHART_LENGTH),
-                        dark = dark,
-                        circular = true,
-                        onClick = { index ->
-                            val artist = summary.artists.getOrNull(index) ?: return@chart
-                            onOpenArtist(artist.browseId, artist.title)
-                        },
-                    )
-                    chart(
-                        key = "albums",
-                        title = topAlbums,
-                        rows = summary.albumRows(CHART_LENGTH),
-                        dark = dark,
-                        onClick = { index ->
-                            val album = summary.albums.getOrNull(index) ?: return@chart
-                            onOpenAlbum(album.browseId, album.title, album.subtitle, album.artworkUrl)
-                        },
-                    )
-                    if (summary.genres.isNotEmpty()) {
-                        chart(
-                            key = "genres",
-                            title = topGenres,
-                            rows = summary.genreRows(CHART_LENGTH),
-                            dark = dark,
-                            onClick = {},
-                        )
-                    } else if (ArtistFacts.genresAvailable) {
-                        item("genres-pending") {
-                            Note(
-                                text = stringResource(R.string.genres_pending),
-                                dark = dark,
-                                modifier = Modifier.padding(horizontal = PAGE_GUTTER + 4.dp),
-                            )
+                    item("habits") { Habits(summary, dark) }
+                }
+            }
+        }
+        } else {
+            val selected = detailPage ?: ReplayStoryPage.MINUTES
+            androidx.compose.runtime.key(selected) {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize().background(if (dark) Color(0xFF100B19) else Color(0xFFF8F4FC)),
+                    contentPadding = contentPadding,
+                ) {
+                    item("detail-heading") {
+                        Column(Modifier.padding(horizontal = PAGE_GUTTER + 4.dp)) {
+                            Spacer(Modifier.height(46.dp))
+                            Row(Modifier.clickable { detailPage = null }.padding(vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically) {
+                                Text("‹", color = textColor, fontSize = 30.sp)
+                                Spacer(Modifier.width(10.dp))
+                                Text(stringResource(R.string.replay), color = textColor, fontWeight = FontWeight.W700)
+                            }
+                            Text(summary.localizedLabel(context), color = textVariant)
                         }
                     }
-
-                    item("habits") { Habits(summary, dark) }
-                    item("share") {
-                        ReplayActionRow(
-                            Icons.Rounded.IosShare,
-                            stringResource(R.string.share_my_replay),
-                            dark,
-                            onShare,
-                        )
+                    when (selected) {
+                        ReplayStoryPage.SONGS -> chart("songs", "Top 10 · " + context.getString(R.string.top_songs), summary.songRows(10), dark, { i ->
+                            summary.songs.getOrNull(i)?.let { detailPage = null; onPlaySong(it.song) }
+                        })
+                        ReplayStoryPage.ARTISTS -> chart("artists", "Top 10 · " + context.getString(R.string.top_artists), summary.artistRows(10), dark, { i ->
+                            summary.artists.getOrNull(i)?.let { detailPage = null; onOpenArtist(it.browseId, it.title) }
+                        }, circular = true)
+                        ReplayStoryPage.ALBUMS -> chart("albums", "Top 10 · " + context.getString(R.string.top_albums), summary.albumRows(10), dark, { i ->
+                            summary.albums.getOrNull(i)?.let { detailPage = null; onOpenAlbum(it.browseId, it.title, it.subtitle, it.artworkUrl) }
+                        })
+                        else -> {
+                            item("minutes") {
+                                summary.cards(context).firstOrNull { it.page == ReplayStoryPage.MINUTES }?.let {
+                                    ReplayOverviewTile(it, dark, Modifier.fillMaxWidth().padding(PAGE_GUTTER), onCardClick = { onOpenStory(ReplayStoryPage.MINUTES) })
+                                }
+                            }
+                            item("habits") { Habits(summary, dark) }
+                            if (summary.genres.isNotEmpty()) chart("genres", context.getString(R.string.top_genres), summary.genreRows(10), dark, {})
+                        }
                     }
                 }
             }
         }
-
     }
 }
 
@@ -392,15 +358,12 @@ private fun ReplayOverviewGrid(
         minutes?.let {
             ReplayOverviewTile(it, dark, Modifier.fillMaxWidth(), onCardClick)
         }
-        val artworkCards = listOfNotNull(artist, song, album)
-        artworkCards.chunked(2).forEach { pair ->
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                pair.forEach { card ->
-                    ReplayOverviewTile(card, dark, Modifier.weight(1f), onCardClick)
-                }
-                if (pair.size == 1) Spacer(Modifier.weight(1f))
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            listOfNotNull(artist, song).forEach { card ->
+                ReplayOverviewTile(card, dark, Modifier.weight(1f), onCardClick)
             }
         }
+        album?.let { ReplayOverviewTile(it, dark, Modifier.fillMaxWidth(), onCardClick) }
         if (summary.partyMs > 0L) {
             Text("Party", color = if (dark) Color(0xFFD8B4FE) else Color(0xFF6D28D9),
                 fontSize = 22.sp, fontWeight = FontWeight.W800)
@@ -457,6 +420,7 @@ private fun ReplayOverviewTile(
     val accent = if (dark) Color(0xFFD8B4FE) else Color(0xFF6D28D9)
     val shape = RoundedCornerShape(20.dp)
     val minutes = card.page == ReplayStoryPage.MINUTES
+    val wideAlbum = card.page == ReplayStoryPage.ALBUMS
     Column(
         modifier
             .clip(shape)
@@ -495,7 +459,7 @@ private fun ReplayOverviewTile(
             Spacer(Modifier.height(12.dp))
             val artworkShape = if (card.page == ReplayStoryPage.ARTISTS) CircleShape else RoundedCornerShape(14.dp)
             Box(
-                Modifier.fillMaxWidth().aspectRatio(1f).clip(artworkShape)
+                (if (wideAlbum) Modifier.size(116.dp) else Modifier.fillMaxWidth().aspectRatio(1f)).clip(artworkShape)
                     .background(accent.copy(alpha = 0.12f)),
                 contentAlignment = Alignment.Center,
             ) {
@@ -595,7 +559,7 @@ private fun ReplayActionRow(icon: ImageVector, label: String, dark: Boolean, onC
     val textColor = if (dark) Color.White else Color.Black
     Row(
         Modifier
-            .padding(horizontal = PAGE_GUTTER + 4.dp, vertical = 18.dp)
+            .padding(horizontal = PAGE_GUTTER + 4.dp, vertical = 6.dp)
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
             .background(textColor.copy(alpha = 0.12f))
@@ -675,7 +639,7 @@ private fun ReplayChartRow(row: ReplayRow, circular: Boolean, dark: Boolean, onC
             .padding(horizontal = PAGE_GUTTER + 4.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        RankBadge(row.rank, AccentRed)
+        RankBadge(row.rank, Color(0xFFAB82FF))
         if (row.artworkUrl != null) {
             AsyncImage(
                 model = row.artworkUrl.artworkAt(ROW_ART_PX),
@@ -743,6 +707,9 @@ private fun Habits(summary: ReplaySummary, dark: Boolean) {
                 dark,
             )
         }
+        Spacer(Modifier.height(22.dp))
+        Note(stringResource(R.string.replay_habits_closing), dark)
+        Spacer(Modifier.height(20.dp))
     }
 }
 

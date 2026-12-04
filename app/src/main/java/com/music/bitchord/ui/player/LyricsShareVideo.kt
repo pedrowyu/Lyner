@@ -137,6 +137,7 @@ internal suspend fun exportLyricsVideo(
     painter: LyricsCardPainter,
     /** A story: Apple's 3:4 rendition crops to 9:16 with less lost than its square one. */
     portrait: Boolean,
+    blurVideo: Boolean = true,
 ): File? {
     val folder = File(context.cacheDir, SHARE_FOLDER).apply { mkdirs() }
     val out = File(folder, VIDEO_FILE_NAME)
@@ -187,7 +188,7 @@ internal suspend fun exportLyricsVideo(
         for (url in urls.orEmpty()) {
             val item = EditedMediaItem.Builder(MediaItem.fromUri(url))
                 .setRemoveAudio(true)
-                .setEffects(clipEffects(width, height))
+                .setEffects(clipEffects(width, height, blurVideo))
                 .build()
             val video = if (audio != null) {
                 // The song sets the length; the cover loops under it.
@@ -217,9 +218,9 @@ private fun fit(width: Int, height: Int) =
  * pixels. Then dimmed, under white type.
  */
 @androidx.annotation.OptIn(UnstableApi::class)
-private fun clipEffects(width: Int, height: Int) = Effects(
+private fun clipEffects(width: Int, height: Int, blurVideo: Boolean) = Effects(
     emptyList(),
-    listOf(
+    if (!blurVideo) listOf(fit(width, height), RgbAdjustment.Builder().setRedScale(0.82f).setGreenScale(0.82f).setBlueScale(0.82f).build()) else listOf(
         fit((width / 4) and 1.inv(), (height / 4) and 1.inv()),
         GaussianBlur(BLUR_SIGMA),
         fit(width, height),
