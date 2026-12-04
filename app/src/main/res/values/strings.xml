@@ -1498,4 +1498,14 @@
     <string name="replay_year_summary_minutes">Minutes listened</string>
     <string name="replay_year_mute">Mute the story</string>
     <string name="replay_year_unmute">Unmute the story</string>
+    <string name="lyner_category_downloads_hint">Audio quality, offline listening and automatic downloads</string>
+    <string name="lyner_category_playback_hint">Sound, equalizer and transitions between songs</string>
+    <string name="lyner_category_content_hint">Choose what appears on your home screen</string>
+    <string name="lyner_category_appearance_hint">Theme, player, album covers and lyrics</string>
+    <string name="lyner_category_performance_hint">Smooth animations and device performance</string>
+    <string name="lyner_category_local_music_hint">Music files saved on your device</string>
+    <string name="lyner_category_storage_hint">Cache and storage space</string>
+    <string name="lyner_category_your_data_hint">Replay, backups and Google Drive</string>
+    <string name="lyner_category_miscellaneous_hint">Playback gestures and extra controls</string>
+    <string name="lyner_category_language_hint">Choose the app language</string>
 </resources>
