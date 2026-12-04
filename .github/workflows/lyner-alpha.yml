@@ -1,0 +1,27 @@
+name: Lyner Alpha APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - name: Build Android test APK
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:assembleDevDebug --stacktrace
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lyner-alpha-test
+          path: app/build/outputs/apk/dev/debug/*.apk
+          if-no-files-found: error
