@@ -70,6 +70,14 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         app.getSharedPreferences("lyner_song_rating_metadata", Context.MODE_PRIVATE)
     }
     private val ratingCollection by lazy { MutableStateFlow(readRatedSongs()) }
+    private val ratingListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
+        ratingCollection.value = readRatedSongs()
+    }
+
+    init {
+        ratingPrefs.registerOnSharedPreferenceChangeListener(ratingListener)
+        ratingMetadata.registerOnSharedPreferenceChangeListener(ratingListener)
+    }
     override val ratedSongs: StateFlow<List<RatedSong>> get() = ratingCollection.asStateFlow()
     override val supportsSongRatings: Boolean get() = true
 
