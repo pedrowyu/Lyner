@@ -4272,6 +4272,20 @@ fun NowPlayingScreen(
                                 // away: with it up, the screen is the player again and the
                                 // glyph is its menu. A pick in progress keeps its Close
                                 // whichever way the controls are.
+                                if (lyricsShareEnabled && !lyricsOpen) {
+                                    CircleGlyph(
+                                        icon = Icons.Rounded.IosShare,
+                                        contentDescription = stringResource(Res.string.share),
+                                        onClick = {
+                                            shareScope.launch {
+                                                val backdrop = runCatching { backdropLayer.toImageBitmap() }.getOrNull()
+                                                lyricsShare = LyricsShareRequest(song, remoteArt, emptyList(), backdrop)
+                                            }
+                                        },
+                                        haptic = Haptic.Tap,
+                                    )
+                                    Spacer(Modifier.width(8.dp))
+                                }
                                 val lyricsShareGlyphVisible = lyricsOpen && collapseDone && lyricsShareEnabled &&
                                     !lyrics.isNullOrEmpty() && (!lyricsControlsOpen || lyricPicker.picking)
                                 CircleGlyph(
