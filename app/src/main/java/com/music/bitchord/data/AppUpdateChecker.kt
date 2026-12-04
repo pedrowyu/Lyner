@@ -54,7 +54,7 @@ object AppUpdateChecker {
     private const val CACHE_SUBDIR = "updates"
 
     private const val LATEST_RELEASE_URL =
-        "https://api.github.com/repos/kushagrasinghx/BitChord/releases/latest"
+        "https://api.github.com/repos/pedrowyu/Lyner/releases/latest"
 
     private val json = Json { ignoreUnknownKeys = true }
 
@@ -88,7 +88,7 @@ object AppUpdateChecker {
             val asset = selectUpdateApk(release, Build.SUPPORTED_ABIS.toList(), BuildConfig.UPDATE_APK_PREFIX)
             val notes = release["body"]?.jsonPrimitive?.contentOrNull
             val latest = tag.removePrefix("v")
-            if (isNewer(latest, BuildConfig.VERSION_NAME)) {
+            if (asset != null && isNewer(latest, BuildConfig.VERSION_NAME)) {
                 _available.value = UpdateInfo(
                     version = latest,
                     releaseUrl = url,
@@ -178,7 +178,7 @@ object AppUpdateChecker {
             val dir = File(context.cacheDir, CACHE_SUBDIR).apply { mkdirs() }
             // Drop anything left over from an earlier attempt.
             dir.listFiles()?.forEach { it.delete() }
-            val target = File(dir, "bitchord-${info.version}.apk")
+            val target = File(dir, "lyner-${info.version}.apk")
 
             val request = Request.Builder().url(url).build()
             val digest = MessageDigest.getInstance("SHA-256")
