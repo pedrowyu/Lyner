@@ -116,6 +116,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.graphics.BlendMode
@@ -1071,7 +1072,7 @@ fun NowPlayingScreen(
     val squareVideo = videoMode && VideoThumbnails.square
     val fullCanvasWindow = playerFillsWindow(windowWidth)
     // Respect the listener's choice instead of forcing a crop on every cover.
-    val fullBleedArt by PlayerSettings.fullBleedArtwork.collectAsStateWithLifecycle()
+    val fullBleedArt = true
     val sessionCanvas = rememberCanvasArtwork(song)?.takeUnless { videoMode }
         ?.nowPlayingRendition(fullCanvasWindow)
     val coverEntry = remember(song.videoId, song.queueEntryId, queue, queueIndex) {
@@ -1759,6 +1760,7 @@ fun NowPlayingScreen(
     // own geometry is known. Zero until the first measure, which is fine: there
     // is nothing to show that early either.
     var heroHeight by remember { mutableStateOf(0.dp) }
+    val detailsScroll = rememberScrollState()
     var playerBounds by remember { mutableStateOf(IntSize.Zero) }
     var expandedSquare by remember { mutableStateOf(Rect.Zero) }
     // The bottom of a top-aligned, contained clip in the full-player view.
@@ -2864,6 +2866,36 @@ fun NowPlayingScreen(
                     }
                 }
 
+                // verticalScroll clips the sleeve at the top of its viewport. Paint
+                // the missing part of the same banner in root coordinates, behind
+                // the status bar and header, with the identical cover crop.
+                if (heroMode && heroHeight > 0.dp && heroClip == null &&
+                    staticHeroUnderlay == null && gesturePair == null
+                ) {
+                    val bannerHeight = with(density) {
+                        sleeveStillBottomPx().takeIf { it > 0f }?.toDp() ?: heroHeight
+                    }
+                    AutoMixPlayerCover(
+                        art = art,
+                        frames = autoMixFrames.baseUnderCanvas(pair),
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .fillMaxWidth()
+                            .height(bannerHeight)
+                            .graphicsLayer {
+                                alpha = heroT.value * (1f - p()).coerceIn(0f, 1f) * dockFade()
+                                translationY = -detailsScroll.value.toFloat()
+                            }
+                            .drawWithContent {
+                                val bottom = ((statusBarTop + topStrip).toPx() +
+                                    detailsScroll.value).coerceIn(0f, size.height)
+                                clipRect(bottom = bottom) {
+                                    this@drawWithContent.drawContent()
+                                }
+                            },
+                    )
+                }
+
                 // Mount once, behind the controls. A known portrait aspect changes the
                 // invisible view to full-player bounds before its first frame is shown.
                 if ((heroMode && heroHeight > 0.dp) || incomingFullWindow || clipFullscreen) {
@@ -3294,7 +3326,6 @@ fun NowPlayingScreen(
                         val viewportHeight = maxHeight
                         val detailsEnabled = !lyricsOpen && !queueOpen && !videoMode &&
                             !spotifyCanvasPresentation && !queueDragging
-                        val detailsScroll = rememberScrollState()
                         val detailsScope = rememberCoroutineScope()
                         val openLyricsFromDetails: () -> Unit = {
                             detailsScope.launch {
