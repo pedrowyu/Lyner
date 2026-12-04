@@ -49,6 +49,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -487,10 +488,27 @@ private fun HomeTitle(
                 style = style,
                 color = MaterialTheme.colorScheme.onBackground,
             )
-            if (replayYear != null) {
-                Spacer(Modifier.width(14.dp))
-                ReplayYearButton(replayYear, height = logoHeight * 0.68f)
+        }
+        if (replayYear != null) {
+            val shape = RoundedCornerShape(24.dp)
+            val colors = MaterialTheme.colorScheme
+            val vibrant = colors.primary == Color(0xFFD0A5FF)
+            Column(
+                modifier = Modifier.fillMaxWidth()
+                    .clip(shape)
+                    .background(Brush.linearGradient(
+                        if (vibrant) listOf(Color(0xFF350A62), Color(0xFF8242B8))
+                        else listOf(Color(0xFF202020), Color(0xFF525252))
+                    ))
+                    .clickable { replayYear.onOpen() }
+                    .padding(22.dp),
+            ) {
+                Text("Seu Replay", color = Color.White, style = MaterialTheme.typography.titleLarge)
+                Text(replayYear.year.toString(), color = Color.White, style = MaterialTheme.typography.displayLarge)
+                Spacer(Modifier.height(12.dp))
+                Text("Reviva suas músicas favoritas  →", color = Color.White, style = MaterialTheme.typography.bodyMedium)
             }
+            Spacer(Modifier.height(12.dp))
         }
         // "Listen now" is hidden for now; the wordmark above stays.
         // Text(
