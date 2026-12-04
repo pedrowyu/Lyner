@@ -1070,8 +1070,8 @@ fun NowPlayingScreen(
     // to it, in place of the full-width box at the video's shape.
     val squareVideo = videoMode && VideoThumbnails.square
     val fullCanvasWindow = playerFillsWindow(windowWidth)
-    // Lyner's phone player uses the edge-to-edge artwork presentation.
-    val fullBleedArt = true
+    // Respect the listener's choice instead of forcing a crop on every cover.
+    val fullBleedArt by PlayerSettings.fullBleedArtwork.collectAsStateWithLifecycle()
     val sessionCanvas = rememberCanvasArtwork(song)?.takeUnless { videoMode }
         ?.nowPlayingRendition(fullCanvasWindow)
     val coverEntry = remember(song.videoId, song.queueEntryId, queue, queueIndex) {
@@ -4943,32 +4943,80 @@ private fun LynerRatingDialog(
     onRate: (Int) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val title = stringResource(Res.string.lyner_rating_title)
+    val gold = Color(0xFFFFC857)
+    val foreground = MaterialTheme.colorScheme.onSurface
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(title) },
+        shape = RoundedCornerShape(28.dp),
+        title = {
+            Text(
+                stringResource(Res.string.lyner_rating_title),
+                modifier = Modifier.fillMaxWidth(),
+                textAlign = TextAlign.Center,
+                fontWeight = FontWeight.SemiBold,
+            )
+        },
         text = {
-            Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
-                Text(song.title, style = MaterialTheme.typography.titleMedium)
-                Text(song.artist, style = MaterialTheme.typography.bodyMedium)
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceEvenly) {
-                    for (value in 1..5) {
-                        Box(
-                            Modifier.weight(1f).height(48.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .clickable(role = androidx.compose.ui.semantics.Role.Button) { onRate(value) },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                text = if (value <= rating) "★" else "☆",
-                                color = if (value <= rating) Color(0xFFFFC857) else MaterialTheme.colorScheme.onSurfaceVariant,
-                                fontSize = 30.sp,
-                                modifier = Modifier.semantics { contentDescription = "$value/5" },
-                            )
-                        }
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp),
+            ) {
+                Box(
+                    Modifier.size(92.dp).clip(RoundedCornerShape(18.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(BitChordIcons.MusicNote, null, tint = muted, modifier = Modifier.size(32.dp))
+                    if (!song.thumbnailUrl.isNullOrBlank()) {
+                        AsyncImage(
+                            model = song.thumbnailUrl,
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize(),
+                        )
                     }
                 }
-                if (rating > 0) Text("$rating/5")
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(song.title, color = foreground, style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
+                        maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(song.artist, color = muted, style = MaterialTheme.typography.bodyMedium,
+                        textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                Column(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f))
+                        .padding(horizontal = 4.dp, vertical = 12.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        for (value in 1..5) {
+                            val filled = value <= rating
+                            val scale by animateFloatAsState(
+                                targetValue = if (value == rating) 1.13f else 1f,
+                                animationSpec = tween(180), label = "ratingStar",
+                            )
+                            Box(
+                                Modifier.weight(1f).height(48.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .clickable(role = androidx.compose.ui.semantics.Role.Button) { onRate(value) }
+                                    .semantics { contentDescription = "$value/5" },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    text = if (filled) "★" else "☆",
+                                    color = if (filled) gold else muted,
+                                    fontSize = 29.sp,
+                                    modifier = Modifier.scale(scale),
+                                )
+                            }
+                        }
+                    }
+                    Text("$rating / 5", color = if (rating > 0) gold else muted,
+                        fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                }
             }
         },
         confirmButton = {
