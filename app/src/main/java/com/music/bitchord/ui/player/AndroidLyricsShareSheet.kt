@@ -279,8 +279,12 @@ internal fun AndroidLyricsShareSheet(
                 }
             } else {
                 Box(modifier = preview, contentAlignment = Alignment.Center) {
-                    Crossfade(targetState = bitmap, modifier = Modifier.matchParentSize(), animationSpec = tween(240), label = "Lyner card background") { frame ->
-                        CardPreview(painter, frame, timeline.takeIf { isVideo }, Modifier.fillMaxSize())
+                    if (isVideo) {
+                        CardPreview(painter, bitmap, timeline, Modifier.matchParentSize())
+                    } else {
+                        Crossfade(targetState = bitmap, modifier = Modifier.matchParentSize(), animationSpec = tween(240), label = "Lyner card background") { frame ->
+                            CardPreview(null, frame, null, Modifier.fillMaxSize())
+                        }
                     }
                     if (exporting) ExportSpinner()
                 }
