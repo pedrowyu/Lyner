@@ -3027,6 +3027,18 @@ private fun SettingsCategoryList(onOpen: (SettingsCategory) -> Unit) {
             SettingsRow(
                 icon = category.icon,
                 title = stringResource(category.title),
+                subtitle = stringResource(when (category) {
+                    SettingsCategory.DOWNLOADS -> R.string.lyner_category_downloads_hint
+                    SettingsCategory.PLAYBACK -> R.string.lyner_category_playback_hint
+                    SettingsCategory.CONTENT_PREFERENCES -> R.string.lyner_category_content_hint
+                    SettingsCategory.APPEARANCE -> R.string.lyner_category_appearance_hint
+                    SettingsCategory.PERFORMANCE -> R.string.lyner_category_performance_hint
+                    SettingsCategory.LOCAL_MUSIC -> R.string.lyner_category_local_music_hint
+                    SettingsCategory.STORAGE -> R.string.lyner_category_storage_hint
+                    SettingsCategory.YOUR_DATA -> R.string.lyner_category_your_data_hint
+                    SettingsCategory.MISCELLANEOUS -> R.string.lyner_category_miscellaneous_hint
+                    SettingsCategory.LANGUAGE -> R.string.lyner_category_language_hint
+                }),
                 onClick = { onOpen(category) },
             )
         }
