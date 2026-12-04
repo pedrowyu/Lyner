@@ -293,7 +293,7 @@ private val VERSION_PILL_ART_INSET = 12.dp
  * short enough to still be reading as artwork where it ends reads as a picture
  * that was cut off rather than one that ran out.
  */
-private const val HERO_FADE_FRACTION = 0.42f
+private const val HERO_FADE_FRACTION = 0.50f
 /** Kept transparent so the cover remains edge-to-edge, while aiding icon contrast. */
 /** A modest floor while a subview replaces the hero with its blurred artwork backdrop. */
 private const val SUBVIEW_STATUS_SCRIM_MIN_ALPHA = 0.40f
@@ -3496,7 +3496,7 @@ fun NowPlayingScreen(
                         // screen's top and this box's own top is fixed padding, so it
                         // can simply be added back up rather than measured.
                         val bannerBottom = statusBarTop + topStrip + ART_BOX_TOP_PAD +
-                            groupTop + fullArt + ART_TITLE_GAP / 2
+                            groupTop + fullArt + ART_TITLE_GAP + 8.dp
                         // Frozen while lyrics are up. The controls now retain their full
                         // footprint across the transition, so this answer is identical
                         // on both sides; avoiding writes during the panel keeps the
@@ -3509,7 +3509,7 @@ fun NowPlayingScreen(
                         // from inside a layout. Writing the same answer back costs a
                         // comparison here and a whole frame if it is left to the snapshot
                         // to notice.
-                        val bannerSettled = !lyricsOpen || heroHeight == 0.dp
+                        val bannerSettled = (!lyricsOpen && !queueOpen && !queueDragging) || heroHeight == 0.dp
                         if (bannerSettled && bannerBottom != heroHeight) {
                             SideEffect { heroHeight = bannerBottom }
                         }
@@ -4222,12 +4222,13 @@ fun NowPlayingScreen(
                                     // Stagger each block's artist only if its own title crawls.
                                     var titleOverflowing by remember { mutableStateOf(false) }
                                     val scrolling = scrolls()
-                                    val artistColor = chromeWhite(0.55f)
+                                    val artistColor = chromeWhite(0.76f)
                                     Column {
                                         MarqueeText(
                                             text = song.title,
                                             style = MaterialTheme.typography.titleLarge.copy(
-                                                fontSize = 20.sp,
+                                                fontSize = 23.sp,
+                                                fontWeight = FontWeight.SemiBold,
                                             ),
                                             color = Color.White,
                                             enabled = scrolling,
@@ -4249,8 +4250,8 @@ fun NowPlayingScreen(
                                                 artistCredits(song.artist, song.artists, song.artistId)
                                             },
                                             style = MaterialTheme.typography.titleLarge.copy(
-                                                fontWeight = FontWeight.W500,
-                                                fontSize = 20.sp,
+                                                fontWeight = FontWeight.Normal,
+                                                fontSize = 17.sp,
                                             ),
                                             color = artistColor,
                                             enabled = scrolling,
