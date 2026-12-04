@@ -190,8 +190,10 @@ fun FloatingBottomBar(
     val useGlass = LocalLiquidGlassEnabled.current && isGlassSupported()
     val reduceAnimation by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
     val spec: AnimationSpec<Float> = if (reduceAnimation) snap() else GlassSpring
-    val visibleIndices = if (tabs.size == 5) listOf(0, 1, 3) else tabs.indices.dropLast(1)
+    val visibleIndices = if (tabs.size == 5) listOf(0, 1, 3) else tabs.indices.toList().dropLast(1)
     val searchIndex = tabs.lastIndex
+    val glassColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.30f)
+    @Composable
     fun Modifier.glassSurface(): Modifier = this
         .clip(shape)
         .then(
@@ -199,7 +201,7 @@ fun FloatingBottomBar(
             else if (useGlass) Modifier.liquidGlass(shape = shape)
             else Modifier.optimizedHazeEffect(state = hazeState, style = HazeMaterials.regular(container))
         )
-        .border(GLASS_EDGE_WIDTH, MaterialTheme.colorScheme.primary.copy(alpha = 0.30f), shape)
+        .border(GLASS_EDGE_WIDTH, glassColor, shape)
 
     Row(
         modifier = modifier.windowInsetsPadding(floatingBarInsets)
