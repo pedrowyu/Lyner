@@ -22,24 +22,18 @@ enum class LyricsSource(
      */
     val hidden: Boolean = false,
 ) {
-    // Declaration order is the default priority — [AppSettings.lyricsSourceOrder]
-    // and [AppSettings.lyricsSources] both fall back to [LyricsSource.entries]
-    // verbatim, so this list *is* the out-of-the-box experience. Stored by
-    // name rather than position, so this can be rearranged without disturbing
-    // an order somebody has already chosen for themselves.
-    //
-    // The three Apple hosts lead, because they carry the same catalogue and
-    // that catalogue is the one with the voices in it. [BINI_LYRICS] goes
-    // first of the three: it is the only one that will answer to a recording
-    // rather than to a name, and it is where the ISRC the others use comes
-    // from. [LYRICS_PLUS] has the finest timing of the lot and the least
-    // reliable hosting — behind them rather than in front, so a track does not
-    // wait on a mirror that is down to be told what three other hosts already
-    // had.
-    //
-    // [LRC_RED] is ahead of all of them: it is where [BINI_LYRICS] gets its
-    // documents now, so asking it directly is the same Apple timing without
-    // the middleman, and it is the one a dead mirror can't take down with it.
+    // Default priority matches Lyner's configured eleven-source order.
+    // Stored by name, so existing custom orders remain intact.
+    LRCLIB(
+        label = "LRCLIB",
+        detail = "Whole lines only, and always up",
+        wordSynced = false,
+    ),
+    GENIUS(
+        label = "Genius",
+        detail = "Plain text fallback, massive web catalogue",
+        wordSynced = false,
+    ),
     LRC_RED(
         label = "lrc.red",
         detail = "Apple timings by recording, syllable by syllable",
@@ -95,16 +89,6 @@ enum class LyricsSource(
     KUGOU(
         label = "KuGou",
         detail = "Whole lines, strong outside the English catalogue",
-        wordSynced = false,
-    ),
-    LRCLIB(
-        label = "LRCLIB",
-        detail = "Whole lines only, and always up",
-        wordSynced = false,
-    ),
-    GENIUS(
-        label = "Genius",
-        detail = "Plain text fallback, massive web catalogue",
         wordSynced = false,
     ),
     ;
