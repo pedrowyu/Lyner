@@ -68,6 +68,11 @@ object ListeningRecorder {
             playCounted = false
             return
         }
+        // Resume anchors the clock without resetting this play's accumulated time.
+        if (lastSampleAt == 0L) {
+            lastSampleAt = now
+            return
+        }
         val step = (now - lastSampleAt).coerceIn(0L, MAX_STEP_MS)
         lastSampleAt = now
         if (step <= 0L) return
@@ -90,8 +95,16 @@ object ListeningRecorder {
         }
     }
 
+    /** Pause or buffering: close the sampling clock, not the current listen. */
+    @Synchronized
+    fun onPaused() {
+        lastSampleAt = 0L
+        samplesSinceFlush = 0
+        ListeningStats.flush()
+    }
+
     /**
-     * Playback stopped, paused, or moved on.
+     * Playback stopped or moved on to another play.
      *
      * Forgetting the current track is what makes the *next* tick anchor rather
      * than contribute: without it, a player paused for an afternoon would hand
@@ -100,6 +113,7 @@ object ListeningRecorder {
     @Synchronized
     fun onStopped() {
         currentId = null
+        lastSampleAt = 0L
         playedThisTrack = 0L
         playCounted = false
         samplesSinceFlush = 0
