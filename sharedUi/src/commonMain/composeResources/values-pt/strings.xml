@@ -224,4 +224,7 @@
     <string name="lyner_player_artist_info">Artista</string>
     <string name="lyner_player_album_info">Álbum</string>
     <string name="lyner_player_minimize">Minimizar player</string>
+    <string name="lyner_rating_title">Avaliar música</string>
+    <string name="lyner_rating_remove">Remover avaliação</string>
+    <string name="lyner_rating_done">Concluir</string>
 </resources>
