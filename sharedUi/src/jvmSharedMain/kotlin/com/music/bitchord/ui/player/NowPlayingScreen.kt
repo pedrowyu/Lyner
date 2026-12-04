@@ -276,7 +276,7 @@ private const val QUEUE_FLICK_VELOCITY = 450f
  * theirs on as well, which is what makes the whole top of the player closable
  * rather than just its topmost 32dp. See the dismiss band in `NowPlayingScreen`.
  */
-private val DISMISS_STRIP_HEIGHT = 32.dp
+private val DISMISS_STRIP_HEIGHT = 44.dp
 /** The breathing room above the sleeve, needed twice: once to apply, once to measure past. */
 private val ART_BOX_TOP_PAD = 8.dp
 /**
@@ -3179,6 +3179,23 @@ fun NowPlayingScreen(
                                 .additiveChrome(LocalPlayerChrome.current)
                                 .background(chromeWhite(0.70f)),
                         )
+                        // Keep the main player menu above the artwork; the compact
+                        // lyrics/queue header retains its own contextual menu.
+                        if (!lyricsOpen && !queueOpen && !showRevertCue) {
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.CenterEnd)
+                                    .padding(end = PLAYER_GUTTER)
+                                    .graphicsLayer { alpha = spotifyChromeAlpha },
+                            ) {
+                                CircleGlyph(
+                                    icon = Icons.Rounded.MoreHoriz,
+                                    contentDescription = stringResource(Res.string.more),
+                                    onClick = onOpenMenu,
+                                    modifier = Modifier.menuAnchor(),
+                                )
+                            }
+                        }
                         // [p] is the shared album-to-panel transition. Keeping this in
                         // composition until its final frame gives the caption a real
                         // fade on both entry and exit, but removes its click target
@@ -4290,34 +4307,36 @@ fun NowPlayingScreen(
                                 }
                                 val lyricsShareGlyphVisible = lyricsOpen && collapseDone && lyricsShareEnabled &&
                                     !lyrics.isNullOrEmpty() && (!lyricsControlsOpen || lyricPicker.picking)
-                                CircleGlyph(
-                                    icon = when {
-                                        showRevertCue -> Icons.AutoMirrored.Rounded.Undo
-                                        lyricsShareGlyphVisible && lyricPicker.picking -> Icons.Rounded.Close
-                                        lyricsShareGlyphVisible -> Icons.Rounded.IosShare
-                                        else -> Icons.Rounded.MoreHoriz
-                                    },
-                                    contentDescription = stringResource(
-                                        when {
-                                            showRevertCue -> Res.string.more
-                                            lyricsShareGlyphVisible && lyricPicker.picking -> Res.string.cancel
-                                            lyricsShareGlyphVisible -> Res.string.share
-                                            else -> Res.string.more
+                                if (lyricsOpen || queueOpen || showRevertCue) {
+                                    CircleGlyph(
+                                        icon = when {
+                                            showRevertCue -> Icons.AutoMirrored.Rounded.Undo
+                                            lyricsShareGlyphVisible && lyricPicker.picking -> Icons.Rounded.Close
+                                            lyricsShareGlyphVisible -> Icons.Rounded.IosShare
+                                            else -> Icons.Rounded.MoreHoriz
                                         },
-                                    ),
-                                    onClick = when {
-                                        showRevertCue -> onOpenMenu
-                                        lyricsShareGlyphVisible && lyricPicker.picking -> lyricPicker.cancel
-                                        lyricsShareGlyphVisible -> lyricPicker.beginPicking
-                                        else -> onOpenMenu
-                                    },
-                                    haptic = if (lyricsShareGlyphVisible && !showRevertCue) {
-                                        Haptic.Select
-                                    } else {
-                                        Haptic.Tap
-                                    },
-                                    modifier = Modifier.menuAnchor(),
-                                )
+                                        contentDescription = stringResource(
+                                            when {
+                                                showRevertCue -> Res.string.more
+                                                lyricsShareGlyphVisible && lyricPicker.picking -> Res.string.cancel
+                                                lyricsShareGlyphVisible -> Res.string.share
+                                                else -> Res.string.more
+                                            },
+                                        ),
+                                        onClick = when {
+                                            showRevertCue -> onOpenMenu
+                                            lyricsShareGlyphVisible && lyricPicker.picking -> lyricPicker.cancel
+                                            lyricsShareGlyphVisible -> lyricPicker.beginPicking
+                                            else -> onOpenMenu
+                                        },
+                                        haptic = if (lyricsShareGlyphVisible && !showRevertCue) {
+                                            Haptic.Select
+                                        } else {
+                                            Haptic.Tap
+                                        },
+                                        modifier = Modifier.menuAnchor(),
+                                    )
+                                }
                             }
                         }
 
