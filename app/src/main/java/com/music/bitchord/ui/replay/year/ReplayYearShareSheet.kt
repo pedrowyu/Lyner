@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Download
@@ -43,8 +44,10 @@ import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.music.bitchord.R
 import com.music.bitchord.ui.replay.ShareAction
@@ -68,8 +71,17 @@ fun ReplayYearShareSheet(year: ReplayYear, slide: YearSlide, onDismiss: () -> Un
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val layer = rememberGraphicsLayer()
-    var picture by remember { mutableStateOf<Bitmap?>(null) }
-    var saved by remember { mutableStateOf(false) }
+    val configuration = LocalConfiguration.current
+    val previewWidth = minOf(
+        (configuration.screenWidthDp * 0.58f).dp,
+        (configuration.screenHeightDp * 0.36f * CARD_WIDTH / CARD_HEIGHT).dp,
+        240.dp,
+    )
+    var picture by remember(year, slide) { mutableStateOf<Bitmap?>(null) }
+    var saved by remember(year, slide) { mutableStateOf(false) }
+    var saving by remember(year, slide) { mutableStateOf(false) }
+    var sharing by remember(year, slide) { mutableStateOf(false) }
+    var failed by remember(year, slide) { mutableStateOf(false) }
 
     LaunchedEffect(year, slide) {
         // The covers on the card come from the image cache, but a frame or
@@ -77,6 +89,9 @@ fun ReplayYearShareSheet(year: ReplayYear, slide: YearSlide, onDismiss: () -> Un
         delay(SETTLE_MS)
         picture = runCatching {
             layer.toImageBitmap().asAndroidBitmap().copy(Bitmap.Config.ARGB_8888, false)
+        }.onFailure {
+            if (it is kotlinx.coroutines.CancellationException) throw it
+            failed = true
         }.getOrNull()
     }
 
@@ -103,7 +118,7 @@ fun ReplayYearShareSheet(year: ReplayYear, slide: YearSlide, onDismiss: () -> Un
 
         BoxWithConstraints(
             Modifier
-                .fillMaxWidth(0.42f)
+                .width(previewWidth)
                 .align(Alignment.CenterHorizontally)
                 .aspectRatio(CARD_WIDTH / CARD_HEIGHT)
                 .clip(RoundedCornerShape(18.dp))
@@ -117,6 +132,14 @@ fun ReplayYearShareSheet(year: ReplayYear, slide: YearSlide, onDismiss: () -> Un
                     contentDescription = stringResource(R.string.your_replay),
                     contentScale = ContentScale.Fit,
                     modifier = Modifier.fillMaxSize(),
+                )
+            } else if (failed) {
+                Text(
+                    text = stringResource(R.string.couldnt_draw_picture),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyMedium,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(10.dp),
                 )
             } else {
                 // The card at full size, shrunk to the preview; the layer it is
@@ -149,26 +172,42 @@ fun ReplayYearShareSheet(year: ReplayYear, slide: YearSlide, onDismiss: () -> Un
                 label = if (saved) stringResource(R.string.saved) else stringResource(R.string.save),
                 icon = Icons.Rounded.Download,
                 accent = false,
-                enabled = ready && !saved,
+                enabled = ready && !saved && !saving && !sharing,
+                saved = saved,
+                busy = saving,
                 modifier = Modifier.weight(1f),
             ) {
                 val image = picture ?: return@ShareAction
-                scope.launch { saved = saveToGallery(context, image, "${year.year}-${slide.name.lowercase()}") }
+                saving = true
+                scope.launch {
+                    try {
+                        saved = saveToGallery(context, image, "${year.year}-${slide.name.lowercase()}")
+                    } finally {
+                        saving = false
+                    }
+                }
             }
             ShareAction(
                 label = stringResource(R.string.share),
                 icon = Icons.Rounded.IosShare,
                 accent = true,
-                enabled = ready,
+                enabled = ready && !saving && !sharing,
+                busy = sharing,
                 modifier = Modifier.weight(1f),
             ) {
                 val image = picture ?: return@ShareAction
+                sharing = true
                 scope.launch {
-                    val uri = cacheForSharing(context, image, fileName = "replay-year.png") ?: return@launch
-                    context.startActivity(
-                        Intent.createChooser(sendIntent(uri), context.getString(R.string.share_your_replay)),
-                    )
-                    onDismiss()
+                    try {
+                        val uri = cacheForSharing(context, image, fileName = "replay-${year.year}-${slide.name.lowercase()}.png")
+                            ?: return@launch
+                        context.startActivity(
+                            Intent.createChooser(sendIntent(uri), context.getString(R.string.share_your_replay)),
+                        )
+                        onDismiss()
+                    } finally {
+                        sharing = false
+                    }
                 }
             }
         }
