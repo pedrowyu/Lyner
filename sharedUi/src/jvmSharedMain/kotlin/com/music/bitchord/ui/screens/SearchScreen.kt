@@ -305,19 +305,51 @@ fun SearchScreen(
                         )
                     }
                 }
-                results == null -> if (history.isEmpty()) {
-                    item { MessageState(stringResource(Res.string.search_empty)) }
-                } else {
-                    recentSearches(
-                        history = history,
-                        currentSong = currentSong,
-                        isPlaying = isPlaying,
-                        onClick = onHistoryClick,
-                        onSongLongPress = onSongLongPress,
-                        onRemove = onHistoryRemove,
-                        onClear = onHistoryClear,
-                        onSongSwipe = onSongSwipe,
-                    )
+                results == null -> {
+                    if (history.isNotEmpty()) {
+                        recentSearches(
+                            history = history,
+                            currentSong = currentSong,
+                            isPlaying = isPlaying,
+                            onClick = onHistoryClick,
+                            onSongLongPress = onSongLongPress,
+                            onRemove = onHistoryRemove,
+                            onClear = onHistoryClear,
+                            onSongSwipe = onSongSwipe,
+                        )
+                    }
+                    if (query.isBlank()) {
+                        item(key = "lyner-discover-heading") {
+                            Text("Descubra novas músicas", style = MaterialTheme.typography.titleLarge,
+                                modifier = Modifier.padding(horizontal = PAGE_GUTTER, vertical = 16.dp))
+                        }
+                        items(listOf(listOf("Pop", "Rock"), listOf("Hip-hop", "R&B"), listOf("Eletrônica", "MPB"))) { genres ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = PAGE_GUTTER, vertical = 5.dp),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                genres.forEach { genre ->
+                                    Box(
+                                        modifier = Modifier.weight(1f).height(86.dp)
+                                            .clip(RoundedCornerShape(20.dp))
+                                            .background(androidx.compose.ui.graphics.Brush.linearGradient(
+                                                listOf(MaterialTheme.colorScheme.surfaceVariant,
+                                                    MaterialTheme.colorScheme.primary.copy(alpha = .28f))
+                                            ))
+                                            .clickable {
+                                                onSuggestionClick(genre)
+                                                focusManager.clearFocus()
+                                            }
+                                            .padding(16.dp),
+                                        contentAlignment = Alignment.BottomStart,
+                                    ) {
+                                        Text(genre, style = MaterialTheme.typography.titleMedium,
+                                            color = MaterialTheme.colorScheme.onSurface)
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
                 results is UiState.Loading -> songListSkeleton(circular = filter == SearchFilter.ARTISTS)
                 results is UiState.Error -> item { MessageState(results.message) }
