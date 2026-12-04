@@ -3,6 +3,7 @@ package com.music.bitchord.ui.player
 import android.content.Intent
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animateFloatAsState
 import android.graphics.Bitmap
 import androidx.annotation.StringRes
 import androidx.compose.ui.draw.blur
@@ -281,6 +282,8 @@ internal fun AndroidLyricsShareSheet(
                 Box(modifier = preview, contentAlignment = Alignment.Center) {
                     if (isVideo) {
                         CardPreview(painter, bitmap, timeline, Modifier.matchParentSize())
+                    } else if (!asVideo && story && painter?.hasSeparateCredit == true) {
+                        AnimatedSongCardPreview(requireNotNull(painter), Modifier.matchParentSize())
                     } else {
                         Crossfade(targetState = bitmap, modifier = Modifier.matchParentSize(), animationSpec = tween(240), label = "Lyner card background") { frame ->
                             CardPreview(null, frame, null, Modifier.fillMaxSize())
@@ -459,6 +462,43 @@ private fun ExportSpinner() {
  * the held words, as in the player. The still [card] when there's no vocal to
  * follow, or until the painter is ready.
  */
+@Composable
+private fun AnimatedSongCardPreview(painter: LyricsCardPainter, modifier: Modifier) {
+    val compactness by animateFloatAsState(
+        targetValue = painter.creditCompactness,
+        animationSpec = tween(240),
+        label = "Lyner song credit size",
+    )
+    val description = stringResource(R.string.your_lyrics_card)
+    Box(modifier.semantics { contentDescription = description }) {
+        Crossfade(
+            targetState = painter,
+            modifier = Modifier.matchParentSize(),
+            animationSpec = tween(240),
+            label = "Lyner song card backdrop",
+        ) { frame ->
+            Canvas(Modifier.fillMaxSize()) {
+                drawIntoCanvas { canvas ->
+                    val native = canvas.nativeCanvas
+                    native.save()
+                    native.scale(size.width / frame.width, size.height / frame.height)
+                    frame.drawBase(native)
+                    native.restore()
+                }
+            }
+        }
+        Canvas(Modifier.matchParentSize()) {
+            drawIntoCanvas { canvas ->
+                val native = canvas.nativeCanvas
+                native.save()
+                native.scale(size.width / painter.width, size.height / painter.height)
+                painter.drawCredit(native, compactness)
+                native.restore()
+            }
+        }
+    }
+}
+
 @Composable
 private fun CardPreview(
     painter: LyricsCardPainter?,
