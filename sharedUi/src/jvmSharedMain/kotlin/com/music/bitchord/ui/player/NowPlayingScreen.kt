@@ -143,6 +143,7 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -1019,6 +1020,11 @@ fun NowPlayingScreen(
     var showAudioPipeline by remember { mutableStateOf(false) }
     var showCast by remember { mutableStateOf(false) }
     var showAudioOutput by remember { mutableStateOf(false) }
+    val ratingHost = PlayerPlatform.host
+    var songRating by remember(song.videoId, ratingHost) {
+        mutableIntStateOf(ratingHost.songRating(song))
+    }
+    var showRating by remember(song.videoId) { mutableStateOf(false) }
     var showVideoQuality by remember { mutableStateOf(false) }
     var showLyricsProviders by remember { mutableStateOf(false) }
     // Gated on the Bluetooth permission the first time — see [rememberOutputPicker].
@@ -1311,7 +1317,7 @@ fun NowPlayingScreen(
     val currentLyricsOffsetOpen by rememberUpdatedState(lyricsOffsetOpen)
     val overlayOpen = remember {
         derivedStateOf {
-            currentMenuOpen() || showAudioPipeline || showCast || showAudioOutput || showVideoQuality ||
+            currentMenuOpen() || showRating || showAudioPipeline || showCast || showAudioOutput || showVideoQuality ||
                 showLyricsProviders || showListenTogetherMembers || lyricsShare != null || currentLyricsOffsetOpen
         }
     }
@@ -1394,6 +1400,7 @@ fun NowPlayingScreen(
     // drawer, so it is always the topmost of the two when both are up, and
     // back has to close it first rather than taking the drawer out from
     // under it.
+    PlayerBackHandler(enabled = showRating) { showRating = false }
     PlayerBackHandler(enabled = showAudioOutput) { showAudioOutput = false }
 
     PlayerBackHandler(enabled = showVideoQuality) { showVideoQuality = false }
@@ -1902,10 +1909,15 @@ fun NowPlayingScreen(
     // layouts end on, and the only thing in the landscape player's left column
     // besides the sleeve.
     val playerActions: @Composable () -> Unit = {
-        if (!sideways && !lyricsOpen && !queueOpen && syncedLyricsEnabled && !hideLyricsPreview) {
+        if (!sideways && !lyricsOpen && !queueOpen && ratingHost.supportsSongRatings) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceEvenly) {
                 LynerPlayerAction(BitChordIcons.AirPlay, stringResource(Res.string.lyner_player_connection), openAudioOutput)
-                LynerPlayerAction(BitChordIcons.Star, stringResource(Res.string.lyner_player_rating), onOpenMenu)
+                LynerPlayerAction(
+                    BitChordIcons.Star,
+                    if (songRating > 0) "${songRating}/5" else stringResource(Res.string.lyner_player_rating),
+                    { showRating = true },
+                    selected = songRating > 0,
+                )
                 LynerPlayerAction(BitChordIcons.Queue, stringResource(Res.string.lyner_player_queue), toggleQueue)
             }
         } else {
@@ -1948,6 +1960,17 @@ fun NowPlayingScreen(
     // whichever layout is on screen, by [FrostedPlayerFrame] — they are
     // overlays over the player, not part of any shape of it.
     val playerOverlays: @Composable () -> Unit = {
+        if (showRating) {
+            LynerRatingDialog(
+                song = song,
+                rating = songRating,
+                onRate = { value ->
+                    ratingHost.setSongRating(song, value)
+                    songRating = value
+                },
+                onDismiss = { showRating = false },
+            )
+        }
         if (showVideoQuality) {
             VideoQualitySheet(
                 hazeState = playerHaze,
@@ -4913,17 +4936,66 @@ private fun LynerPlainGlyph(
 }
 
 @Composable
+private fun LynerRatingDialog(
+    song: Song,
+    rating: Int,
+    onRate: (Int) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val title = stringResource(Res.string.lyner_rating_title)
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
+                Text(song.title, style = MaterialTheme.typography.titleMedium)
+                Text(song.artist, style = MaterialTheme.typography.bodyMedium)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceEvenly) {
+                    for (value in 1..5) {
+                        Box(
+                            Modifier.weight(1f).height(48.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable(role = androidx.compose.ui.semantics.Role.Button) { onRate(value) },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = if (value <= rating) "★" else "☆",
+                                color = if (value <= rating) Color(0xFFFFC857) else MaterialTheme.colorScheme.onSurfaceVariant,
+                                fontSize = 30.sp,
+                                modifier = Modifier.semantics { contentDescription = "$value/5" },
+                            )
+                        }
+                    }
+                }
+                if (rating > 0) Text("$rating/5")
+            }
+        },
+        confirmButton = {
+            androidx.compose.material3.TextButton(onClick = onDismiss) {
+                Text(stringResource(Res.string.lyner_rating_done))
+            }
+        },
+        dismissButton = {
+            if (rating > 0) androidx.compose.material3.TextButton(onClick = { onRate(0) }) {
+                Text(stringResource(Res.string.lyner_rating_remove))
+            }
+        },
+    )
+}
+
+@Composable
 private fun LynerPlayerAction(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     label: String,
     onClick: () -> Unit,
+    selected: Boolean = false,
 ) {
     Column(
         modifier = Modifier.clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Icon(icon, contentDescription = null, tint = Color.White.copy(alpha = 0.92f), modifier = Modifier.size(26.dp))
+        Icon(icon, contentDescription = null, tint = if (selected) Color(0xFFFFC857) else Color.White.copy(alpha = 0.92f), modifier = Modifier.size(26.dp))
         Spacer(Modifier.height(4.dp))
         Text(label, color = Color.White.copy(alpha = 0.75f), fontSize = 12.sp)
     }
