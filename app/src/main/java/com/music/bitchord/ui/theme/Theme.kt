@@ -35,6 +35,19 @@ private val DarkColors = darkColorScheme(
     outline = Color(0xFF2C2C2E),
 )
 
+private val VibrantColors = darkColorScheme(
+    primary = Color(0xFFD0A5FF),
+    onPrimary = Color(0xFF260A45),
+    secondary = Color(0xFFB88AF0),
+    background = Color(0xFF100819),
+    onBackground = Color.White,
+    surface = Color(0xFF1B1028),
+    onSurface = Color.White,
+    surfaceVariant = Color(0xFF30203F),
+    onSurfaceVariant = Color(0xFFC4B4D4),
+    outline = Color(0xFF59416D),
+)
+
 private val LightColors = lightColorScheme(
     primary = Color.Black,
     onPrimary = Color.White,
@@ -142,10 +155,11 @@ private fun Typography.withFamily(family: FontFamily) = Typography(
 fun BitChordTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     font: AppFont = AppFont.DEFAULT,
+    vibrant: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     MaterialTheme(
-        colorScheme = if (darkTheme) DarkColors else LightColors,
+        colorScheme = if (vibrant) VibrantColors else if (darkTheme) DarkColors else LightColors,
         typography = when (font) {
             AppFont.DEFAULT -> BitChordTypography
             AppFont.LEGACY -> LegacyTypography
