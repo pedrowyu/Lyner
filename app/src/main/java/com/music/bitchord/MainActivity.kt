@@ -2650,6 +2650,7 @@ private fun BitChordApp(
             // the parameter.
             menuOpen = { songActions != null && menuFromPlayer && songMenuOrigin == null },
             onLiveCanvasChanged = { playerLiveCanvas = it },
+            onMinimize = { dismissPlayer() },
             isPlaying = player.isPlaying,
             isLoading = playPauseBusy,
             position = player.position,
