@@ -1,6 +1,8 @@
 package com.music.bitchord.ui.player
 
 import android.content.Intent
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import android.graphics.Bitmap
 import androidx.annotation.StringRes
 import androidx.compose.ui.draw.blur
@@ -271,7 +273,9 @@ internal fun AndroidLyricsShareSheet(
                 }
             } else {
                 Box(modifier = preview, contentAlignment = Alignment.Center) {
-                    CardPreview(painter, bitmap, timeline.takeIf { isVideo }, Modifier.matchParentSize())
+                    Crossfade(targetState = bitmap, animationSpec = tween(240), label = "Lyner card background") { frame ->
+                        CardPreview(painter, frame, timeline.takeIf { isVideo }, Modifier.matchParentSize())
+                    }
                     if (exporting) ExportSpinner()
                 }
             }
