@@ -220,4 +220,7 @@
     <string name="lyner_player_connection">Conexão</string>
     <string name="lyner_player_rating">Avaliação</string>
     <string name="lyner_player_queue">Fila</string>
+    <string name="lyner_player_song_info">Sobre a música</string>
+    <string name="lyner_player_artist_info">Artista</string>
+    <string name="lyner_player_album_info">Álbum</string>
 </resources>
