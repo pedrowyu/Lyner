@@ -227,4 +227,7 @@
     <string name="lyner_rating_title">Avaliar música</string>
     <string name="lyner_rating_remove">Remover avaliação</string>
     <string name="lyner_rating_done">Concluir</string>
+    <string name="lyner_rated_songs">Músicas avaliadas</string>
+    <string name="lyner_rated_all">Todas</string>
+    <string name="lyner_rated_empty">Avalie uma música para encontrá-la aqui</string>
 </resources>
