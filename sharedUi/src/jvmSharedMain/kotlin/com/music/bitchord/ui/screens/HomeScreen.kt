@@ -478,13 +478,13 @@ private fun HomeTitle(
             Icon(
                 painter = painterResource(Res.drawable.ic_lyner_symbol),
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onBackground,
+                tint = if (MaterialTheme.colorScheme.primary == Color(0xFFD0A5FF)) Color(0xFFD0A5FF) else Color(0xFFBDBDBD),
                 modifier = Modifier
                     .height(logoHeight)
                     .aspectRatio(760f / 920f),
             )
             Text(
-                text = "yner",
+                text = "Lyner",
                 style = style,
                 color = MaterialTheme.colorScheme.onBackground,
             )
