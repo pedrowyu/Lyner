@@ -133,7 +133,7 @@ object ListeningStats {
      * watching the track rather than here — see [ListeningRecorder], which holds
      * the same threshold the scrobbler uses.
      */
-    fun record(song: Song, playedMs: Long, countsAsPlay: Boolean) {
+    fun record(song: Song, playedMs: Long, countsAsPlay: Boolean, inParty: Boolean = false) {
         if (!ready) return
         if (playedMs <= 0 && !countsAsPlay) return
         if (song.videoId.isBlank()) return
@@ -154,6 +154,9 @@ object ListeningStats {
                 )
             }
             track.ms += playedMs
+            if (inParty && playedMs > 0) {
+                track.partyDays = track.partyDays + (dayKey to ((track.partyDays[dayKey] ?: 0L) + playedMs))
+            }
             track.last = now
             // Filled in as it becomes known: a track queued from search reaches
             // the player with no album, and the lookup that finds one lands
@@ -831,6 +834,22 @@ object ListeningStats {
                     )
                 }
 
+            val partyTracks = tracks.values.mapNotNull { track ->
+                val sharedMs = track.partyMs(weekRange)
+                if (sharedMs > 0) track to sharedMs else null
+            }.sortedWith(compareByDescending<Pair<TrackEntry, Long>> { it.second }.thenBy { it.first.id })
+            val partyArtistTotals = partyTracks.mapNotNull { (track, ms) ->
+                primaryArtist(track.artist)?.let { it to ms }
+            }.groupBy { it.first.lowercase(Locale.ROOT) }
+                .map { (_, rows) -> rows.first().first to rows.sumOf { it.second } }
+                .sortedWith(compareByDescending<Pair<String, Long>> { it.second }.thenBy { it.first })
+            val topPartySong = partyTracks.firstOrNull()?.let { (track, ms) ->
+                rankedSongs.firstOrNull { it.song.videoId == track.id }?.copy(ms = ms, plays = 0)
+            }
+            val topPartyArtist = partyArtistTotals.firstOrNull()?.let { (name, ms) ->
+                rankedArtists.firstOrNull { it.title.equals(name, ignoreCase = true) }?.copy(ms = ms, plays = 0)
+                    ?: RankedEntry(name, null, ArtistFacts.imageFor(name), ArtistFacts.browseIdFor(name), ms, 0)
+            }
             val busiest = days.entries.maxByOrNull { it.value }
             return ReplaySummary(
                 period = period,
@@ -848,6 +867,9 @@ object ListeningStats {
                 distinctArtists = rankedArtists.size,
                 distinctAlbums = rankedAlbums.size,
                 since = earliest,
+                partyMs = partyTracks.sumOf { it.second },
+                topPartySong = topPartySong,
+                topPartyArtist = topPartyArtist,
             )
         }
     }
@@ -1005,8 +1027,19 @@ data class TrackEntry(
     var last: Long = 0L,
     /** Per-day breakdown for weekly queries. Key: "YYYY-MM-DD". */
     var days: MutableMap<String, DayStats> = mutableMapOf(),
+    /** Measured listening time with another connected Party member, by calendar day. */
+    var partyDays: Map<String, Long> = emptyMap(),
 ) {
+    fun partyMs(range: Pair<LocalDate, LocalDate>? = null): Long =
+        partyDays.entries.sumOf { (day, ms) ->
+            val date = runCatching { LocalDate.parse(day) }.getOrNull()
+            if (date != null && (range == null || date in range.first..range.second)) ms else 0L
+        }
+
     fun absorb(other: TrackEntry) {
+        partyDays = (partyDays.keys + other.partyDays.keys).associateWith { day ->
+            (partyDays[day] ?: 0L) + (other.partyDays[day] ?: 0L)
+        }
         ms += other.ms
         plays += other.plays
         last = maxOf(last, other.last)
@@ -1227,6 +1260,9 @@ data class ReplaySummary(
     val since: String?,
     /** ISO calendar month for a monthly Replay, including archived months. */
     val monthKey: String? = null,
+    val partyMs: Long = 0L,
+    val topPartySong: RankedSong? = null,
+    val topPartyArtist: RankedEntry? = null,
 ) {
     val minutes: Long get() = totalMs / 60_000
     val hours: Long get() = totalMs / 3_600_000

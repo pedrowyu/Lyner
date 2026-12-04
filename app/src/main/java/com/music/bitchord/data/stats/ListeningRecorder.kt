@@ -1,6 +1,7 @@
 package com.music.bitchord.data.stats
 
 import com.music.bitchord.data.YtMusicRepository
+import com.music.bitchord.data.listentogether.ListenTogether
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.data.model.durationMillis
 import kotlinx.coroutines.CoroutineScope
@@ -45,6 +46,7 @@ object ListeningRecorder {
 
     private var currentId: String? = null
     private var lastSampleAt: Long = 0L
+    private var lastPartyCode: String? = null
     private var playedThisTrack: Long = 0L
     private var playCounted = false
     private var samplesSinceFlush = 0
@@ -59,6 +61,16 @@ object ListeningRecorder {
     @Synchronized
     fun onSample(song: Song, durationMs: Long) {
         val now = System.currentTimeMillis()
+        val party = ListenTogether.state.value
+        val memberId = party.you?.memberId
+        val partyCode = party.code?.takeIf {
+            party.connection == ListenTogether.Connection.LIVE &&
+                memberId != null &&
+                party.playback.track?.videoId == song.videoId &&
+                party.members.any { it.connected && it.memberId != memberId }
+        }
+        val sharedSample = partyCode != null && partyCode == lastPartyCode
+        lastPartyCode = partyCode
         if (song.videoId != currentId) {
             // A new track anchors the clock and contributes nothing yet — see
             // the class note on undercounting.
@@ -87,7 +99,7 @@ object ListeningRecorder {
         val counts = !playCounted && playedThisTrack >= threshold
         if (counts) playCounted = true
 
-        ListeningStats.record(enriched(song), step, counts)
+        ListeningStats.record(enriched(song), step, counts, inParty = sharedSample)
 
         if (++samplesSinceFlush >= FLUSH_EVERY) {
             samplesSinceFlush = 0
@@ -99,6 +111,7 @@ object ListeningRecorder {
     @Synchronized
     fun onPaused() {
         lastSampleAt = 0L
+        lastPartyCode = null
         samplesSinceFlush = 0
         ListeningStats.flush()
     }
@@ -114,6 +127,7 @@ object ListeningRecorder {
     fun onStopped() {
         currentId = null
         lastSampleAt = 0L
+        lastPartyCode = null
         playedThisTrack = 0L
         playCounted = false
         samplesSinceFlush = 0
