@@ -231,8 +231,9 @@ private fun layoutStory(
     drawArtwork(canvas, cover, card.song.title, x, thumbY, thumb, false)
     val textX = x + thumb + 28f
     val room = panel.right - STORY_PAD - textX
-    val title = type.body(if (card.lines.isEmpty()) 48f else 36f, Color.WHITE, bold = true)
-    val artist = type.body(if (card.lines.isEmpty()) 40f else 32f, 0xE6FFFFFF.toInt())
+    val compactCredit = card.lines.isEmpty() && background == LynerCardBackground.COVER
+    val title = type.body(if (compactCredit) 38f else if (card.lines.isEmpty()) 48f else 36f, Color.WHITE, bold = true)
+    val artist = type.body(if (compactCredit) 32f else if (card.lines.isEmpty()) 40f else 32f, 0xE6FFFFFF.toInt())
     canvas.drawText(ellipsised(card.song.title, title, room), textX, thumbY + thumb * 0.43f, title)
     canvas.drawText(ellipsised(card.song.artist, artist, room), textX, thumbY + thumb * 0.80f, artist)
     if (showLogo) {
