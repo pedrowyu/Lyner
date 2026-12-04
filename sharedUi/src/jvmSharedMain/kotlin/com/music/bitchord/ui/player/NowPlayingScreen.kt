@@ -4740,47 +4740,6 @@ fun NowPlayingScreen(
                     }
 
                     playerActions()
-                    if (!lyricsOpen && !queueOpen && syncedLyricsEnabled && !hideLyricsPreview) {
-                        Spacer(Modifier.height(12.dp))
-                        Column(
-                            modifier = Modifier.fillMaxWidth()
-                                .clip(RoundedCornerShape(24.dp))
-                                .background(Color.White.copy(alpha = 0.09f))
-                                .clickable(onClick = openLyrics)
-                                .padding(horizontal = 16.dp, vertical = 10.dp),
-                        ) {
-                            Box(
-                                Modifier.align(Alignment.CenterHorizontally)
-                                    .width(32.dp).height(4.dp)
-                                    .clip(RoundedCornerShape(4.dp))
-                                    .background(Color.White.copy(alpha = 0.45f)),
-                            )
-                            Spacer(Modifier.height(6.dp))
-                            Row(
-                                Modifier.fillMaxWidth(),
-                                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Text(
-                                    text = stringResource(Res.string.open_lyrics),
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = Color.White,
-                                )
-                                Text("↗", color = Color.White, fontSize = 20.sp)
-                            }
-                            CurrentLyricStrip(
-                                lines = lyricsTranslation.displayedLyrics,
-                                trackKey = song.videoId,
-                                playhead = lyricsPlayhead,
-                                isPlaying = isPlaying && position.advancing,
-                                durationMs = durationMs,
-                                lyricsUnavailable = lyricsUnavailable,
-                                loadingText = lyricsLoadingText,
-                                onClick = openLyrics,
-                            )
-                        }
-                    }
                     Spacer(Modifier.height(18.dp))
                     }
                     }
@@ -4788,6 +4747,49 @@ fun NowPlayingScreen(
                     }
                     }
                             if (detailsEnabled) {
+                                if (syncedLyricsEnabled && !hideLyricsPreview) {
+                                    Box(Modifier.widthIn(max = PLAYER_MAX_WIDTH).fillMaxWidth().padding(horizontal = PLAYER_GUTTER, vertical = 12.dp)) {
+                                        Column(
+                                            modifier = Modifier.fillMaxWidth()
+                                                .clip(RoundedCornerShape(24.dp))
+                                                .background(Color.White.copy(alpha = 0.09f))
+                                                .clickable(onClick = openLyrics)
+                                                .padding(horizontal = 18.dp, vertical = 16.dp),
+                                        ) {
+                                            Row(
+                                                Modifier.fillMaxWidth(),
+                                                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically,
+                                            ) {
+                                                Text(
+                                                    text = stringResource(Res.string.open_lyrics),
+                                                    style = MaterialTheme.typography.titleMedium,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    color = Color.White,
+                                                )
+                                                Text("↗", color = Color.White, fontSize = 20.sp)
+                                            }
+                                            Spacer(Modifier.height(10.dp))
+                                            CurrentLyricStrip(
+                                                lines = lyricsTranslation.displayedLyrics,
+                                                trackKey = song.videoId,
+                                                playhead = lyricsPlayhead,
+                                                isPlaying = isPlaying && position.advancing,
+                                                durationMs = durationMs,
+                                                lyricsUnavailable = lyricsUnavailable,
+                                                loadingText = lyricsLoadingText,
+                                                onClick = openLyrics,
+                                            )
+                                            Spacer(Modifier.height(14.dp))
+                                            LynerUpcomingLyrics(
+                                                lines = lyricsTranslation.displayedLyrics,
+                                                trackKey = song.videoId,
+                                                playhead = lyricsPlayhead,
+                                                isPlaying = isPlaying && position.advancing,
+                                            )
+                                        }
+                                                    }
+                                }
                                 Column(
                                     modifier = Modifier.widthIn(max = PLAYER_MAX_WIDTH)
                                         .fillMaxWidth()
