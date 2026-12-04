@@ -1629,4 +1629,14 @@
     <string name="replay_year_summary_minutes">Minutos ouvidos</string>
     <string name="replay_year_mute">Silenciar a história</string>
     <string name="replay_year_unmute">Ativar o som da história</string>
+    <string name="lyner_category_downloads_hint">Qualidade, músicas offline e downloads automáticos</string>
+    <string name="lyner_category_playback_hint">Som, equalizador e transições entre músicas</string>
+    <string name="lyner_category_content_hint">Escolha o que aparece na tela inicial</string>
+    <string name="lyner_category_appearance_hint">Tema, player, capas e letras</string>
+    <string name="lyner_category_performance_hint">Fluidez das animações e desempenho do celular</string>
+    <string name="lyner_category_local_music_hint">Músicas armazenadas no celular</string>
+    <string name="lyner_category_storage_hint">Cache e espaço de armazenamento</string>
+    <string name="lyner_category_your_data_hint">Replay, backups e Google Drive</string>
+    <string name="lyner_category_miscellaneous_hint">Gestos de reprodução e controles extras</string>
+    <string name="lyner_category_language_hint">Escolha o idioma do aplicativo</string>
 </resources>
