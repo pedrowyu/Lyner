@@ -178,6 +178,10 @@ import com.music.bitchord.data.model.PlaybackSourceType
 import com.music.bitchord.data.model.PLAYER_ART_PX
 import com.music.bitchord.data.model.QueueEntryIdentity
 import com.music.bitchord.data.model.Song
+import com.music.bitchord.data.model.ArtistPage
+import com.music.bitchord.data.YtMusicRepository
+import coil3.compose.AsyncImage
+import androidx.compose.ui.text.style.TextOverflow
 import com.music.bitchord.playback.BACK_RESTARTS_AFTER_MS
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeInputScale
@@ -4760,11 +4764,11 @@ fun NowPlayingScreen(
                                         song.title,
                                         song.durationText,
                                     )
-                                    LynerTrackDetail(
-                                        stringResource(Res.string.lyner_player_artist_info),
-                                        song.artist,
-                                        onClick = { onOpenArtist(song.artistId, song.artist) },
-                                    )
+                                    val artistId = song.artistId ?: song.artists.firstOrNull()?.browseId
+                                    val requestArtist by remember(detailsScroll) {
+                                        derivedStateOf { detailsScroll.value > 0 }
+                                    }
+                                    LynerArtistDetail(song, artistId, requestArtist, onOpenArtist)
                                     val album = song.albumName
                                     val albumId = song.albumId
                                     if (!album.isNullOrBlank()) {
@@ -4890,6 +4894,74 @@ private fun LynerTrackDetail(
         if (!subtitle.isNullOrBlank()) {
             Spacer(Modifier.height(4.dp))
             Text(subtitle, color = Color.White.copy(alpha = 0.8f), fontSize = 14.sp)
+        }
+    }
+}
+
+/** Fetch only the artist header, and only once the listener starts browsing details. */
+@Composable
+private fun LynerArtistDetail(
+    song: Song,
+    artistId: String?,
+    requestArtist: Boolean,
+    onOpenArtist: (String?, String) -> Unit,
+) {
+    var page by remember(artistId) { mutableStateOf<ArtistPage?>(null) }
+    LaunchedEffect(artistId, requestArtist) {
+        if (!requestArtist || artistId.isNullOrBlank() || page != null) return@LaunchedEffect
+        page = YtMusicRepository.artistLanding(artistId).getOrNull()
+    }
+    val artist = page
+    Column(
+        Modifier.fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .background(Color.White.copy(alpha = 0.10f))
+            .clickable { onOpenArtist(artistId, artist?.name ?: song.artist) },
+    ) {
+        artist?.thumbnailUrl?.takeIf { it.isNotBlank() }?.let { url ->
+            AsyncImage(
+                model = url,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxWidth().height(180.dp),
+            )
+        }
+        Column(Modifier.padding(16.dp)) {
+            Text(
+                stringResource(Res.string.lyner_player_artist_info),
+                color = Color.White.copy(alpha = 0.75f),
+                fontSize = 14.sp,
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                artist?.name?.takeIf { it.isNotBlank() } ?: song.artist,
+                color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.SemiBold,
+            )
+            val audience = artist?.monthlyListenerCount ?: artist?.subscriberCountText
+            if (!audience.isNullOrBlank()) {
+                Spacer(Modifier.height(4.dp))
+                Text(audience, color = Color.White.copy(alpha = 0.8f), fontSize = 14.sp)
+            }
+            if (!artist?.description.isNullOrBlank()) {
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    artist?.description.orEmpty(),
+                    color = Color.White.copy(alpha = 0.9f),
+                    fontSize = 14.sp,
+                    maxLines = 5,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+    // Preserve separately credited performers; do not infer credits from a name.
+    if (song.artists.size > 1) {
+        song.artists.distinctBy { it.browseId to it.name }.forEach { credit ->
+            LynerTrackDetail(
+                stringResource(Res.string.lyner_player_artist_info),
+                credit.name,
+                onClick = { onOpenArtist(credit.browseId, credit.name) },
+            )
         }
     }
 }
