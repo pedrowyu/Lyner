@@ -105,7 +105,7 @@
     <string name="pause">Pausar</string>
     <string name="play">Tocar</string>
     <string name="played_by">Played by %1$s</string>
-    <string name="playing_from">Playing from %1$s</string>
+    <string name="playing_from">Reproduzindo de %1$s</string>
     <string name="playing_radio">Tocando rádio %1$s</string>
     <string name="queue">Fila</string>
     <string name="remove_from_liked">Remover de Músicas Curtidas</string>
@@ -209,4 +209,12 @@
     <string name="queue_add_all_to_playlist">Adicionar todas à playlist</string>
     <string name="mixes_yours">Seus mixes</string>
     <string name="mixes_none">Ainda não há mixes. Continue ouvindo e o YouTube Music criará alguns para você.</string>
+    <string name="best_part">Melhor trecho</string>
+    <string name="best_part_description">Pular para o melhor trecho</string>
+    <string name="sign_in_with_google">Entrar com o Google</string>
+    <string name="top_picks_for_you">Escolhas para você</string>
+    <string name="top_pick_mood_for_you">Seu clima musical</string>
+    <string name="mood_energy">Energia</string>
+    <string name="mood_relax">Relaxar</string>
+    <string name="find_your_mood">Encontre seu ritmo</string>
 </resources>
