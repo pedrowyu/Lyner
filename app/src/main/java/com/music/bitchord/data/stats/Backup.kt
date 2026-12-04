@@ -56,7 +56,7 @@ object Backup {
 
     /** A suggested filename, dated so successive exports don't collide. */
     fun suggestedName(): String =
-        "bitchord-backup-${DateTimeFormatter.ofPattern("yyyy-MM-dd").format(
+        "lyner-backup-${DateTimeFormatter.ofPattern("yyyy-MM-dd").format(
             Instant.now().atZone(ZoneId.systemDefault()),
         )}.json"
 
@@ -96,6 +96,7 @@ object Backup {
                 PrefValue.of(value)?.let { key to it }
             }.toMap(),
             listening = buckets,
+            ratings = exportRatings(),
         )
         (if (pretty) json else compactJson).encodeToStream(BackupFile.serializer(), file, out)
         out.flush()
@@ -126,17 +127,19 @@ object Backup {
     @OptIn(ExperimentalSerializationApi::class)
     suspend fun readFrom(input: InputStream): Summary = withContext(Dispatchers.IO) {
         val file = runCatching { json.decodeFromStream(BackupFile.serializer(), input) }
-            .getOrElse { error("That doesn't look like a BitChord backup") }
+            .getOrElse { error("That doesn't look like a Lyner backup") }
         require(file.app == APP_TAG) { "That backup is from another app" }
         require(file.version <= SCHEMA_VERSION) {
-            "That backup was written by a newer version of BitChord"
+            "That backup was written by a newer version of Lyner"
         }
 
+        val ratings = file.ratings?.also { validateRatings(it) }
         ListeningStats.importAll(file.listening)
         AppSettings.importPrefs(file.settings.mapValues { it.value.decoded() })
         // Shares AppSettings' preference file, so it has already been
         // overwritten by the line above — it just doesn't know yet.
         SearchHistory.reload()
+        ratings?.let { restoreRatings(it) }
         Summary(
             months = file.listening.size,
             settings = file.settings.size,
@@ -171,7 +174,43 @@ object Backup {
         val exportedAt: String = "",
         val settings: Map<String, PrefValue> = emptyMap(),
         val listening: List<StoredBucket> = emptyList(),
+        val ratings: RatingBackup? = null,
     )
+
+    @Serializable
+    data class RatingBackup(
+        val notes: Map<String, Int> = emptyMap(),
+        val metadata: Map<String, String> = emptyMap(),
+    )
+
+    private fun exportRatings(): RatingBackup? {
+        val (notes, metadata) = AppSettings.ratingBackupPreferences() ?: return null
+        val values = notes.all.mapNotNull { (key, value) ->
+            (value as? Int)?.takeIf { it in 1..5 }?.let { key to it }
+        }.toMap()
+        return RatingBackup(values, metadata.all.mapNotNull { (key, value) ->
+            (value as? String)?.takeIf { key in values }?.let { key to it }
+        }.toMap())
+    }
+
+    private fun validateRatings(ratings: RatingBackup) {
+        require(ratings.notes.all { (id, value) -> id.isNotBlank() && value in 1..5 })
+        require(ratings.metadata.all { (id, value) ->
+            id in ratings.notes && runCatching { org.json.JSONObject(value) }.isSuccess
+        })
+    }
+
+    private fun restoreRatings(ratings: RatingBackup) {
+        val (notes, metadata) = AppSettings.ratingBackupPreferences() ?: return
+        metadata.edit().apply {
+            clear()
+            ratings.metadata.forEach { (id, value) -> putString(id, value) }
+        }.apply()
+        notes.edit().apply {
+            clear()
+            ratings.notes.forEach { (id, value) -> putInt(id, value) }
+        }.apply()
+    }
 
     /** One preference, with the type it has to be restored as. */
     @Serializable
