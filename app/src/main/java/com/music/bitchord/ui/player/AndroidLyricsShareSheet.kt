@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -144,16 +145,21 @@ internal fun AndroidLyricsShareSheet(
     // preview runs it on the song's own clock, so what is shared is what was
     // seen. [image] is the still card, for the frame's shape and for a PNG.
     var painter by remember(request) { mutableStateOf<LyricsCardPainter?>(null) }
-    LaunchedEffect(request, story, showLogo, background, asVideo, cardBackground) {
-        image = null
-        painter = null
+    val renderKey = listOf(request, story, showLogo, clip, asVideo, cardBackground)
+    var renderedKey by remember(request) { mutableStateOf<List<Any?>?>(null) }
+    val ready = image != null && renderedKey == renderKey
+    LaunchedEffect(renderKey) {
         failed = false
         saved = false
         runCatching {
             val paint = lyricsCardPainter(context, request, story, showLogo, transparent = clip != null, background = if (asVideo) LynerCardBackground.GRADIENT else cardBackground)
             image = withContext(Dispatchers.Default) { paint.render(null) }
             painter = paint
-        }.onFailure { failed = true }
+            renderedKey = renderKey
+        }.onFailure {
+            if (it is kotlinx.coroutines.CancellationException) throw it
+            failed = true
+        }
     }
 
     // One export per look, reused by Save and Share alike.
@@ -273,8 +279,8 @@ internal fun AndroidLyricsShareSheet(
                 }
             } else {
                 Box(modifier = preview, contentAlignment = Alignment.Center) {
-                    Crossfade(targetState = bitmap, animationSpec = tween(240), label = "Lyner card background") { frame ->
-                        CardPreview(painter, frame, timeline.takeIf { isVideo }, Modifier.matchParentSize())
+                    Crossfade(targetState = bitmap, modifier = Modifier.matchParentSize(), animationSpec = tween(240), label = "Lyner card background") { frame ->
+                        CardPreview(painter, frame, timeline.takeIf { isVideo }, Modifier.fillMaxSize())
                     }
                     if (exporting) ExportSpinner()
                 }
@@ -337,7 +343,7 @@ internal fun AndroidLyricsShareSheet(
                     label = stringResource(R.string.save),
                     icon = Icons.Rounded.Download,
                     accent = false,
-                    enabled = image != null && !exporting && !saving,
+                    enabled = ready && !exporting && !saving,
                     plainFill = PlainFill,
                     modifier = Modifier.weight(1f),
                     // Once the file is in the gallery the button says so
@@ -349,7 +355,7 @@ internal fun AndroidLyricsShareSheet(
                     busyLabel = stringResource(R.string.lyrics_share_saving),
                     onClick = {
                         val drawn = image
-                        if (drawn != null) {
+                        if (drawn != null && ready) {
                             haptics.play(Haptic.Tap)
                             saved = false
                             saving = true
@@ -374,11 +380,11 @@ internal fun AndroidLyricsShareSheet(
                     label = stringResource(R.string.share),
                     icon = Icons.Rounded.IosShare,
                     accent = true,
-                    enabled = image != null && !exporting && !saving,
+                    enabled = ready && !exporting && !saving,
                     modifier = Modifier.weight(1f),
                     onClick = {
                         val drawn = image
-                        if (drawn != null) {
+                        if (drawn != null && ready) {
                             haptics.play(Haptic.Tap)
                             scope.launch {
                                 val send = if (isVideo) {
@@ -497,4 +503,4 @@ private val PREVIEW_BLUR = 10.dp
 
 /** One fill for the sheet's plain controls: the story button, Save and the logo row. */
 private val PlainFill = Color.White.copy(alpha = 0.10f)
-private const val LYRICS_FILE_PREFIX = "bitchord-lyrics"
+private const val LYRICS_FILE_PREFIX = "lyner-lyrics"
