@@ -33,6 +33,8 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -3226,6 +3228,20 @@ fun NowPlayingScreen(
                     // The queue measures against this host, not the shrinking space
                     // above SlidingPlayerDeck. The deck still lays out and animates normally.
                     BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+                        val viewportHeight = maxHeight
+                        val detailsEnabled = !lyricsOpen && !queueOpen && !videoMode &&
+                            !spotifyCanvasPresentation && !queueDragging
+                        val detailsScroll = rememberScrollState()
+                        LaunchedEffect(detailsEnabled) {
+                            if (!detailsEnabled) detailsScroll.scrollTo(0)
+                        }
+                        Column(
+                            Modifier.fillMaxSize().then(
+                                if (detailsEnabled) Modifier.verticalScroll(detailsScroll) else Modifier,
+                            ),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                    BoxWithConstraints(Modifier.height(viewportHeight).fillMaxWidth()) {
                         val queueHostHeight = maxHeight
                     Column(
                         modifier = Modifier
@@ -3255,8 +3271,10 @@ fun NowPlayingScreen(
                             // half second lying across a list the finger was already
                             // scrolling.
                             .onGloballyPositioned { dismissBandSpace = it }
-                            .pointerInput(showAudioPipeline, showCast, panelScrolling) {
-                                if (showAudioPipeline || showCast || panelScrolling) return@pointerInput
+                            .pointerInput(showAudioPipeline, showCast, panelScrolling, detailsEnabled) {
+                                // The scroll container owns vertical gestures on the normal
+                                // player. The existing queue/lyrics gestures remain intact.
+                                if (detailsEnabled || showAudioPipeline || showCast || panelScrolling) return@pointerInput
                                 awaitEachGesture {
                                     // Unconsumed on purpose, as the blanket version was:
                                     // the collapsed sleeve's own clickable — the way back
@@ -4713,6 +4731,39 @@ fun NowPlayingScreen(
                     }
                     }
                     }
+                            if (detailsEnabled) {
+                                Column(
+                                    modifier = Modifier.widthIn(max = PLAYER_MAX_WIDTH)
+                                        .fillMaxWidth()
+                                        .padding(horizontal = PLAYER_GUTTER)
+                                        .background(Color.Black.copy(alpha = 0.72f), RoundedCornerShape(24.dp))
+                                        .padding(12.dp),
+                                    verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp),
+                                ) {
+                                    LynerTrackDetail(
+                                        stringResource(Res.string.lyner_player_song_info),
+                                        song.title,
+                                        song.durationText,
+                                    )
+                                    LynerTrackDetail(
+                                        stringResource(Res.string.lyner_player_artist_info),
+                                        song.artist,
+                                        onClick = { onOpenArtist(song.artistId, song.artist) },
+                                    )
+                                    val album = song.albumName
+                                    val albumId = song.albumId
+                                    if (!album.isNullOrBlank()) {
+                                        LynerTrackDetail(
+                                            stringResource(Res.string.lyner_player_album_info),
+                                            album,
+                                            onClick = albumId?.let { id -> { onOpenAlbum(id) } },
+                                        )
+                                    }
+                                }
+                                Spacer(Modifier.height(24.dp))
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -4801,5 +4852,29 @@ private fun LynerPlayerAction(
         Icon(icon, contentDescription = null, tint = Color.White.copy(alpha = 0.92f), modifier = Modifier.size(26.dp))
         Spacer(Modifier.height(4.dp))
         Text(label, color = Color.White.copy(alpha = 0.75f), fontSize = 12.sp)
+    }
+}
+
+@Composable
+private fun LynerTrackDetail(
+    heading: String,
+    value: String,
+    subtitle: String? = null,
+    onClick: (() -> Unit)? = null,
+) {
+    Column(
+        Modifier.fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .background(Color.White.copy(alpha = 0.10f))
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .padding(16.dp),
+    ) {
+        Text(heading, color = Color.White.copy(alpha = 0.75f), fontSize = 14.sp)
+        Spacer(Modifier.height(8.dp))
+        Text(value, color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.SemiBold)
+        if (!subtitle.isNullOrBlank()) {
+            Spacer(Modifier.height(4.dp))
+            Text(subtitle, color = Color.White.copy(alpha = 0.8f), fontSize = 14.sp)
+        }
     }
 }
