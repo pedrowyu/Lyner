@@ -670,6 +670,44 @@ internal fun CurrentLyricStrip(
     }
 }
 
+/** Upcoming real verses for Lyner's scrollable lyrics preview. */
+@Composable
+internal fun LynerUpcomingLyrics(
+    lines: List<LyricLine>,
+    trackKey: String,
+    playhead: LyricPlayhead,
+    isPlaying: Boolean,
+) {
+    if (lines.isEmpty()) return
+    val synced = remember(lines) { lines.any { it.timeMs > 0L } }
+    val clock = rememberLyricClock(trackKey, playhead, isPlaying, active = synced)
+    val upcoming by remember(lines, clock, synced) {
+        derivedStateOf {
+            val index = if (synced) lines.indexOfLast { it.timeMs <= clock.longValue } else 0
+            lines.asSequence()
+                .drop((index + 1).coerceAtLeast(0))
+                .filter { !it.isGap && it.text.isNotBlank() && !isGeniusSectionHeader(it.text) }
+                .take(3)
+                .map { it.text }
+                .toList()
+        }
+    }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        upcoming.forEachIndexed { index, verse ->
+            Text(
+                text = verse,
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontWeight = FontWeight.Medium,
+                    textDirection = textDirectionFor(verse),
+                ),
+                color = Color.White.copy(alpha = if (index == 0) 0.68f else 0.45f),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
 /**
  * What the lyrics read the playhead through: the player's latest reading,
  * shifted by the lyrics offset, together with when it was taken and whether the
