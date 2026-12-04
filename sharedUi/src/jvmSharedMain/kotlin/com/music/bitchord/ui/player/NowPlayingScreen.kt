@@ -4309,7 +4309,35 @@ fun NowPlayingScreen(
                                     }
                                 }
                             }
-                            Spacer(Modifier.width(10.dp))
+                            Spacer(Modifier.width(8.dp))
+                            if (!lyricsOpen && !queueOpen && !showRevertCue) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    if (signedIn || song.localUri != null) {
+                                        val liked = likeStatus == LikeStatus.LIKE
+                                        LynerPlainGlyph(
+                                            icon = if (liked) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+                                            description = stringResource(if (liked) Res.string.remove_from_liked else Res.string.like),
+                                            onClick = {
+                                                haptics.play(if (liked) Haptic.ToggleOff else Haptic.ToggleOn)
+                                                onToggleLike()
+                                            },
+                                        )
+                                    }
+                                    if (lyricsShareEnabled) {
+                                        LynerPlainGlyph(
+                                            icon = Icons.Rounded.IosShare,
+                                            description = stringResource(Res.string.share),
+                                            onClick = {
+                                                haptics.play(Haptic.Tap)
+                                                shareScope.launch {
+                                                    val backdrop = runCatching { backdropLayer.toImageBitmap() }.getOrNull()
+                                                    lyricsShare = LyricsShareRequest(song, remoteArt, emptyList(), backdrop)
+                                                }
+                                            },
+                                        )
+                                    }
+                                }
+                            } else {
                             // Beside the credits rather than down in the toggle row:
                             // liking is about *this song*, and the row below is about
                             // how the queue plays. Guests get nothing to tap, since
@@ -4391,6 +4419,7 @@ fun NowPlayingScreen(
                                         modifier = Modifier.menuAnchor(),
                                     )
                                 }
+                            }
                             }
                         }
 
@@ -4863,6 +4892,22 @@ private suspend fun AwaitPointerEventScope.dragQueueIn(
     }
     onHold(false)
     onSettle(open)
+}
+
+@Composable
+private fun LynerPlainGlyph(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    description: String,
+    onClick: () -> Unit,
+) {
+    Box(
+        modifier = Modifier.size(48.dp)
+            .clip(RoundedCornerShape(24.dp))
+            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, contentDescription = description, tint = Color.White, modifier = Modifier.size(25.dp))
+    }
 }
 
 @Composable
