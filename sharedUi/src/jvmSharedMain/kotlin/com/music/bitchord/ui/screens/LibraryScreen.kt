@@ -40,6 +40,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -122,6 +123,9 @@ fun LibraryScreen(
 ) {
     val pinnedPlaylists by AppUi.host.pinnedPlaylists.collectAsStateWithLifecycle()
     val onDevice = stringResource(Res.string.on_device)
+    val ratingHost = com.music.bitchord.ui.player.PlayerPlatform.host
+    val ratedSongs by ratingHost.ratedSongs.collectAsStateWithLifecycle()
+    var ratingFilter by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(0) }
     PullToRefresh(
         refreshing = refreshing,
         onRefresh = onRefresh,
@@ -159,6 +163,54 @@ fun LibraryScreen(
                         style = MaterialTheme.typography.titleLarge,
                         modifier = Modifier.padding(horizontal = 22.dp, vertical = 8.dp))
                     replay()
+                }
+            }
+            if (ratingHost.supportsSongRatings) {
+                item(key = "lyner-rated-heading") {
+                    Column(Modifier.fillMaxWidth().padding(horizontal = PAGE_GUTTER, vertical = 12.dp)) {
+                        Text(stringResource(Res.string.lyner_rated_songs), style = MaterialTheme.typography.titleLarge)
+                        androidx.compose.foundation.lazy.LazyRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            items((0..5).toList()) { value ->
+                                androidx.compose.material3.FilterChip(
+                                    selected = ratingFilter == value,
+                                    onClick = { ratingFilter = value },
+                                    label = { Text(if (value == 0) stringResource(Res.string.lyner_rated_all) else "$value ★") },
+                                )
+                            }
+                        }
+                        if (ratedSongs.isEmpty()) {
+                            Text(stringResource(Res.string.lyner_rated_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+                items(
+                    ratedSongs.filter { ratingFilter == 0 || it.rating == ratingFilter },
+                    key = { "lyner-rated:" + it.item.videoId },
+                ) { rated ->
+                    Row(
+                        Modifier.fillMaxWidth()
+                            .clickable(enabled = rated.playable) { onShelfItemClick(rated.item) }
+                            .padding(horizontal = PAGE_GUTTER, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        coil3.compose.AsyncImage(
+                            model = rated.item.thumbnailUrl,
+                            contentDescription = null,
+                            modifier = Modifier.size(48.dp).clip(RoundedCornerShape(8.dp))
+                                .background(MaterialTheme.colorScheme.surfaceVariant),
+                            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                        )
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(rated.item.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(rated.item.subtitle, style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                        Text("★".repeat(rated.rating) + "☆".repeat(5 - rated.rating),
+                            color = Color(0xFFFFC857), style = MaterialTheme.typography.bodyMedium)
+                    }
                 }
             }
             if (links.isNotEmpty()) {
