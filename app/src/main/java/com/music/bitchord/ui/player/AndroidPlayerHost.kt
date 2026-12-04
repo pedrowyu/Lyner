@@ -21,6 +21,8 @@ import com.music.bitchord.data.listentogether.ListenTogether
 import com.music.bitchord.data.lyrics.LyricLine
 import com.music.bitchord.data.lyrics.LyricsTranslation
 import com.music.bitchord.data.model.Song
+import com.music.bitchord.data.model.ShelfItem
+import org.json.JSONObject
 import com.music.bitchord.data.settings.AppSettings
 import com.music.bitchord.data.settings.LastPlayerScreen
 import com.music.bitchord.playback.MusicOnlyPlayback
@@ -64,16 +66,55 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         app.getSharedPreferences("lyner_song_ratings", Context.MODE_PRIVATE)
     }
 
+    private val ratingMetadata by lazy {
+        app.getSharedPreferences("lyner_song_rating_metadata", Context.MODE_PRIVATE)
+    }
+    private val ratingCollection by lazy { MutableStateFlow(readRatedSongs()) }
+    override val ratedSongs: StateFlow<List<RatedSong>> get() = ratingCollection.asStateFlow()
     override val supportsSongRatings: Boolean get() = true
 
-    override fun songRating(song: Song): Int =
-        ratingPrefs.getInt(song.videoId, 0).coerceIn(0, 5)
+    private fun readRatedSongs(): List<RatedSong> = ratingPrefs.all.mapNotNull { (id, value) ->
+        val rating = (value as? Int)?.takeIf { it in 1..5 } ?: return@mapNotNull null
+        val json = ratingMetadata.getString(id, null)?.let {
+            runCatching { JSONObject(it) }.getOrNull()
+        } ?: return@mapNotNull null
+        val playable = json.optBoolean("playable", false)
+        RatedSong(
+            item = ShelfItem(
+                title = json.optString("title", id),
+                subtitle = json.optString("artist"),
+                thumbnailUrl = json.optString("art").takeIf { it.isNotBlank() },
+                videoId = id,
+                browseId = null,
+                isVideo = json.optBoolean("video"),
+            ),
+            rating = rating,
+            playable = playable,
+        )
+    }.sortedWith(compareByDescending<RatedSong> { it.rating }.thenBy { it.item.title.lowercase(Locale.ROOT) })
+
+    override fun songRating(song: Song): Int {
+        val rating = ratingPrefs.getInt(song.videoId, 0).coerceIn(0, 5)
+        if (rating > 0 && !ratingMetadata.contains(song.videoId)) setSongRating(song, rating)
+        return rating
+    }
 
     override fun setSongRating(song: Song, rating: Int) {
         require(rating in 0..5)
+        ratingMetadata.edit().apply {
+            if (rating == 0) remove(song.videoId)
+            else putString(song.videoId, JSONObject()
+                .put("title", song.title)
+                .put("artist", song.artist)
+                .put("art", song.thumbnailUrl ?: "")
+                .put("video", song.isVideo)
+                .put("playable", song.localUri == null)
+                .toString())
+        }.apply()
         ratingPrefs.edit().apply {
             if (rating == 0) remove(song.videoId) else putInt(song.videoId, rating)
         }.apply()
+        ratingCollection.value = readRatedSongs()
     }
 
     override val autoMixVisualState get() = AutoMixVisualFeed.state
