@@ -117,7 +117,7 @@
     </plurals>
     <string name="source">Sources</string>
     <string name="direct_source_stream">Direct Source Stream</string>
-    <string name="direct_source_stream_in_party">Off while you\'re in a Listen Together party</string>
+    <string name="direct_source_stream_in_party">Off while you\'re in a party</string>
     <string name="lossless_audio">Lossless audio</string>
     <string name="prefer_lossless">Prefer lossless</string>
     <string name="lossless_source_subtitle">FLAC and ALAC straight from the source</string>
@@ -350,7 +350,7 @@
     <string name="show_best_part_subtitle">A button on the artwork that skips to the part of the song people replay most</string>
     <string name="show_nerd_stats">Show stats for nerds</string>
     <string name="show_nerd_stats_subtitle">Codec, bitrate and sample rate on the player</string>
-    <string name="show_listen_together_button">Show Listen Together button</string>
+    <string name="show_listen_together_button">Show Party button</string>
     <string name="show_listen_together_button_subtitle">Off, the player shows only the audio output button between lyrics and the queue</string>
     <string name="app_icon">App icon</string>
     <string name="app_icon_default">Default</string>
@@ -996,7 +996,7 @@
     <string name="listen_together">Party</string>
     <string name="listen_together_subtitle">Share a code and play the same music, in time</string>
     <string name="listen_together_in_party">In a party · %1$s</string>
-    <string name="listen_together_sign_in_footer">Listening together needs an account, so everyone in the party can see who else is in it.</string>
+    <string name="listen_together_sign_in_footer">Party needs an account, so everyone in the party can see who else is in it.</string>
     <string name="listen_together_server">Party server</string>
     <string name="listen_together_server_online">Online · %1$d ms</string>
     <string name="listen_together_server_online_fallback">Online (default fallback) · %1$d ms</string>
@@ -1315,7 +1315,7 @@
     <string name="onboarding_name_footer">Friends see this name in Party. You can change it later in Settings.</string>
     <string name="onboarding_next">Next</string>
     <string name="onboarding_connect_title">Connect your YouTube account</string>
-    <string name="onboarding_connect_body">Bring your library, playlists and mixes with you, and start a Listen Together party with friends.</string>
+    <string name="onboarding_connect_body">Bring your library, playlists and mixes with you, and start a Party session with friends.</string>
     <string name="onboarding_sign_in_google">Sign in with Google</string>
     <string name="onboarding_skip_sign_in">Skip sign in</string>
     <string name="onboarding_back">Back</string>
@@ -1366,7 +1366,7 @@
     <string name="find_your_mood">Find Your Mood</string>
     <string name="no_audio_version">No audio version found for this video</string>
     <string name="no_video_version">No video version found for this song</string>
-    <string name="version_switch_in_party">Everyone in Listen Together hears the same version</string>
+    <string name="version_switch_in_party">Everyone in the party hears the same version</string>
     <string name="queue_removed_song">Removed %1$s</string>
     <string name="queue_undo_action">Undo</string>
     <string name="queue_cleared">Queue cleared</string>

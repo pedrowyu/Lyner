@@ -698,7 +698,7 @@
     <string name="listen_together">Party</string>
     <string name="listen_together_subtitle">Compartilhe um código e ouçam a mesma música, em sincronia</string>
     <string name="listen_together_in_party">Em uma festa · %1$s</string>
-    <string name="listen_together_sign_in_footer">Ouvir junto precisa de uma conta, para que todos na festa vejam quem mais está ouvindo.</string>
+    <string name="listen_together_sign_in_footer">O Party precisa de uma conta, para que todos na festa vejam quem mais está ouvindo.</string>
     <string name="listen_together_server">Servidor da festa</string>
     <string name="listen_together_server_online">Online · %1$d ms</string>
     <string name="listen_together_server_online_fallback">Online (reserva padrão) · %1$d ms</string>
@@ -1370,7 +1370,7 @@
     <string name="onboarding_name_footer">Seus amigos veem esse nome no Party. Você pode mudar depois em Configurações.</string>
     <string name="onboarding_next">Avançar</string>
     <string name="onboarding_connect_title">Conecte sua conta do YouTube</string>
-    <string name="onboarding_connect_body">Leve sua biblioteca, playlists e mixes com você e comece uma sessão de Ouvir juntos com seus amigos.</string>
+    <string name="onboarding_connect_body">Leve sua biblioteca, playlists e mixes com você e comece uma sessão do Party com seus amigos.</string>
     <string name="onboarding_sign_in_google">Entrar com o Google</string>
     <string name="onboarding_skip_sign_in">Pular login</string>
     <string name="onboarding_back">Voltar</string>
@@ -1419,7 +1419,7 @@
     <string name="song_info_retry">Tentar novamente</string>
     <string name="no_audio_version">No audio version found for this video</string>
     <string name="no_video_version">No video version found for this song</string>
-    <string name="version_switch_in_party">Everyone in Listen Together hears the same version</string>
+    <string name="version_switch_in_party">Todos no Party ouvem a mesma versão</string>
     <string name="opened_file">Arquivo aberto</string>
     <string name="folders">Pastas</string>
     <string name="folder">Pasta</string>
@@ -1427,7 +1427,7 @@
     <string name="offline_playlist_empty">Esta playlist ainda está vazia. Adicione músicas pelo menu delas.</string>
     <string name="offline_liked_empty">As músicas que você curtir neste dispositivo aparecem aqui</string>
     <string name="saved_on_this_device">Salva neste dispositivo</string>
-    <string name="direct_source_stream_in_party">Desativado durante uma festa do Listen Together</string>
+    <string name="direct_source_stream_in_party">Desativado durante uma sessão do Party</string>
     <string name="direct_source_stream">Transmissão direta da fonte</string>
     <string name="find_your_mood">Encontre seu humor</string>
     <string name="progressive_blur">Desfoque progressivo</string>
@@ -1440,7 +1440,7 @@
     <string name="download_addon_left_out_title">Baixando sem %1$s</string>
     <string name="download_addon_not_allowed">%1$s não permite downloads, então suas músicas estão sendo salvas das suas outras fontes.</string>
     <string name="download_addon_needs_lossless_output">%1$s só envia música com fones com fio, USB ou de classe LDAC conectados. Os downloads o ignoram até que um esteja conectado, então suas músicas estão sendo salvas das suas outras fontes.</string>
-    <string name="show_listen_together_button">Mostrar botão Ouvir junto</string>
+    <string name="show_listen_together_button">Mostrar botão Party</string>
     <string name="show_listen_together_button_subtitle">Desativado, o player mostra apenas o botão de saída de áudio entre a letra e a fila</string>
     <string name="font">Fonte</string>
     <string name="font_default">Padrão</string>
