@@ -67,7 +67,7 @@ internal suspend fun renderLyricsShareCard(
     card: LyricsShareRequest,
     /** The 1080×1920 story layout instead: see [layoutStory]. */
     story: Boolean = false,
-    /** The BitChord mark at the top right; without it the passage moves up into its room. */
+    /** The Lyner mark at the top right; without it the passage moves up into its room. */
     showLogo: Boolean = true,
     /** No backdrop: the card alone, to lay over a video of one. */
     transparent: Boolean = false,
@@ -249,7 +249,7 @@ private fun layoutStory(
         val mark = ResourcesCompat.getDrawable(context.resources, R.drawable.ic_launcher_foreground, null)
         mark?.setBounds(x.toInt(), (baseline - 52f).toInt(), (x + 52f).toInt(), baseline.toInt())
         mark?.draw(canvas)
-        canvas.drawText("Lyner", x + 60f, baseline - 8f, type.body(38f, Color.WHITE, bold = true))
+        canvas.drawText(BRAND, x + 60f, baseline - 8f, type.body(38f, Color.WHITE, bold = true))
     }
     return CardLayout(bitmap.width, bitmap.height, bitmap, place(plan, x, thumbY + headerH),
         drawCredit.takeIf { card.lines.isEmpty() }, compactness)
@@ -669,7 +669,7 @@ private const val CARD_MARGIN = 72f
 private const val CARD_CONTENT_W = CARD_W - CARD_MARGIN * 2
 
 private const val LOGO_GAP = 20f
-private const val BRAND = "BitChord"
+private const val BRAND = "Lyner"
 
 /** Baseline of the mark at the top right, and just under it where the gap starts. */
 private const val HEADER_BASELINE = 132f
