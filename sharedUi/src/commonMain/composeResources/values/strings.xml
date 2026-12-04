@@ -298,4 +298,7 @@
     <string name="lyner_player_artist_info">Artist</string>
     <string name="lyner_player_album_info">Album</string>
     <string name="lyner_player_minimize">Minimize player</string>
+    <string name="lyner_rating_title">Rate this song</string>
+    <string name="lyner_rating_remove">Remove rating</string>
+    <string name="lyner_rating_done">Done</string>
 </resources>
