@@ -695,7 +695,7 @@
     </plurals>
 
     <!-- Listen together -->
-    <string name="listen_together">Ouvir junto</string>
+    <string name="listen_together">Party</string>
     <string name="listen_together_subtitle">Compartilhe um código e ouçam a mesma música, em sincronia</string>
     <string name="listen_together_in_party">Em uma festa · %1$s</string>
     <string name="listen_together_sign_in_footer">Ouvir junto precisa de uma conta, para que todos na festa vejam quem mais está ouvindo.</string>
@@ -984,7 +984,7 @@
 
     <string name="shelf_new_releases">Lançamentos</string>
 
-    <string name="shelf_party">Festa</string>
+    <string name="shelf_party">Party</string>
 
     <string name="shelf_quick_picks">Escolhas rápidas</string>
 
@@ -1367,7 +1367,7 @@
     <string name="onboarding_title">Milhões de músicas, em streaming no Lyner</string>
     <string name="onboarding_name_prompt">Como devemos chamar você?</string>
     <string name="onboarding_name_hint">Seu nome</string>
-    <string name="onboarding_name_footer">Seus amigos veem isso no Ouvir juntos. Você pode mudar depois em Configurações.</string>
+    <string name="onboarding_name_footer">Seus amigos veem esse nome no Party. Você pode mudar depois em Configurações.</string>
     <string name="onboarding_next">Avançar</string>
     <string name="onboarding_connect_title">Conecte sua conta do YouTube</string>
     <string name="onboarding_connect_body">Leve sua biblioteca, playlists e mixes com você e comece uma sessão de Ouvir juntos com seus amigos.</string>
