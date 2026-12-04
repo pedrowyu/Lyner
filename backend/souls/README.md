@@ -24,3 +24,23 @@ Invites are 256-bit random single-use secrets, expire after 24 hours, and travel
 ## Status
 
 Comparison engine and HTTP/persistence lifecycle implemented, with tests. Android UI, links, encrypted membership storage and playback integration require separate validation. Production host and deployment are not configured.
+
+## Independent Linux deployment (manual, authorized operator only)
+
+The examples under deploy/ are not installed by the existing Party workflow.
+Choose a separate HTTPS hostname you control and provision encrypted persistent
+storage. From backend, build with go build -o lyner-souls ./cmd/souls after
+go vet ./... and go test ./... pass. An authorized server administrator can
+install that binary as /usr/local/bin/lyner-souls and the sample systemd unit as
+/etc/systemd/system/lyner-souls.service, then daemon-reload and enable --now the
+new unit. Confirm localhost:8091/api/souls/health returns ok before adding the
+separate HTTPS virtual host. Validate Caddy configuration before reload, and
+verify both Party health and the Souls HTTPS endpoint afterward. Never change
+Party's port, unit, deploy key, or routes. The app's Souls server field must use
+the verified HTTPS origin. Do not expose a plain HTTP listener to the internet.
+
+The built-in limiter is a bounded per-IP safeguard (90 requests/minute);
+configure additional create/accept throttling at the edge before public use.
+Keep access logs free of request bodies and authorization headers. This
+prototype still needs operational monitoring, a retention policy for completed
+matches, backups and a two-device end-to-end test before public release.
