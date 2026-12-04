@@ -149,6 +149,7 @@ fun ListenTogetherScreen(
     val state by ListenTogether.state.collectAsStateWithLifecycle()
     val customServer by ListenTogether.customServerUrl.collectAsStateWithLifecycle()
     val connectionState by ListenTogether.serverConnectionState.collectAsStateWithLifecycle()
+    val serverStatus by ListenTogether.serverStatus.collectAsStateWithLifecycle()
     val activity by ListenTogether.activity.collectAsStateWithLifecycle()
 
     var codeInput by remember(inviteCode) { mutableStateOf(inviteCode.orEmpty()) }
@@ -490,6 +491,10 @@ fun ListenTogetherScreen(
         }
 
         if (!state.inParty) {
+            ServerHealthRow(
+                status = serverStatus,
+                onRecheck = { ListenTogether.refreshServerHealth(showChecking = true) },
+            )
             PartyLanding(
                 avatarUrl = ListenTogether.myAvatarUrl(),
                 enabled = signedIn && ListenTogether.hasServer && !busy,
