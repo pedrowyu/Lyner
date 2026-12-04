@@ -1208,6 +1208,18 @@ fun NowPlayingScreen(
         mutableStateOf(restoredPlayerScreen == LastPlayerScreen.LYRICS)
     }
     val queueSlide = remember { mutableFloatStateOf(0f) }
+    val reduceLyricsMotion by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
+    val lyricsReveal = animateFloatAsState(
+        targetValue = if (lyricsOpen) 1f else 0f,
+        animationSpec = tween(
+            durationMillis = if (reduceLyricsMotion) 0 else 420,
+            easing = FastOutSlowInEasing,
+        ),
+        label = "lynerLyricsReveal",
+    )
+    val lyricsTransitionVisible by remember {
+        derivedStateOf { !queueOpen && (lyricsOpen || lyricsReveal.value > 0.001f) }
+    }
     // Expensive, song-scoped preparation is deliberately staggered. The small
     // backdrop decode runs after the track hand-off has settled; lyrics and
     // queue are then composed offscreen on separate beats rather than all three
@@ -3283,6 +3295,18 @@ fun NowPlayingScreen(
                         val detailsEnabled = !lyricsOpen && !queueOpen && !videoMode &&
                             !spotifyCanvasPresentation && !queueDragging
                         val detailsScroll = rememberScrollState()
+                        val detailsScope = rememberCoroutineScope()
+                        val openLyricsFromDetails: () -> Unit = {
+                            detailsScope.launch {
+                                // Return the scrollable player to its anchor before
+                                // starting the sleeve-to-header motion.
+                                if (detailsScroll.value > 0) {
+                                    if (reduceLyricsMotion) detailsScroll.scrollTo(0)
+                                    else detailsScroll.animateScrollTo(0, tween(200, easing = FastOutSlowInEasing))
+                                }
+                                openLyrics()
+                            }
+                        }
                         LaunchedEffect(detailsEnabled) {
                             if (!detailsEnabled) detailsScroll.scrollTo(0)
                         }
@@ -4447,11 +4471,10 @@ fun NowPlayingScreen(
                             }
                         }
 
-                        // [lyricsOpen] asked first: a close has already hidden the
-                        // panel, and doesn't then listen for the sleeve leaving the
-                        // header — which is its first frame of moving.
+                        // Reveal the prepared lyrics while the sleeve moves, then
+                        // retain them through the reverse transition on close.
                         val lyricsPanelVisible = lyricsOpen && collapseDone
-                        if (lyricsPanelVisible || playerPrewarmStage >= 2) {
+                        if (lyricsTransitionVisible || playerPrewarmStage >= 2) {
                                 LyricsTranslationMotion(
                                     trigger = lyricsTranslation.transition,
                                     reduceMotion = lyricsTranslation.reduceMotion,
@@ -4461,15 +4484,15 @@ fun NowPlayingScreen(
                                         // Keep the prepared list measured but completely
                                         // outside hit-testing/drawing until it is needed.
                                         .offset {
-                                            if (lyricsPanelVisible) IntOffset.Zero else IntOffset(100_000, 0)
+                                            if (lyricsTransitionVisible) IntOffset.Zero else IntOffset(100_000, 0)
                                         }
-                                        // Arrives after the sleeve has finished collapsing
-                                        // into the header rather than during — see
-                                        // [collapseDone]. Fading lyrics in over a sleeve
-                                        // still mid-collapse doubled the same movement in
-                                        // two places on screen at once, and composing them
-                                        // there was what made the collapse stutter.
-                                        .graphicsLayer { alpha = if (lyricsPanelVisible) panelFade.value else 0f }
+                                        .graphicsLayer {
+                                            val reveal = if (lyricsTransitionVisible) {
+                                                ((lyricsReveal.value - 0.32f) / 0.68f).coerceIn(0f, 1f)
+                                            } else 0f
+                                            alpha = reveal
+                                            translationY = if (reduceLyricsMotion) 0f else (1f - reveal) * 64.dp.toPx()
+                                        }
                                         // Above the mesh, so the share bar frosts the words
                                         // under it and not just the backdrop.
                                         .then(if (!frostOff) Modifier.hazeSource(queueHaze, zIndex = 1f) else Modifier),
@@ -4777,7 +4800,7 @@ fun NowPlayingScreen(
                                             modifier = Modifier.fillMaxWidth()
                                                 .clip(RoundedCornerShape(24.dp))
                                                 .background(Color.White.copy(alpha = 0.09f))
-                                                .clickable(onClick = openLyrics)
+                                                .clickable(onClick = openLyricsFromDetails)
                                                 .padding(horizontal = 18.dp, vertical = 16.dp),
                                         ) {
                                             Row(
@@ -4802,7 +4825,7 @@ fun NowPlayingScreen(
                                                 durationMs = durationMs,
                                                 lyricsUnavailable = lyricsUnavailable,
                                                 loadingText = lyricsLoadingText,
-                                                onClick = openLyrics,
+                                                onClick = openLyricsFromDetails,
                                             )
                                             Spacer(Modifier.height(14.dp))
                                             LynerUpcomingLyrics(
