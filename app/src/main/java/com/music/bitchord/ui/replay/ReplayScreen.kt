@@ -189,6 +189,7 @@ fun ReplayScreen(
                     item("cards") {
                         ReplayOverviewGrid(
                             cards = summary.cards(context),
+                            summary = summary,
                             dark = dark,
                             onCardClick = onOpenStory,
                         )
@@ -367,6 +368,7 @@ private fun PeriodPicker(selected: ReplayPeriod, onSelect: (ReplayPeriod) -> Uni
 @Composable
 private fun ReplayOverviewGrid(
     cards: List<ReplayHeroCard>,
+    summary: ReplaySummary,
     dark: Boolean,
     onCardClick: (ReplayStoryPage) -> Unit,
 ) {
@@ -391,6 +393,48 @@ private fun ReplayOverviewGrid(
                 if (pair.size == 1) Spacer(Modifier.weight(1f))
             }
         }
+        if (summary.partyMs > 0L) {
+            Text("Party", color = if (dark) Color(0xFFD8B4FE) else Color(0xFF6D28D9),
+                fontSize = 22.sp, fontWeight = FontWeight.W800)
+            Text(stringResource(R.string.minutes_listened) + " · " + formatMinutes(summary.partyMs),
+                color = if (dark) Color.White else Color.Black)
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                summary.topPartyArtist?.let {
+                    PartyReplayFact(stringResource(R.string.top_artist), it.title, it.artworkUrl, true, dark, Modifier.weight(1f))
+                }
+                summary.topPartySong?.let {
+                    PartyReplayFact(stringResource(R.string.top_song), it.song.title, it.song.thumbnailUrl, false, dark, Modifier.weight(1f))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PartyReplayFact(label: String, name: String, art: String?, circular: Boolean, dark: Boolean, modifier: Modifier) {
+    val ink = if (dark) Color.White else Color(0xFF20152D)
+    val accent = if (dark) Color(0xFFD8B4FE) else Color(0xFF6D28D9)
+    val shape = RoundedCornerShape(20.dp)
+    Column(
+        modifier.clip(shape).background(if (dark) Color(0xFF251737) else Color(0xFFF5EEFF))
+            .border(1.dp, accent.copy(alpha = 0.16f), shape).padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(label, color = accent, style = MaterialTheme.typography.labelLarge, maxLines = 2)
+        Box(
+            Modifier.fillMaxWidth().aspectRatio(1f)
+                .clip(if (circular) CircleShape else RoundedCornerShape(14.dp))
+                .background(accent.copy(alpha = 0.12f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (art != null) {
+                AsyncImage(art.artworkAt(com.music.bitchord.data.model.CARD_ART_PX),
+                    contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            } else {
+                Text(name.take(1).uppercase(), color = accent, fontSize = 32.sp, fontWeight = FontWeight.W800)
+            }
+        }
+        Text(name, color = ink, fontWeight = FontWeight.W700, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 

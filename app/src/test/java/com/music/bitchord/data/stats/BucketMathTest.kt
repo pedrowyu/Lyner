@@ -35,6 +35,23 @@ class BucketMathTest {
     private fun StoredBucket.trackPlays() = tracks.associate { it.id to it.plays }
 
     @Test
+    fun partyListening_survivesSyncAndSupportsDateRange() {
+        val day = "2026-11-03"
+        val next = "2026-11-04"
+        val before = bucket(track("a", 1_000, 1).copy(partyDays = mapOf(day to 600L)))
+        val extra = bucket(track("a", 800, 1).copy(partyDays = mapOf(day to 100L, next to 200L)))
+        val merged = BucketMath.plus(before, extra)
+        val entry = merged.tracks.single()
+        assertEquals(900L, entry.partyMs())
+        val date = java.time.LocalDate.parse(next)
+        assertEquals(200L, entry.partyMs(date to date))
+        assertEquals(extra.tracks.single().partyDays, BucketMath.minus(merged, before).tracks.single().partyDays)
+        assertEquals(mapOf(day to 600L), before.tracks.single().partyDays)
+        assertEquals(entry.partyDays, BucketMath.decode(BucketMath.canonicalBytes(merged)).tracks.single().partyDays)
+        assertEquals(0L, track("legacy", 500, 1).partyMs())
+    }
+
+    @Test
     fun plus_addsEveryCounter() {
         val phone = bucket(track("a", 1_000, 1), track("b", 2_000, 2))
         val tablet = bucket(track("a", 500, 1), track("c", 3_000, 3), hour = 8)
