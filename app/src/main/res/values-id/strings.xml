@@ -1590,4 +1590,16 @@
     <string name="replay_year_summary_minutes">Menit didengarkan</string>
     <string name="replay_year_mute">Bisukan cerita</string>
     <string name="replay_year_unmute">Bunyikan cerita</string>
+    <string name="lyner_category_downloads_hint">Unduhan, musik lokal, cache, dan penyimpanan</string>
+    <string name="lyner_category_playback_hint">Suara, ekualiser, dan transisi lagu</string>
+    <string name="lyner_category_content_hint">Pilih konten yang muncul di beranda</string>
+    <string name="lyner_category_appearance_hint">Tema, pemutar, sampul album, dan lirik</string>
+    <string name="lyner_category_performance_hint">Performa, gestur, dan kontrol tambahan</string>
+    <string name="lyner_category_local_music_hint">Musik yang tersimpan di perangkat</string>
+    <string name="lyner_category_storage_hint">Cache dan ruang penyimpanan</string>
+    <string name="lyner_category_your_data_hint">Replay, cadangan, dan Google Drive</string>
+    <string name="lyner_category_miscellaneous_hint">Gestur pemutaran dan kontrol tambahan</string>
+    <string name="lyner_category_language_hint">Pilih bahasa aplikasi</string>
+    <string name="lyner_category_offline_title">Unduhan dan penyimpanan</string>
+    <string name="lyner_category_advanced_title">Lanjutan</string>
 </resources>

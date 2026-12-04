@@ -1563,4 +1563,16 @@
     <string name="replay_year_summary_minutes">Minuti ascoltati</string>
     <string name="replay_year_mute">Disattiva l’audio della storia</string>
     <string name="replay_year_unmute">Riattiva l’audio della storia</string>
+    <string name="lyner_category_downloads_hint">Download, musica locale, cache e archiviazione</string>
+    <string name="lyner_category_playback_hint">Audio, equalizzatore e transizioni tra brani</string>
+    <string name="lyner_category_content_hint">Scegli cosa mostrare nella schermata iniziale</string>
+    <string name="lyner_category_appearance_hint">Tema, lettore, copertine e testi</string>
+    <string name="lyner_category_performance_hint">Prestazioni, gesti e controlli aggiuntivi</string>
+    <string name="lyner_category_local_music_hint">Musica salvata sul dispositivo</string>
+    <string name="lyner_category_storage_hint">Cache e spazio di archiviazione</string>
+    <string name="lyner_category_your_data_hint">Replay, backup e Google Drive</string>
+    <string name="lyner_category_miscellaneous_hint">Gesti di riproduzione e controlli aggiuntivi</string>
+    <string name="lyner_category_language_hint">Scegli la lingua dell’app</string>
+    <string name="lyner_category_offline_title">Download e archiviazione</string>
+    <string name="lyner_category_advanced_title">Avanzate</string>
 </resources>

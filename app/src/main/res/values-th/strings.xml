@@ -1596,4 +1596,16 @@
     <string name="replay_year_summary_minutes">จำนวนนาทีที่ฟัง</string>
     <string name="replay_year_mute">ปิดเสียงสตอรี่</string>
     <string name="replay_year_unmute">เปิดเสียงสตอรี่</string>
+    <string name="lyner_category_downloads_hint">ดาวน์โหลด เพลงในเครื่อง แคช และพื้นที่จัดเก็บ</string>
+    <string name="lyner_category_playback_hint">เสียง อีควอไลเซอร์ และการเปลี่ยนเพลง</string>
+    <string name="lyner_category_content_hint">เลือกสิ่งที่แสดงบนหน้าหลัก</string>
+    <string name="lyner_category_appearance_hint">ธีม เครื่องเล่น ปกอัลบั้ม และเนื้อเพลง</string>
+    <string name="lyner_category_performance_hint">ประสิทธิภาพ ท่าทาง และการควบคุมเพิ่มเติม</string>
+    <string name="lyner_category_local_music_hint">เพลงที่บันทึกในอุปกรณ์</string>
+    <string name="lyner_category_storage_hint">แคชและพื้นที่จัดเก็บ</string>
+    <string name="lyner_category_your_data_hint">Replay ข้อมูลสำรอง และ Google Drive</string>
+    <string name="lyner_category_miscellaneous_hint">ท่าทางการเล่นและการควบคุมเพิ่มเติม</string>
+    <string name="lyner_category_language_hint">เลือกภาษาของแอป</string>
+    <string name="lyner_category_offline_title">ดาวน์โหลดและพื้นที่จัดเก็บ</string>
+    <string name="lyner_category_advanced_title">ขั้นสูง</string>
 </resources>

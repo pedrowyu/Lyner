@@ -1590,4 +1590,16 @@
     <string name="replay_year_summary_minutes">收聽分鐘數</string>
     <string name="replay_year_mute">將故事靜音</string>
     <string name="replay_year_unmute">取消故事靜音</string>
+    <string name="lyner_category_downloads_hint">下載、本機音樂、快取與儲存空間</string>
+    <string name="lyner_category_playback_hint">音效、等化器與歌曲轉場</string>
+    <string name="lyner_category_content_hint">選擇首頁顯示的內容</string>
+    <string name="lyner_category_appearance_hint">主題、播放器、專輯封面與歌詞</string>
+    <string name="lyner_category_performance_hint">效能、手勢與額外控制</string>
+    <string name="lyner_category_local_music_hint">裝置上儲存的音樂</string>
+    <string name="lyner_category_storage_hint">快取與儲存空間</string>
+    <string name="lyner_category_your_data_hint">Replay、備份與 Google Drive</string>
+    <string name="lyner_category_miscellaneous_hint">播放手勢與額外控制</string>
+    <string name="lyner_category_language_hint">選擇應用程式語言</string>
+    <string name="lyner_category_offline_title">下載與儲存空間</string>
+    <string name="lyner_category_advanced_title">進階設定</string>
 </resources>

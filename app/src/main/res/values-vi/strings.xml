@@ -1530,4 +1530,16 @@
     <string name="replay_year_summary_minutes">Số phút đã nghe</string>
     <string name="replay_year_mute">Tắt tiếng câu chuyện</string>
     <string name="replay_year_unmute">Bật tiếng câu chuyện</string>
+    <string name="lyner_category_downloads_hint">Tải xuống, nhạc cục bộ, bộ nhớ đệm và lưu trữ</string>
+    <string name="lyner_category_playback_hint">Âm thanh, bộ chỉnh âm và chuyển bài</string>
+    <string name="lyner_category_content_hint">Chọn nội dung hiển thị trên trang chủ</string>
+    <string name="lyner_category_appearance_hint">Giao diện, trình phát, bìa album và lời bài hát</string>
+    <string name="lyner_category_performance_hint">Hiệu suất, cử chỉ và điều khiển bổ sung</string>
+    <string name="lyner_category_local_music_hint">Nhạc lưu trên thiết bị</string>
+    <string name="lyner_category_storage_hint">Bộ nhớ đệm và dung lượng lưu trữ</string>
+    <string name="lyner_category_your_data_hint">Replay, bản sao lưu và Google Drive</string>
+    <string name="lyner_category_miscellaneous_hint">Cử chỉ phát nhạc và điều khiển bổ sung</string>
+    <string name="lyner_category_language_hint">Chọn ngôn ngữ ứng dụng</string>
+    <string name="lyner_category_offline_title">Tải xuống và lưu trữ</string>
+    <string name="lyner_category_advanced_title">Nâng cao</string>
 </resources>

@@ -1619,4 +1619,16 @@
     <string name="replay_year_summary_minutes">Gehörte Minuten</string>
     <string name="replay_year_mute">Story stummschalten</string>
     <string name="replay_year_unmute">Story-Ton einschalten</string>
+    <string name="lyner_category_downloads_hint">Downloads, lokale Musik, Cache und Speicher</string>
+    <string name="lyner_category_playback_hint">Klang, Equalizer und Titelübergänge</string>
+    <string name="lyner_category_content_hint">Wähle die Inhalte auf deinem Startbildschirm</string>
+    <string name="lyner_category_appearance_hint">Design, Player, Cover und Songtexte</string>
+    <string name="lyner_category_performance_hint">Leistung, Gesten und zusätzliche Steuerung</string>
+    <string name="lyner_category_local_music_hint">Musik auf deinem Gerät</string>
+    <string name="lyner_category_storage_hint">Cache und Speicherplatz</string>
+    <string name="lyner_category_your_data_hint">Replay, Sicherungen und Google Drive</string>
+    <string name="lyner_category_miscellaneous_hint">Wiedergabegesten und zusätzliche Steuerung</string>
+    <string name="lyner_category_language_hint">Wähle die App-Sprache</string>
+    <string name="lyner_category_offline_title">Downloads und Speicher</string>
+    <string name="lyner_category_advanced_title">Erweitert</string>
 </resources>

@@ -1619,4 +1619,16 @@
     <string name="replay_year_summary_minutes">सुने गए मिनट</string>
     <string name="replay_year_mute">स्टोरी म्यूट करें</string>
     <string name="replay_year_unmute">स्टोरी अनम्यूट करें</string>
+    <string name="lyner_category_downloads_hint">डाउनलोड, स्थानीय संगीत, कैश और स्टोरेज</string>
+    <string name="lyner_category_playback_hint">ध्वनि, इक्वलाइज़र और गानों के बीच बदलाव</string>
+    <string name="lyner_category_content_hint">होम स्क्रीन पर दिखने वाली सामग्री चुनें</string>
+    <string name="lyner_category_appearance_hint">थीम, प्लेयर, एल्बम कवर और बोल</string>
+    <string name="lyner_category_performance_hint">प्रदर्शन, जेस्चर और अतिरिक्त नियंत्रण</string>
+    <string name="lyner_category_local_music_hint">डिवाइस पर सहेजा गया संगीत</string>
+    <string name="lyner_category_storage_hint">कैश और स्टोरेज की जगह</string>
+    <string name="lyner_category_your_data_hint">Replay, बैकअप और Google Drive</string>
+    <string name="lyner_category_miscellaneous_hint">प्लेबैक जेस्चर और अतिरिक्त नियंत्रण</string>
+    <string name="lyner_category_language_hint">ऐप की भाषा चुनें</string>
+    <string name="lyner_category_offline_title">डाउनलोड और स्टोरेज</string>
+    <string name="lyner_category_advanced_title">उन्नत</string>
 </resources>

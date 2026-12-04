@@ -1590,4 +1590,16 @@
     <string name="replay_year_summary_minutes">收听分钟数</string>
     <string name="replay_year_mute">将故事静音</string>
     <string name="replay_year_unmute">取消故事静音</string>
+    <string name="lyner_category_downloads_hint">下载、本地音乐、缓存和存储</string>
+    <string name="lyner_category_playback_hint">声音、均衡器和歌曲过渡</string>
+    <string name="lyner_category_content_hint">选择首页显示的内容</string>
+    <string name="lyner_category_appearance_hint">主题、播放器、专辑封面和歌词</string>
+    <string name="lyner_category_performance_hint">性能、手势和额外控制</string>
+    <string name="lyner_category_local_music_hint">设备上保存的音乐</string>
+    <string name="lyner_category_storage_hint">缓存和存储空间</string>
+    <string name="lyner_category_your_data_hint">Replay、备份和 Google Drive</string>
+    <string name="lyner_category_miscellaneous_hint">播放手势和额外控制</string>
+    <string name="lyner_category_language_hint">选择应用语言</string>
+    <string name="lyner_category_offline_title">下载与存储</string>
+    <string name="lyner_category_advanced_title">高级设置</string>
 </resources>

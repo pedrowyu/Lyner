@@ -1466,4 +1466,16 @@
     <string name="replay_year_summary_minutes">감상한 시간(분)</string>
     <string name="replay_year_mute">스토리 음소거</string>
     <string name="replay_year_unmute">스토리 음소거 해제</string>
+    <string name="lyner_category_downloads_hint">다운로드, 로컬 음악, 캐시 및 저장 공간</string>
+    <string name="lyner_category_playback_hint">사운드, 이퀄라이저 및 곡 전환</string>
+    <string name="lyner_category_content_hint">홈 화면에 표시할 콘텐츠 선택</string>
+    <string name="lyner_category_appearance_hint">테마, 플레이어, 앨범 커버 및 가사</string>
+    <string name="lyner_category_performance_hint">성능, 제스처 및 추가 제어</string>
+    <string name="lyner_category_local_music_hint">기기에 저장된 음악</string>
+    <string name="lyner_category_storage_hint">캐시 및 저장 공간</string>
+    <string name="lyner_category_your_data_hint">Replay, 백업 및 Google Drive</string>
+    <string name="lyner_category_miscellaneous_hint">재생 제스처 및 추가 제어</string>
+    <string name="lyner_category_language_hint">앱 언어 선택</string>
+    <string name="lyner_category_offline_title">다운로드 및 저장 공간</string>
+    <string name="lyner_category_advanced_title">고급 설정</string>
 </resources>

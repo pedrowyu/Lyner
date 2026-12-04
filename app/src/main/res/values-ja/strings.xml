@@ -1591,4 +1591,16 @@
     <string name="replay_year_summary_minutes">再生時間（分）</string>
     <string name="replay_year_mute">ストーリーをミュート</string>
     <string name="replay_year_unmute">ストーリーのミュートを解除</string>
+    <string name="lyner_category_downloads_hint">ダウンロード、ローカル音楽、キャッシュ、ストレージ</string>
+    <string name="lyner_category_playback_hint">音質、イコライザー、曲の切り替え</string>
+    <string name="lyner_category_content_hint">ホーム画面に表示する内容を選択</string>
+    <string name="lyner_category_appearance_hint">テーマ、プレーヤー、ジャケット、歌詞</string>
+    <string name="lyner_category_performance_hint">パフォーマンス、ジェスチャー、追加操作</string>
+    <string name="lyner_category_local_music_hint">端末に保存した音楽</string>
+    <string name="lyner_category_storage_hint">キャッシュとストレージ容量</string>
+    <string name="lyner_category_your_data_hint">Replay、バックアップ、Google Drive</string>
+    <string name="lyner_category_miscellaneous_hint">再生ジェスチャーと追加操作</string>
+    <string name="lyner_category_language_hint">アプリの言語を選択</string>
+    <string name="lyner_category_offline_title">ダウンロードとストレージ</string>
+    <string name="lyner_category_advanced_title">詳細設定</string>
 </resources>

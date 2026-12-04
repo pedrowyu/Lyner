@@ -1576,4 +1576,16 @@
     <string name="replay_year_summary_minutes">Dinlenen dakika</string>
     <string name="replay_year_mute">Hikâyenin sesini kapat</string>
     <string name="replay_year_unmute">Hikâyenin sesini aç</string>
+    <string name="lyner_category_downloads_hint">İndirmeler, yerel müzik, önbellek ve depolama</string>
+    <string name="lyner_category_playback_hint">Ses, ekolayzır ve şarkılar arası geçişler</string>
+    <string name="lyner_category_content_hint">Ana ekranda gösterilecek içerikleri seç</string>
+    <string name="lyner_category_appearance_hint">Tema, oynatıcı, albüm kapakları ve şarkı sözleri</string>
+    <string name="lyner_category_performance_hint">Performans, hareketler ve ek kontroller</string>
+    <string name="lyner_category_local_music_hint">Cihazında kayıtlı müzikler</string>
+    <string name="lyner_category_storage_hint">Önbellek ve depolama alanı</string>
+    <string name="lyner_category_your_data_hint">Replay, yedekler ve Google Drive</string>
+    <string name="lyner_category_miscellaneous_hint">Oynatma hareketleri ve ek kontroller</string>
+    <string name="lyner_category_language_hint">Uygulama dilini seç</string>
+    <string name="lyner_category_offline_title">İndirmeler ve depolama</string>
+    <string name="lyner_category_advanced_title">Gelişmiş</string>
 </resources>

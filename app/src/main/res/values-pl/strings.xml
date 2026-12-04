@@ -1671,4 +1671,16 @@
     <string name="replay_year_summary_minutes">Przesłuchane minuty</string>
     <string name="replay_year_mute">Wycisz historię</string>
     <string name="replay_year_unmute">Włącz dźwięk historii</string>
+    <string name="lyner_category_downloads_hint">Pobieranie, muzyka lokalna, pamięć podręczna i miejsce</string>
+    <string name="lyner_category_playback_hint">Dźwięk, korektor i przejścia między utworami</string>
+    <string name="lyner_category_content_hint">Wybierz zawartość ekranu głównego</string>
+    <string name="lyner_category_appearance_hint">Motyw, odtwarzacz, okładki i teksty</string>
+    <string name="lyner_category_performance_hint">Wydajność, gesty i dodatkowe opcje</string>
+    <string name="lyner_category_local_music_hint">Muzyka zapisana na urządzeniu</string>
+    <string name="lyner_category_storage_hint">Pamięć podręczna i miejsce na dane</string>
+    <string name="lyner_category_your_data_hint">Replay, kopie zapasowe i Google Drive</string>
+    <string name="lyner_category_miscellaneous_hint">Gesty odtwarzania i dodatkowe opcje</string>
+    <string name="lyner_category_language_hint">Wybierz język aplikacji</string>
+    <string name="lyner_category_offline_title">Pobieranie i pamięć</string>
+    <string name="lyner_category_advanced_title">Zaawansowane</string>
 </resources>

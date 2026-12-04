@@ -1663,4 +1663,16 @@
     <string name="replay_year_summary_minutes">Минут прослушано</string>
     <string name="replay_year_mute">Выключить звук истории</string>
     <string name="replay_year_unmute">Включить звук истории</string>
+    <string name="lyner_category_downloads_hint">Загрузки, локальная музыка, кэш и хранилище</string>
+    <string name="lyner_category_playback_hint">Звук, эквалайзер и переходы между треками</string>
+    <string name="lyner_category_content_hint">Выберите содержимое главного экрана</string>
+    <string name="lyner_category_appearance_hint">Тема, плеер, обложки и тексты песен</string>
+    <string name="lyner_category_performance_hint">Производительность, жесты и дополнительные настройки</string>
+    <string name="lyner_category_local_music_hint">Музыка на вашем устройстве</string>
+    <string name="lyner_category_storage_hint">Кэш и свободное место</string>
+    <string name="lyner_category_your_data_hint">Replay, резервные копии и Google Drive</string>
+    <string name="lyner_category_miscellaneous_hint">Жесты воспроизведения и дополнительные настройки</string>
+    <string name="lyner_category_language_hint">Выберите язык приложения</string>
+    <string name="lyner_category_offline_title">Загрузки и хранилище</string>
+    <string name="lyner_category_advanced_title">Расширенные</string>
 </resources>

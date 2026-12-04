@@ -1629,4 +1629,16 @@
     <string name="replay_year_summary_minutes">דקות האזנה</string>
     <string name="replay_year_mute">השתקת הסיפור</string>
     <string name="replay_year_unmute">ביטול השתקת הסיפור</string>
+    <string name="lyner_category_downloads_hint">הורדות, מוזיקה מקומית, מטמון ואחסון</string>
+    <string name="lyner_category_playback_hint">צליל, אקולייזר ומעברים בין שירים</string>
+    <string name="lyner_category_content_hint">בחירת התוכן שיוצג במסך הבית</string>
+    <string name="lyner_category_appearance_hint">ערכת נושא, נגן, עטיפות ומילות שירים</string>
+    <string name="lyner_category_performance_hint">ביצועים, מחוות ופקדים נוספים</string>
+    <string name="lyner_category_local_music_hint">מוזיקה השמורה במכשיר</string>
+    <string name="lyner_category_storage_hint">מטמון ושטח אחסון</string>
+    <string name="lyner_category_your_data_hint">Replay, גיבויים ו-Google Drive</string>
+    <string name="lyner_category_miscellaneous_hint">מחוות השמעה ופקדים נוספים</string>
+    <string name="lyner_category_language_hint">בחירת שפת האפליקציה</string>
+    <string name="lyner_category_offline_title">הורדות ואחסון</string>
+    <string name="lyner_category_advanced_title">מתקדם</string>
 </resources>
