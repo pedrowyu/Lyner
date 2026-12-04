@@ -223,4 +223,5 @@
     <string name="lyner_player_song_info">Sobre a música</string>
     <string name="lyner_player_artist_info">Artista</string>
     <string name="lyner_player_album_info">Álbum</string>
+    <string name="lyner_player_minimize">Minimizar player</string>
 </resources>
