@@ -1609,4 +1609,9 @@
     <string name="onboarding_drive_connected">Google Drive terhubung: %1$s</string>
     <string name="onboarding_drive_connecting">Menghubungkan…</string>
     <string name="onboarding_drive_skip">Lanjutkan tanpa cadangan</string>
+    <string name="replay_habits_closing">Setiap lagu menceritakan sedikit lagi kisahmu.</string>
+    <string name="replay_intro_live">mulai terbentuk.</string>
+    <string name="replay_summary_music_suffix">" dalam musik."</string>
+    <string name="lyner_video_blur">Buram</string>
+    <string name="lyner_video_sharp">Tanpa buram</string>
 </resources>

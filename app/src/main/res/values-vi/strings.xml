@@ -1549,4 +1549,9 @@
     <string name="onboarding_drive_connected">Đã kết nối Google Drive: %1$s</string>
     <string name="onboarding_drive_connecting">Đang kết nối…</string>
     <string name="onboarding_drive_skip">Tiếp tục mà không sao lưu</string>
+    <string name="replay_habits_closing">Mỗi bài hát kể thêm một phần câu chuyện của bạn.</string>
+    <string name="replay_intro_live">đang dần hình thành.</string>
+    <string name="replay_summary_music_suffix">" trong âm nhạc."</string>
+    <string name="lyner_video_blur">Làm mờ</string>
+    <string name="lyner_video_sharp">Không làm mờ</string>
 </resources>

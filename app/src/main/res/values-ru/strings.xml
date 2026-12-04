@@ -1682,4 +1682,9 @@
     <string name="onboarding_drive_connected">Google Drive подключён: %1$s</string>
     <string name="onboarding_drive_connecting">Подключение…</string>
     <string name="onboarding_drive_skip">Продолжить без резервной копии</string>
+    <string name="replay_habits_closing">Каждая песня рассказывает ещё немного вашей истории.</string>
+    <string name="replay_intro_live">обретает форму.</string>
+    <string name="replay_summary_music_suffix">" в музыке."</string>
+    <string name="lyner_video_blur">Размыто</string>
+    <string name="lyner_video_sharp">Без размытия</string>
 </resources>

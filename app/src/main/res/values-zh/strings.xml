@@ -1609,4 +1609,9 @@
     <string name="onboarding_drive_connected">已连接 Google Drive：%1$s</string>
     <string name="onboarding_drive_connecting">正在连接…</string>
     <string name="onboarding_drive_skip">不备份，继续</string>
+    <string name="replay_habits_closing">每首歌都在续写你的故事。</string>
+    <string name="replay_intro_live">正在逐渐成形。</string>
+    <string name="replay_summary_music_suffix">" 的音乐记忆。"</string>
+    <string name="lyner_video_blur">模糊</string>
+    <string name="lyner_video_sharp">不模糊</string>
 </resources>

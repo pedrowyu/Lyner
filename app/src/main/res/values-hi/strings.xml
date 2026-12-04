@@ -1638,4 +1638,9 @@
     <string name="onboarding_drive_connected">Google Drive कनेक्ट है: %1$s</string>
     <string name="onboarding_drive_connecting">कनेक्ट हो रहा है…</string>
     <string name="onboarding_drive_skip">बिना बैकअप जारी रखें</string>
+    <string name="replay_habits_closing">हर गाना आपकी कहानी का थोड़ा और हिस्सा बताता है।</string>
+    <string name="replay_intro_live">आकार ले रहा है।</string>
+    <string name="replay_summary_music_suffix">" संगीत में।"</string>
+    <string name="lyner_video_blur">धुंधला</string>
+    <string name="lyner_video_sharp">बिना धुंधलेपन के</string>
 </resources>

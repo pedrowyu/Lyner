@@ -1610,4 +1610,9 @@
     <string name="onboarding_drive_connected">Google Drive に接続済み：%1$s</string>
     <string name="onboarding_drive_connecting">接続中…</string>
     <string name="onboarding_drive_skip">バックアップせずに続ける</string>
+    <string name="replay_habits_closing">一曲ごとに、あなたの物語が少しずつ広がります。</string>
+    <string name="replay_intro_live">形になりつつあります。</string>
+    <string name="replay_summary_music_suffix">" 音楽の記録。"</string>
+    <string name="lyner_video_blur">ぼかしあり</string>
+    <string name="lyner_video_sharp">ぼかしなし</string>
 </resources>

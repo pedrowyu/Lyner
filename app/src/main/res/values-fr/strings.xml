@@ -1644,4 +1644,9 @@
     <string name="onboarding_drive_connected">Google Drive connecté : %1$s</string>
     <string name="onboarding_drive_connecting">Connexion…</string>
     <string name="onboarding_drive_skip">Continuer sans sauvegarde</string>
+    <string name="replay_habits_closing">Chaque chanson raconte un peu plus ton histoire.</string>
+    <string name="replay_intro_live">prend forme.</string>
+    <string name="replay_summary_music_suffix">" en musique."</string>
+    <string name="lyner_video_blur">Flou</string>
+    <string name="lyner_video_sharp">Sans flou</string>
 </resources>

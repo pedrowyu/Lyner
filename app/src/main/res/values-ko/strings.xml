@@ -1485,4 +1485,9 @@
     <string name="onboarding_drive_connected">Google Drive 연결됨: %1$s</string>
     <string name="onboarding_drive_connecting">연결 중…</string>
     <string name="onboarding_drive_skip">백업 없이 계속</string>
+    <string name="replay_habits_closing">노래 한 곡마다 당신의 이야기가 조금씩 채워집니다.</string>
+    <string name="replay_intro_live">완성되어 가고 있어요.</string>
+    <string name="replay_summary_music_suffix">" 음악으로."</string>
+    <string name="lyner_video_blur">흐리게</string>
+    <string name="lyner_video_sharp">흐림 없음</string>
 </resources>

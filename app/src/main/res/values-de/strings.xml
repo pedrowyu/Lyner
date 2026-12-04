@@ -1638,4 +1638,9 @@
     <string name="onboarding_drive_connected">Google Drive verbunden: %1$s</string>
     <string name="onboarding_drive_connecting">Verbindung wird hergestellt…</string>
     <string name="onboarding_drive_skip">Ohne Sicherung fortfahren</string>
+    <string name="replay_habits_closing">Jeder Song erzählt ein bisschen mehr von deiner Geschichte.</string>
+    <string name="replay_intro_live">nimmt Gestalt an.</string>
+    <string name="replay_summary_music_suffix">" in Musik."</string>
+    <string name="lyner_video_blur">Unscharf</string>
+    <string name="lyner_video_sharp">Ohne Unschärfe</string>
 </resources>

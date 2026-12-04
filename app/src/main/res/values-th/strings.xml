@@ -1615,4 +1615,9 @@
     <string name="onboarding_drive_connected">เชื่อมต่อ Google Drive แล้ว: %1$s</string>
     <string name="onboarding_drive_connecting">กำลังเชื่อมต่อ…</string>
     <string name="onboarding_drive_skip">ดำเนินการต่อโดยไม่สำรองข้อมูล</string>
+    <string name="replay_habits_closing">ทุกเพลงบอกเล่าเรื่องราวของคุณเพิ่มขึ้นอีกนิด</string>
+    <string name="replay_intro_live">กำลังก่อตัวขึ้น</string>
+    <string name="replay_summary_music_suffix">" ในเสียงเพลง"</string>
+    <string name="lyner_video_blur">เบลอ</string>
+    <string name="lyner_video_sharp">ไม่เบลอ</string>
 </resources>

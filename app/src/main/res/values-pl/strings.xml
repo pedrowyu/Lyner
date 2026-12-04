@@ -1690,4 +1690,9 @@
     <string name="onboarding_drive_connected">Połączono Google Drive: %1$s</string>
     <string name="onboarding_drive_connecting">Łączenie…</string>
     <string name="onboarding_drive_skip">Kontynuuj bez kopii zapasowej</string>
+    <string name="replay_habits_closing">Każda piosenka opowiada kolejny fragment twojej historii.</string>
+    <string name="replay_intro_live">nabiera kształtu.</string>
+    <string name="replay_summary_music_suffix">" w muzyce."</string>
+    <string name="lyner_video_blur">Rozmyte</string>
+    <string name="lyner_video_sharp">Bez rozmycia</string>
 </resources>

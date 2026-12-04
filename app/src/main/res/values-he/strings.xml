@@ -1648,4 +1648,9 @@
     <string name="onboarding_drive_connected">Google Drive מחובר: %1$s</string>
     <string name="onboarding_drive_connecting">מתחבר…</string>
     <string name="onboarding_drive_skip">המשך ללא גיבוי</string>
+    <string name="replay_habits_closing">כל שיר מספר עוד קצת מהסיפור שלך.</string>
+    <string name="replay_intro_live">מתחיל להתגבש.</string>
+    <string name="replay_summary_music_suffix">" במוזיקה."</string>
+    <string name="lyner_video_blur">מטושטש</string>
+    <string name="lyner_video_sharp">ללא טשטוש</string>
 </resources>

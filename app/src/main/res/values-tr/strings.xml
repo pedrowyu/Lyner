@@ -1595,4 +1595,9 @@
     <string name="onboarding_drive_connected">Google Drive bağlandı: %1$s</string>
     <string name="onboarding_drive_connecting">Bağlanıyor…</string>
     <string name="onboarding_drive_skip">Yedeklemeden devam et</string>
+    <string name="replay_habits_closing">Her şarkı hikâyenin biraz daha fazlasını anlatır.</string>
+    <string name="replay_intro_live">şekilleniyor.</string>
+    <string name="replay_summary_music_suffix">" müzikle."</string>
+    <string name="lyner_video_blur">Bulanık</string>
+    <string name="lyner_video_sharp">Bulanıklık yok</string>
 </resources>
