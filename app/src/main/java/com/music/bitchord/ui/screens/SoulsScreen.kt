@@ -55,6 +55,7 @@ internal fun SoulsScreen(contentPadding: PaddingValues, initialName: String, inc
     var story by remember { mutableStateOf(0) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    var refreshError by remember { mutableStateOf<String?>(null) }
     var draft by remember { mutableStateOf<JSONObject?>(null) }
     var confirmDelete by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
@@ -100,18 +101,32 @@ internal fun SoulsScreen(contentPadding: PaddingValues, initialName: String, inc
     }
     LaunchedEffect(incoming) {
         incoming?.let {
-            invite = it; server = it.origin; consent = false; selected = null; view = null; onInviteHandled()
+            invite = it; server = it.origin; consent = false; selected = null; view = null
+            draft = null; story = 0; error = null; refreshError = null
+            searchQuery = ""; searchResults = emptyList(); onInviteHandled()
         }
     }
     LaunchedEffect(selected) {
+        refreshError = null
         val member = selected ?: return@LaunchedEffect
         while (true) {
             if (!busy && draft == null) {
                 try {
                     val result = SoulsClient.get(member)
-                    if (selected == member && !busy && draft == null) view = result
+                    if (selected == member && !busy && draft == null) {
+                        view = result; refreshError = null
+                    }
                 } catch (e: CancellationException) { throw e }
-                catch (e: Exception) { if (selected == member) error = e.message }
+                catch (e: Exception) {
+                    if (selected == member && !busy && draft == null) {
+                        if (e is SoulsHttpException && e.status == 404) {
+                            view = null
+                            refreshError = "Este Souls expirou ou foi excluído. Remova a conexão para continuar."
+                            return@LaunchedEffect
+                        }
+                        refreshError = e.message ?: "Não foi possível atualizar o Souls"
+                    }
+                }
             }
             delay(4000)
         }
@@ -121,6 +136,7 @@ internal fun SoulsScreen(contentPadding: PaddingValues, initialName: String, inc
         .verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text("souls.", color = lavender, fontSize = 48.sp, fontWeight = FontWeight.Black)
         error?.let { Text(it, color = Color(0xFFFDA4AF)) }
+        refreshError?.let { Text(it, color = Color(0xFFFDA4AF)) }
         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
         val member = selected
         if (member == null) {
@@ -153,7 +169,9 @@ internal fun SoulsScreen(contentPadding: PaddingValues, initialName: String, inc
             val current = view
             val match = current?.optJSONObject("match")
             val playlist = current?.optJSONObject("playlist")
-            if (current == null) Text("Carregando…", color = Color.White)
+            if (current == null) {
+                if (refreshError == null) Text("Carregando…", color = Color.White)
+            }
             else if (match == null) {
                 Text("Esperando a outra pessoa", color = Color.White, fontSize = 25.sp)
                 Text("Convite de uso único, válido por 24 horas.", color = lavender)
@@ -236,7 +254,7 @@ internal fun SoulsScreen(contentPadding: PaddingValues, initialName: String, inc
                                     is SearchResult.Track -> result.song
                                     is SearchResult.TopTrack -> result.song
                                     is SearchResult.Browse -> null
-                                } }.distinctBy { it.videoId }.take(15)
+                                } }.filter { Regex("[A-Za-z0-9_-]{11}").matches(it.videoId) }.distinctBy { it.videoId }.take(15)
                         }
                     }) { Text("Buscar") }
                     val rows = editing.optJSONArray("tracks") ?: JSONArray()
@@ -262,7 +280,13 @@ internal fun SoulsScreen(contentPadding: PaddingValues, initialName: String, inc
                         }
                     }
                     Row {
-                        Button(enabled = !busy && editing.optString("title").isNotBlank(), onClick = { run { view = SoulsClient.edit(member, editing); draft = null } }) { Text("Salvar") }
+                        Button(enabled = !busy && editing.optString("title").isNotBlank(), onClick = { run {
+                            try { view = SoulsClient.edit(member, editing); draft = null }
+                            catch (e: SoulsHttpException) {
+                                if (e.status != 409) throw e
+                                error = "A outra pessoa alterou a playlist. Cancele a edição para atualizar antes de tentar novamente."
+                            }
+                        } }) { Text("Salvar") }
                         TextButton(enabled = !busy, onClick = { draft = null }) { Text("Cancelar") }
                     }
                 }

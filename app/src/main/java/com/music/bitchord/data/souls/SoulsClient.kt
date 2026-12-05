@@ -16,6 +16,8 @@ import java.net.URI
 import java.net.URL
 import java.util.Locale
 
+internal class SoulsHttpException(val status: Int) : IllegalStateException("Souls: HTTP $status")
+
 internal data class SoulsInvite(val origin: String, val secret: String)
 internal data class SoulsMember(val origin: String, val id: String, val token: String, val invite: String = "")
 
@@ -111,7 +113,12 @@ internal object SoulsClient {
     suspend fun get(m: SoulsMember) = request(m.origin, "/api/souls/" + m.id, token = m.token)
     suspend fun edit(m: SoulsMember, playlist: JSONObject) = request(m.origin, "/api/souls/" + m.id + "/playlist", "PUT", playlist, m.token)
     suspend fun leave(context: Context, m: SoulsMember) {
-        request(m.origin, "/api/souls/" + m.id, "DELETE", token = m.token)
+        try {
+            request(m.origin, "/api/souls/" + m.id, "DELETE", token = m.token)
+        } catch (e: SoulsHttpException) {
+            // Expired invitations and connections deleted by the other member no longer exist.
+            if (e.status != 404) throw e
+        }
         save(context, members(context).filterNot { it == m })
     }
     fun songs(p: JSONObject): List<Song> {
@@ -140,7 +147,7 @@ internal object SoulsClient {
                 c.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
             }
             val status = c.responseCode
-            check(status in 200..299) { "Souls: HTTP $status" }
+            if (status !in 200..299) throw SoulsHttpException(status)
             val data = c.inputStream.use { input ->
                 val out = java.io.ByteArrayOutputStream()
                 val buffer = ByteArray(8192)
