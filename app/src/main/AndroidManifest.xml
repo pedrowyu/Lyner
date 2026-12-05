@@ -246,6 +246,12 @@
                     android:scheme="bitchord"
                     android:host="party" />
             </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="bitchord" android:host="souls" />
+            </intent-filter>
 
             <!--
               Share → BitChord, from YT Music's own share sheet or from

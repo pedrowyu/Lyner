@@ -204,6 +204,7 @@ fun SettingsScreen(
     onTranslationLanguage: () -> Unit,
     onSources: () -> Unit,
     onListenTogether: () -> Unit,
+    onSouls: () -> Unit = {},
     onWearOs: () -> Unit,
     onSpotifyCanvasAuth: () -> Unit,
     onAppLanguage: () -> Unit,
@@ -509,6 +510,9 @@ fun SettingsScreen(
                         badge = party.members.size.takeIf { party.inParty && it > 1 }?.toString(),
                         onClick = onListenTogether,
                     )
+                }
+                row("Souls", "match", "friends", "compatibilidade") {
+                    SettingsRow(icon = SfIcons.Groups, title = "Souls", onClick = onSouls)
                 }
             }
 

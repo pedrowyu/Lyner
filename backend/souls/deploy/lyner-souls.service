@@ -1,0 +1,27 @@
+[Unit]
+Description=Lyner Souls private music matching service
+After=network.target
+
+[Service]
+Type=simple
+DynamicUser=yes
+StateDirectory=lyner-souls
+StateDirectoryMode=0700
+UMask=0077
+Environment=SOULS_LISTEN=127.0.0.1:8091
+Environment=SOULS_DATA_FILE=/var/lib/lyner-souls/souls.json
+ExecStart=/usr/local/bin/lyner-souls
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+MemoryMax=512M
+
+[Install]
+WantedBy=multi-user.target
