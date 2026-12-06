@@ -1,7 +1,12 @@
 import json, sys
 sys.path.insert(0, 'scripts')
 from tv_translations import T
-keys = json.load(open('/tmp/tv_keys.json'))
+import re, glob
+keys = {}
+for p in glob.glob('tv/src/main/java/**/*.kt', recursive=True):
+    if p.endswith('TvStrings.kt'): continue
+    for m in re.finditer(r'\bL\("((?:[^"\\]|\\.)*)"', open(p, encoding='utf-8').read()):
+        keys.setdefault(m.group(1), p)
 def norm(k): return k.replace('\\$', '$')
 def kt(s): return s.replace('\\', '\\\\').replace('"', '\\"').replace('$', '\\$')
 missing = [k for k in keys if norm(k) not in T]

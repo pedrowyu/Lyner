@@ -113,4 +113,6 @@
     </plurals>
     <string name="discord_via_app">A través de la app de Discord de este teléfono, sin iniciar sesión</string>
     <string name="drive_frequency_after_play">Después de cada canción</string>
+    <string name="lyner_connect_failed">No se pudo conectar con la TV. Comprueba que ambos estén en la misma Wi-Fi y la misma cuenta.</string>
+    <string name="lyner_connect_back_here">Volver a reproducir en el teléfono</string>
 </resources>

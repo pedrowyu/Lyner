@@ -303,6 +303,15 @@ private fun TvMainShell(
         focusBeforePlayer = chrome.lastFocused
         onOpenNowPlaying()
     }
+    // Music sent from the phone (Lyner Connect) opens the player.
+    LaunchedEffect(Unit) {
+        com.music.bitchord.connect.TvConnectService.openPlayerRequested.collect { requested ->
+            if (requested) {
+                com.music.bitchord.connect.TvConnectService.openPlayerRequested.value = false
+                openNowPlaying()
+            }
+        }
+    }
     val stateHolder = rememberSaveableStateHolder()
     var destination by remember { mutableStateOf(TvDestination.HOME) }
     val detailStack = remember { mutableStateListOf<TvDetailRoute>() }

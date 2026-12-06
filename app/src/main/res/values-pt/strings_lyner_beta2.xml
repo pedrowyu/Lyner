@@ -113,4 +113,6 @@
     </plurals>
     <string name="discord_via_app">Pelo app do Discord deste celular, sem precisar de login</string>
     <string name="drive_frequency_after_play">Após cada música</string>
+    <string name="lyner_connect_failed">Não foi possível falar com a TV. Confira se os dois estão no mesmo Wi-Fi e na mesma conta.</string>
+    <string name="lyner_connect_back_here">Voltar a tocar no celular</string>
 </resources>

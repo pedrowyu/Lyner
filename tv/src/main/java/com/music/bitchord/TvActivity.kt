@@ -29,6 +29,9 @@ class TvActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        // Lyner Connect: listen for music sent from the phone, from now on and after reboots.
+        com.music.bitchord.connect.TvConnectService.start(this)
+
         // Attach TV Refresh Rate and Display Controller
         TvRefreshRateController.attach(this)
 
