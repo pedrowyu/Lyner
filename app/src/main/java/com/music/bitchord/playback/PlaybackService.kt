@@ -8594,6 +8594,9 @@ class PlaybackService : MediaLibraryService() {
                     button2Text = AppSettings.discordButton2Text.value,
                     button2Visible = AppSettings.discordButton2Visible.value,
                     activityType = AppSettings.discordActivityType.value,
+                    activityName = AppSettings.discordActivityName.value.ifBlank {
+                        getString(R.string.app_name).removeSuffix(" Dev")
+                    },
                     audioQuality = audioQuality,
                 )
                 if (!sent) TrackLog.d("BitChord", "Discord app presence not sent", about = song.videoId)

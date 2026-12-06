@@ -62,6 +62,7 @@ class DiscordLocalPresence private constructor(
         button2Text: String,
         button2Visible: Boolean,
         activityType: String,
+        activityName: String,
         audioQuality: String?,
     ): Boolean {
         val now = System.currentTimeMillis()
@@ -75,6 +76,8 @@ class DiscordLocalPresence private constructor(
 
         val activity = JSONObject().apply {
             put("type", typeOf(activityType))
+            // Without it Discord titles the card with a generic "Game".
+            put("name", clip(activityName.ifBlank { "Lyner" }))
             put("details", clip(title))
             put("state", clip(song.artist.ifBlank { " " }))
             put("status_display_type", if (useDetails) 2 else 1)
