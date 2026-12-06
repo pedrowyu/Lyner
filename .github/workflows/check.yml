@@ -29,6 +29,7 @@ jobs:
           echo "LASTFM_API_KEY=${{ secrets.LASTFM_API_KEY }}" > local.properties
           echo "LASTFM_SECRET=${{ secrets.LASTFM_SECRET }}" >> local.properties
           echo "LISTEN_TOGETHER_SERVER=${{ secrets.LISTEN_TOGETHER_SERVER }}" >> local.properties
+          echo "SOULS_SERVER=${{ secrets.SOULS_SERVER }}" >> local.properties
 
       # The local debug key, so this APK installs over a local dev build and
       # back. Fork PRs get no secrets; AGP then makes a throwaway key itself.
@@ -38,7 +39,14 @@ jobs:
         run: |
           [ -n "$DEBUG_KEYSTORE_BASE64" ] || exit 0
           mkdir -p ~/.android
-          echo "$DEBUG_KEYSTORE_BASE64" | base64 -d > ~/.android/debug.keystore
+          key="$RUNNER_TEMP/lyner-debug.keystore"
+          printf '%s' "$DEBUG_KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > "$key"
+          # A secret that is set but unusable must fail here, not silently fall
+          # back to a throwaway key with a new SHA-1.
+          keytool -list -keystore "$key" -storepass android -alias androiddebugkey > /dev/null
+          cp "$key" ~/.android/debug.keystore
+          echo "LYNER_DEBUG_KEYSTORE=$key" >> "$GITHUB_ENV"
+          keytool -list -v -keystore "$key" -storepass android -alias androiddebugkey | grep -E "SHA1:"
 
       - run: chmod +x gradlew
 
@@ -78,3 +86,17 @@ jobs:
       - run: go build ./...
       - run: go vet ./...
       - run: go test ./...
+
+  site:
+    name: Site · Souls API
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: site
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Test
+        run: node --test test/*.test.mjs

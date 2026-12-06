@@ -204,6 +204,7 @@ fun SettingsScreen(
     onTranslationLanguage: () -> Unit,
     onSources: () -> Unit,
     onListenTogether: () -> Unit,
+    onSouls: () -> Unit = {},
     onWearOs: () -> Unit,
     onSpotifyCanvasAuth: () -> Unit,
     onAppLanguage: () -> Unit,
@@ -498,6 +499,13 @@ fun SettingsScreen(
                 // Sits with the account rather than with Playback: a party is up to
                 // five signed-in people, and being signed in is the whole of what
                 // the row needs before it will do anything.
+                // Souls first, with a heart of its own so it no longer reads as a
+                // second Party: one is about who you listen with, the other about
+                // how much you have in common.
+                val soulsSubtitle = stringResource(R.string.souls_settings_subtitle)
+                row("Souls", "match", "friends", "compatibilidade", soulsSubtitle) {
+                    SettingsRow(icon = SfIcons.Heart, title = "Souls", subtitle = soulsSubtitle, onClick = onSouls)
+                }
                 val listenTogetherTitle = stringResource(R.string.listen_together)
                 row(listenTogetherTitle, "jam", "party", "sync", "friends") {
                     SettingsRow(

@@ -77,6 +77,8 @@ import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Sort
 import androidx.compose.material.icons.rounded.Upgrade
+import androidx.compose.material.icons.rounded.People
+import androidx.compose.material.icons.rounded.SystemUpdateAlt
 import com.music.bitchord.data.listentogether.ServerConnectionState
 import com.music.bitchord.ui.haptics.Haptic
 import com.music.bitchord.ui.haptics.rememberHaptics
@@ -372,6 +374,8 @@ import com.music.bitchord.ui.screens.MoodGenrePlaylistsScreen
 import com.music.bitchord.ui.screens.SearchScreen
 import com.music.bitchord.data.settings.SongSort
 import com.music.bitchord.ui.onboarding.OnboardingScreen
+import com.music.bitchord.data.souls.SoulsLinks
+import com.music.bitchord.ui.screens.SoulsScreen
 import com.music.bitchord.ui.replay.ReplayScreen
 import com.music.bitchord.ui.replay.cards
 import com.music.bitchord.ui.replay.ReplayShareSheet
@@ -434,6 +438,7 @@ class MainActivity : AppCompatActivity() {
         // the request already standing by the time BitChordApp first reads it.
         PlayerDeepLink.consume(intent)
         JamInviteLink.consume(intent)
+        SoulsLinks.consume(intent)
         // Likewise for a link tapped or shared from another app — see [MusicLink].
         MusicLink.consume(intent)
         setContent {
@@ -542,6 +547,7 @@ class MainActivity : AppCompatActivity() {
         setIntent(intent)
         PlayerDeepLink.consume(intent)
         JamInviteLink.consume(intent)
+        SoulsLinks.consume(intent)
         MusicLink.consume(intent)
     }
 }
@@ -906,6 +912,7 @@ private fun BitChordApp(
     // doesn't bring it back — only a fresh launch does.
     var updateDialogShown by rememberSaveable { mutableStateOf(false) }
     var showUpdateDialog by remember { mutableStateOf(false) }
+    var showUpdateCenter by remember { mutableStateOf(false) }
     val updateAvailable by viewModel.updateAvailable.collectAsStateWithLifecycle()
 
     /**
@@ -942,6 +949,13 @@ private fun BitChordApp(
     )
     val signedIn by viewModel.signedIn.collectAsStateWithLifecycle()
     val incomingJamInvite by JamInviteLink.pending.collectAsStateWithLifecycle()
+    val incomingSoulsInvite by SoulsLinks.pending.collectAsStateWithLifecycle()
+    LaunchedEffect(incomingSoulsInvite) {
+        if (incomingSoulsInvite != null) {
+            dismissPlayer()
+            navigator.reset(AppRoute.Settings, AppRoute.Souls)
+        }
+    }
     var activeJamInviteCode by rememberSaveable { mutableStateOf<String?>(null) }
     var activeJamInviteServer by rememberSaveable { mutableStateOf<String?>(null) }
 
@@ -3245,6 +3259,9 @@ private fun BitChordApp(
                                 onConfirmRestore = { driveAlerts.restore = it },
                                 onDone = { navigator.pop() },
                             )
+                        } else if (pageRoute == AppRoute.Souls) {
+                            SoulsScreen(contentPadding = listPadding, initialName = ListenTogether.nickname(),
+                                incoming = incomingSoulsInvite, onInviteHandled = { SoulsLinks.pending.value = null }, onPlay = play)
                         } else if (pageRoute == AppRoute.ListenTogether) {
                             ListenTogetherScreen(
                                 signedIn = signedIn,
@@ -3304,6 +3321,7 @@ private fun BitChordApp(
                                 onTranslationLanguage = { showTranslationLanguage = true },
                                 onSources = { navigator.push(AppRoute.Sources) },
                                 onListenTogether = { navigator.push(AppRoute.ListenTogether) },
+                                onSouls = { navigator.push(AppRoute.Souls) },
                                 onWearOs = { navigator.push(AppRoute.WearOs) },
                                 onSpotifyCanvasAuth = { showSpotifyCanvasAuth = true },
                                 onAppLanguage = { showAppLanguage = true },
@@ -3888,8 +3906,11 @@ private fun BitChordApp(
                                         loading = replay.loading,
                                         holder = account?.name.orEmpty(),
                                         memberSince = replay.memberSince,
-                                        onOpenReplay = { page ->
-                                            replayLandingPage = page
+                                        // Whichever Library card was tapped, Replay opens on its
+                                        // overview — minutes, top artist, song and album together —
+                                        // rather than on the one card's detail page.
+                                        onOpenReplay = { _ ->
+                                            replayLandingPage = ReplayStoryPage.INTRO
                                             navigator.push(AppRoute.Replay)
                                         },
                                     )
@@ -4001,6 +4022,7 @@ private fun BitChordApp(
                         AppRoute.AccountScrobbling -> stringResource(R.string.account_scrobbling)
                         AppRoute.Sources -> stringResource(R.string.sources)
                         AppRoute.ListenTogether -> stringResource(R.string.listen_together)
+                        AppRoute.Souls -> "Souls"
                         AppRoute.WearOs -> stringResource(R.string.wear_os_page_title)
                         AppRoute.DriveBackup -> stringResource(R.string.drive_backup_title)
                         AppRoute.DriveDevices -> stringResource(R.string.drive_devices_title)
@@ -4143,18 +4165,42 @@ private fun BitChordApp(
                         }
                         // Only worth surfacing where there's room for it and it won't
                         // be mistaken for a per-page action — Home, at rest.
+                        // Home, at rest: updates, then Party, then the account photo.
+                        // Compact 40dp targets so the row still fits small phones.
                         if (route == null && detail == null && selectedTab == TAB_HOME) {
-                            updateNotice?.let { update ->
-                                IconButton(onClick = { showUpdateDialog = true }) {
+                            IconButton(
+                                onClick = { showUpdateCenter = true },
+                                modifier = Modifier.size(40.dp),
+                            ) {
+                                androidx.compose.material3.BadgedBox(
+                                    badge = { if (updateNotice != null) androidx.compose.material3.Badge() },
+                                ) {
                                     Icon(
-                                        // An arrow rising out of a bar, not the
-                                        // little phone-with-an-arrow: at 24dp the
-                                        // handset outline is mush, and the glyph
-                                        // has to read as "newer version" rather
-                                        // than as "something about your device".
-                                        Icons.Rounded.Upgrade,
-                                        contentDescription = stringResource(R.string.update_available, update.version),
-                                        tint = MaterialTheme.colorScheme.primary,
+                                        Icons.Rounded.SystemUpdateAlt,
+                                        contentDescription = if (updateNotice != null) {
+                                            stringResource(R.string.update_available, updateNotice.version)
+                                        } else {
+                                            stringResource(R.string.home_updates_button)
+                                        },
+                                        tint = if (updateNotice != null) MaterialTheme.colorScheme.primary
+                                            else MaterialTheme.colorScheme.onSurface,
+                                    )
+                                }
+                            }
+                            IconButton(
+                                onClick = { navigator.pushAll(AppRoute.Settings, AppRoute.ListenTogether) },
+                                modifier = Modifier.size(40.dp),
+                            ) {
+                                androidx.compose.material3.BadgedBox(
+                                    badge = { if (partyState.inParty) androidx.compose.material3.Badge() },
+                                ) {
+                                    Icon(
+                                        Icons.Rounded.People,
+                                        contentDescription = stringResource(
+                                            if (partyState.inParty) R.string.home_party_active else R.string.home_party_button,
+                                        ),
+                                        tint = if (partyState.inParty) MaterialTheme.colorScheme.primary
+                                            else MaterialTheme.colorScheme.onSurface,
                                     )
                                 }
                             }
@@ -5769,6 +5815,18 @@ private fun BitChordApp(
             }
         }
 
+        // ---- Update centre (from the Home header) ----
+        if (showUpdateCenter) {
+            com.music.bitchord.ui.components.UpdateCenterDialog(
+                available = updateNotice,
+                hazeState = hazeState,
+                onDismiss = { showUpdateCenter = false },
+                onOpenUpdate = {
+                    showUpdateCenter = false
+                    showUpdateDialog = true
+                },
+            )
+        }
         // ---- Update available (once per launch; held until the welcome is done) ----
         if (showUpdateDialog && onboardingComplete) {
             updateNotice?.let { update ->

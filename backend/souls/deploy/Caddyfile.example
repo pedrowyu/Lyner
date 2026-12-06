@@ -1,0 +1,7 @@
+# Example only. Replace with a DNS name you control; do not replace the
+# existing Party Caddyfile. Do not enable before confirming TLS and storage.
+souls.example.invalid {
+    reverse_proxy 127.0.0.1:8091 {
+        header_up X-Forwarded-For {client_ip}
+    }
+}

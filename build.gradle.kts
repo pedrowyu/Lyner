@@ -41,7 +41,7 @@ buildscript {
  * No "v" in the name — the in-app updater reads it as a number; the "v" is the
  * release tag's alone.
  */
-extra["bitchordVersionCode"] = 44
+extra["bitchordVersionCode"] = 47
 extra["bitchordVersionName"] = "1.0"
 
 /*
@@ -63,7 +63,9 @@ extra["bitchordVersionName"] = "1.0"
  * the phone compares the watch's installed APK with the one it carries, so a
  * beta watch app shows "Update available" as soon as the phone has the release.
  */
-extra["bitchordBetaSuffix"] = ""
+// Lyner: applied to the DEV flavor only (see app/build.gradle.kts). Global
+// builds are always the plain version, e.g. "1.0".
+extra["bitchordBetaSuffix"] = "beta3"
 
 plugins {
     id("com.android.application") version "8.10.1" apply false

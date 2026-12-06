@@ -54,6 +54,22 @@ val listenTogetherServer: String = (
     ).trim().trimEnd('/')
 
 /*
+ * The official Souls service, an HTTPS origin only (no path). Supplied like the
+ * Party server, from local.properties or the CI secret SOULS_SERVER, and never
+ * guessed: without one the app builds and simply shows Souls as unavailable,
+ * rather than sending anyone's listening profile to an unverified host.
+ */
+val soulsServer: String = (
+    localProps.getProperty("SOULS_SERVER")?.trim()?.takeIf { it.isNotEmpty() }
+        ?: System.getenv("SOULS_SERVER")?.trim()?.takeIf { it.isNotEmpty() }
+        ?: ""
+    ).trim().trimEnd('/').also {
+        require(it.isEmpty() || Regex("https://[A-Za-z0-9.-]+(:[0-9]{1,5})?").matches(it)) {
+            "SOULS_SERVER must be an https:// origin without a path"
+        }
+    }
+
+/*
  * The service that checks this app's hardware key attestation and issues addon
  * tokens. See AddonAuth. Overridable for a staging deployment. A fork that
  * points this at its own server gains nothing: addons only trust tokens signed
@@ -100,15 +116,14 @@ android {
             "LISTEN_TOGETHER_SERVER",
             "\"${listenTogetherServer.replace("\\", "\\\\").replace("\"", "\\\"")}\"",
         )
+        buildConfigField("String", "SOULS_SERVER", "\"$soulsServer\"")
         buildConfigField(
             "String",
             "ADDON_AUTH_URL",
             "\"${addonAuthServer.replace("\\", "\\\\").replace("\"", "\\\"")}\"",
         )
-        // Which release assets are this app's: the phone and TV APKs ship in
-        // the same GitHub release, told apart by file name. See
-        // AppUpdateChecker.apkAssetUrl.
-        buildConfigField("String", "UPDATE_APK_PREFIX", "\"Lyner-\"")
+        // Which release assets are this app's is set per flavor below
+        // (UPDATE_APK_PREFIX / UPDATE_CHANNEL). See AppUpdateChecker.
     }
 
     splits {
@@ -141,11 +156,22 @@ android {
         create("dev") {
             dimension = "env"
             applicationId = "com.lyner.app.dev"
+            // Only DEV carries the beta marker ("1.0-beta3"); the Global build
+            // ships the plain public version ("1.0").
+            if (betaSuffix.isNotEmpty()) versionNameSuffix = "-$betaSuffix"
             resValue("string", "app_name", "Lyner")
+            // The DEV channel: only "LynerDev-" release assets are offered, so a
+            // DEV install is never handed the Global APK as if it were its own.
+            buildConfigField("String", "UPDATE_APK_PREFIX", "\"LynerDev-\"")
+            buildConfigField("String", "UPDATE_CHANNEL", "\"dev\"")
         }
         create("prod") {
             dimension = "env"
             // Lyner production identity, independent of the upstream application.
+            // Global builds take only stable "Lyner-" assets from the latest
+            // non-prerelease, never a development build.
+            buildConfigField("String", "UPDATE_APK_PREFIX", "\"Lyner-\"")
+            buildConfigField("String", "UPDATE_CHANNEL", "\"global\"")
         }
     }
 
@@ -157,6 +183,19 @@ android {
         // fails the release build outright at validateSigningRelease — which is
         // exactly the failure the unsigned fallback above exists to avoid, so
         // the keystore has to be looked for rather than assumed.
+        // The DEV signing key, named explicitly when CI provides it (see
+        // check.yml) instead of trusting the default ~/.android location, which
+        // runner images can move. A stable key keeps the DEV build's SHA-1 —
+        // and so its Google Drive OAuth client — the same on every build, and
+        // lets each DEV build install over the previous one.
+        System.getenv("LYNER_DEBUG_KEYSTORE")?.let { rootProject.file(it) }?.takeIf { it.isFile }?.let { key ->
+            getByName("debug") {
+                storeFile = key
+                storePassword = "android"
+                keyAlias = "androiddebugkey"
+                keyPassword = "android"
+            }
+        }
         val store = signing.getProperty("storeFile")?.let { rootProject.file(it) }
         if (store != null && store.exists()) {
             create("release") {
@@ -170,12 +209,8 @@ android {
 
     buildTypes {
         debug {
-            if (betaSuffix.isNotEmpty()) versionNameSuffix = "-$betaSuffix"
         }
         release {
-            // Carried here too — see [betaSuffix]. A sideloaded beta is a
-            // release build, and it is the one that most needs the marker.
-            if (betaSuffix.isNotEmpty()) versionNameSuffix = "-$betaSuffix"
             /*
              * On for what it does to speed, not size. Compose is written to be
              * run through R8 — without it every composable keeps the debug-era
