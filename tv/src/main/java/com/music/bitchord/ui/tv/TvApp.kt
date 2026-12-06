@@ -662,7 +662,7 @@ fun TvAppMark(modifier: Modifier = Modifier, size: androidx.compose.ui.unit.Dp =
             .size(size)
             .clip(androidx.compose.foundation.shape.RoundedCornerShape(size * 0.225f))
             .background(
-                Brush.linearGradient(listOf(Color(0xFFFF5468), Color(0xFFE3173A))),
+                Brush.linearGradient(listOf(Color(0xFFBC8BE4), Color(0xFF470078))),
             ),
         contentAlignment = Alignment.Center,
     ) {
