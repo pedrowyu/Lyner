@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.tv.dialogs
 
+import com.music.bitchord.ui.tv.i18n.L
+
 import android.view.KeyEvent
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
@@ -80,8 +82,8 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 
 private enum class EqTab(val label: String) {
-    BANDS("Bands"),
-    PRESETS("Presets"),
+    BANDS(L("Bands")),
+    PRESETS(L("Presets")),
 }
 
 /**
@@ -100,29 +102,29 @@ fun TvEqualizerDialog(
 
     val presets: List<Pair<EqualizerPreset, String>> = remember {
         listOf(
-            EqualizerPreset.FLAT to "Flat",
-            EqualizerPreset.ACOUSTIC to "Acoustic",
-            EqualizerPreset.BASS_BOOST to "Bass Booster",
-            EqualizerPreset.BASS_CUT to "Bass Reducer",
-            EqualizerPreset.CLASSICAL to "Classical",
-            EqualizerPreset.ELECTRONIC to "Electronic",
-            EqualizerPreset.HIP_HOP to "Hip-Hop",
-            EqualizerPreset.JAZZ to "Jazz",
-            EqualizerPreset.LOUDNESS to "Loudness",
-            EqualizerPreset.ROCK to "Rock",
-            EqualizerPreset.SPOKEN_WORD to "Spoken Word",
-            EqualizerPreset.TREBLE_BOOST to "Treble Booster",
-            EqualizerPreset.TREBLE_CUT to "Treble Reducer",
-            EqualizerPreset.VOCAL to "Vocal Booster",
-            EqualizerPreset.SMALL_SPEAKERS to "Small Speakers",
-            EqualizerPreset.LATE_NIGHT to "Late Night",
+            EqualizerPreset.FLAT to L("Flat"),
+            EqualizerPreset.ACOUSTIC to L("Acoustic"),
+            EqualizerPreset.BASS_BOOST to L("Bass Booster"),
+            EqualizerPreset.BASS_CUT to L("Bass Reducer"),
+            EqualizerPreset.CLASSICAL to L("Classical"),
+            EqualizerPreset.ELECTRONIC to L("Electronic"),
+            EqualizerPreset.HIP_HOP to L("Hip-Hop"),
+            EqualizerPreset.JAZZ to L("Jazz"),
+            EqualizerPreset.LOUDNESS to L("Loudness"),
+            EqualizerPreset.ROCK to L("Rock"),
+            EqualizerPreset.SPOKEN_WORD to L("Spoken Word"),
+            EqualizerPreset.TREBLE_BOOST to L("Treble Booster"),
+            EqualizerPreset.TREBLE_CUT to L("Treble Reducer"),
+            EqualizerPreset.VOCAL to L("Vocal Booster"),
+            EqualizerPreset.SMALL_SPEAKERS to L("Small Speakers"),
+            EqualizerPreset.LATE_NIGHT to L("Late Night"),
         )
     }
 
-    TvDialog(title = "Equalizer", width = 512.dp, onDismissRequest = onDismiss) {
+    TvDialog(title = L("Equalizer"), width = 512.dp, onDismissRequest = onDismiss) {
         TvListRow(
-            title = "Equalizer",
-            value = if (enabled) "On" else "Off",
+            title = L("Equalizer"),
+            value = if (enabled) L("On") else L("Off"),
             modifier = Modifier.tvInitialFocus(),
             onClick = { AppSettings.setEqualizerEnabled(!enabled) },
         )
@@ -164,13 +166,13 @@ fun TvEqualizerDialog(
                 }
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = "Up and down set a band. Select resets it.",
+                    text = L("Up and down set a band. Select resets it."),
                     style = TvType.Caption,
                     color = TvGlass.TextTertiary,
                 )
                 Spacer(modifier = Modifier.height(14.dp))
                 TvButton(
-                    text = "Reset All",
+                    text = L("Reset All"),
                     onClick = {
                         AppSettings.setEqualizerBands(List(EqLayout.MANUAL_COUNT) { 0f })
                         AppSettings.setEqualizerPreset(EqualizerPreset.FLAT)
@@ -267,9 +269,9 @@ private fun TvBandFader(
     ) {
         // Gain Readout (+4 dB, 0 dB, -2 dB)
         val formattedGain = when {
-            abs(gainDb) < 0.2f -> "0 dB"
-            gainDb > 0 -> String.format(Locale.US, "+%.0f dB", gainDb)
-            else -> String.format(Locale.US, "%.0f dB", gainDb)
+            abs(gainDb) < 0.2f -> L("0 dB")
+            gainDb > 0 -> String.format(Locale.US, L("+%%.0f dB"), gainDb)
+            else -> String.format(Locale.US, L("%%.0f dB"), gainDb)
         }
 
         Text(

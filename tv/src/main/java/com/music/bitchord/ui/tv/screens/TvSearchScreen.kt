@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.tv.screens
 
+import com.music.bitchord.ui.tv.i18n.L
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -151,7 +153,7 @@ fun TvSearchScreen(
                 TvTextField(
                     value = query,
                     onValueChange = viewModel::onQueryChange,
-                    placeholder = "Artists, Songs, Albums and More",
+                    placeholder = L("Artists, Songs, Albums and More"),
                     leadingIcon = Icons.Rounded.Search,
                     imeAction = ImeAction.Search,
                     onImeAction = {
@@ -227,8 +229,8 @@ fun TvSearchScreen(
             is UiState.Success -> if (deduped.isEmpty()) {
                 item(key = "empty") {
                     TvEmptyState(
-                        title = "No Results",
-                        message = "Nothing matched “$query”. Check the spelling or try other words.",
+                        title = L("No Results"),
+                        message = L("Nothing matched “%1\$s”. Check the spelling or try other words.", query),
                         modifier = Modifier.height(256.dp),
                     )
                 }
@@ -270,8 +272,8 @@ private fun LazyListScope.idleContent(
     if (history.isEmpty()) {
         item(key = "idleEmpty") {
             TvEmptyState(
-                title = "Search Lyner",
-                message = "Find songs, albums, artists and playlists.",
+                title = L("Search Lyner"),
+                message = L("Find songs, albums, artists and playlists."),
                 modifier = Modifier.height(240.dp),
             )
         }
@@ -279,8 +281,8 @@ private fun LazyListScope.idleContent(
     }
     item(key = "recentTitle") {
         TvShelfTitle(
-            title = "Recent Searches",
-            trailing = { TvButton(text = "Clear", onClick = onClearHistory) },
+            title = L("Recent Searches"),
+            trailing = { TvButton(text = L("Clear"), onClick = onClearHistory) },
             modifier = Modifier.padding(top = 6.dp, bottom = 5.dp),
         )
     }
@@ -338,10 +340,10 @@ private fun LazyListScope.groupedResults(
         songGrid(songs.take(12), onPlaySong, onSongMenu, keyPrefix = "song")
     }
     listOf(
-        BrowseType.ARTIST to "Artists",
-        BrowseType.ALBUM to "Albums",
-        BrowseType.PLAYLIST to "Playlists",
-        BrowseType.OTHER to "More",
+        BrowseType.ARTIST to L("Artists"),
+        BrowseType.ALBUM to L("Albums"),
+        BrowseType.PLAYLIST to L("Playlists"),
+        BrowseType.OTHER to L("More"),
     ).forEach { (type, title) ->
         val group = browse.filter { it.type == type }
         if (group.isNotEmpty()) {

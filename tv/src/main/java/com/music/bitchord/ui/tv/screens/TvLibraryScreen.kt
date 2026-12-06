@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.tv.screens
 
+import com.music.bitchord.ui.tv.i18n.L
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -52,9 +54,9 @@ import kotlinx.coroutines.launch
 
 /** One entry in Library's sidebar. [key] survives the library reloading under it. */
 private sealed class LibraryCategory(val key: String, val title: String) {
-    data object RecentlyPlayed : LibraryCategory("recent", "Recently Played")
-    data object Liked : LibraryCategory("liked", "Liked Songs")
-    data object Songs : LibraryCategory("songs", "Songs")
+    data object RecentlyPlayed : LibraryCategory("recent", L("Recently Played"))
+    data object Liked : LibraryCategory("liked", L("Liked Songs"))
+    data object Songs : LibraryCategory("songs", L("Songs"))
     class Collection(val shelf: HomeShelf) : LibraryCategory("shelf:${shelf.title}", shelf.title)
 }
 
@@ -73,6 +75,8 @@ fun TvLibraryScreen(
     onOpenAccount: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // As on the phone: the tab tells the view model it is shown.
+    androidx.compose.runtime.LaunchedEffect(Unit) { viewModel.onLibraryShown() }
     TvChromePinned()
     val signedIn by viewModel.signedIn.collectAsState()
     val libraryState by viewModel.library.collectAsState()
@@ -120,24 +124,24 @@ fun TvLibraryScreen(
             }
             item(key = "downloads") {
                 TvListRow(
-                    title = "Downloaded",
+                    title = L("Downloaded"),
                     resting = Color.Transparent,
                     trailingIcon = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                    onClick = { onNavigateToDetail("local:downloads", "Downloaded", "", null, BrowseType.PLAYLIST) },
+                    onClick = { onNavigateToDetail("local:downloads", L("Downloaded"), "", null, BrowseType.PLAYLIST) },
                 )
             }
             item(key = "device") {
                 TvListRow(
-                    title = "On This Device",
+                    title = L("On This Device"),
                     resting = Color.Transparent,
                     trailingIcon = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                    onClick = { onNavigateToDetail("local:all", "On This Device", "", null, BrowseType.PLAYLIST) },
+                    onClick = { onNavigateToDetail("local:all", L("On This Device"), "", null, BrowseType.PLAYLIST) },
                 )
             }
             if (!signedIn) {
                 item(key = "signin") {
                     TvListRow(
-                        title = "Sign In…",
+                        title = L("Sign In…"),
                         resting = Color.Transparent,
                         onClick = onOpenAccount,
                     )
@@ -213,7 +217,7 @@ private fun TvRecentlyPlayed(
         UiState.Loading -> TvPaneLoading()
         is UiState.Error -> TvErrorState(message = state.message, onRetry = { viewModel.loadHistory() })
         is UiState.Success -> if (state.data.isEmpty()) {
-            TvEmptyState(title = "Nothing Played Yet", message = "Songs you play show up here.")
+            TvEmptyState(title = L("Nothing Played Yet"), message = L("Songs you play show up here."))
         } else {
             TvLibrarySongs(state.data, playingId, isPlaying, onPlay, onSongMenu)
         }
@@ -229,7 +233,7 @@ private fun TvLibrarySongs(
     onSongMenu: (Song) -> Unit,
 ) {
     if (songs.isEmpty()) {
-        TvEmptyState(title = "No Songs", message = "There's nothing here yet.")
+        TvEmptyState(title = L("No Songs"), message = L("There's nothing here yet."))
         return
     }
     LazyColumn(
@@ -295,7 +299,7 @@ private fun TvLibraryBanner(message: String, onRetry: () -> Unit) {
                 color = TvGlass.TextSecondary,
                 maxLines = 1,
             )
-            TvButton(text = "Reload Library", onClick = onRetry)
+            TvButton(text = L("Reload Library"), onClick = onRetry)
         }
     }
 }

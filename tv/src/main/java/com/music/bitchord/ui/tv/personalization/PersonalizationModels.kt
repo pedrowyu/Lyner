@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.tv.personalization
 
+import com.music.bitchord.ui.tv.i18n.L
+
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 import java.text.BreakIterator
@@ -12,13 +14,13 @@ enum class AppThemeOption(
     // The phone app's two looks, under the same names (ThemeMode in AppSettings).
     DYNAMIC_ARTWORK(
         id = "dynamic_artwork",
-        title = "Vibrante",
-        description = "Roxo e preto, como o Lyner no celular.",
+        title = L("Vibrant"),
+        description = L("Violet and black, like Lyner on your phone."),
     ),
     PURE_BLACK(
         id = "pure_black",
-        title = "Monocromático",
-        description = "Preto e branco.",
+        title = L("Monochrome"),
+        description = L("Black and white."),
     );
 
     companion object {
@@ -89,14 +91,14 @@ object NicknamePolicy {
     fun validate(raw: String): NicknameValidationResult {
         val trimmed = raw.trim()
         if (trimmed.isEmpty()) {
-            return NicknameValidationResult.Invalid("Nickname cannot be empty")
+            return NicknameValidationResult.Invalid(L("Nickname cannot be empty"))
         }
         if (trimmed.contains('\n') || trimmed.contains('\r') || trimmed.contains('\t')) {
-            return NicknameValidationResult.Invalid("No line breaks allowed")
+            return NicknameValidationResult.Invalid(L("No line breaks allowed"))
         }
         val count = getGraphemeCount(trimmed)
         if (count > MAX_GRAPHEMES) {
-            return NicknameValidationResult.Invalid("Must be 24 characters or less ($count/$MAX_GRAPHEMES)")
+            return NicknameValidationResult.Invalid(L("Must be 24 characters or less (%1\$s/%2\$s)", count, MAX_GRAPHEMES))
         }
         return NicknameValidationResult.Valid
     }

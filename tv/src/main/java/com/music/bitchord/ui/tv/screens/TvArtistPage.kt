@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.tv.screens
 
+import com.music.bitchord.ui.tv.i18n.L
+
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -164,7 +166,7 @@ internal fun TvArtistContent(
                 if (topRelease != null) {
                     item(key = "latest", contentType = "latest") {
                         Column {
-                            TvShelfTitle(title = "Latest Release")
+                            TvShelfTitle(title = L("Latest Release"))
                             TvLatestRelease(
                                 item = topRelease,
                                 onClick = { openShelfItem(topRelease, { onPlay(listOf(it), 0) }, onNavigateToDetail) },
@@ -183,7 +185,7 @@ internal fun TvArtistContent(
                         val top = remember(songs) { songs.take(MaxTopSongs) }
                         val columns = remember(top) { top.chunked(SongsPerColumn) }
                         Column {
-                            TvShelfTitle(title = "Top Songs")
+                            TvShelfTitle(title = L("Top Songs"))
                             TvRow(
                                 items = columns,
                                 key = { it.first().videoId },
@@ -235,7 +237,7 @@ internal fun TvArtistContent(
                 if (about != null || stats.isNotEmpty()) {
                     item(key = "about", contentType = "about") {
                         Column {
-                            TvShelfTitle(title = "About ${page?.title ?: title}")
+                            TvShelfTitle(title = L("About %1\$s", page?.title ?: title))
                             TvAbout(
                                 text = about,
                                 stats = stats,

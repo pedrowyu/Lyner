@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.tv.dialogs
 
+import com.music.bitchord.ui.tv.i18n.L
+
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -55,10 +57,10 @@ fun TvUpdateDialog(update: AppUpdateChecker.UpdateInfo, onDismiss: () -> Unit) {
     val notes = remember(update.notes) { update.notes?.let(::plainNotes) }
 
     TvDialog(
-        title = "Lyner ${update.version} Is Available",
+        title = L("Lyner %1\$s Is Available", update.version),
         message = when {
-            update.apkUrl == null -> "Scan the code with your phone to get this update from GitHub."
-            state is DownloadState.Ready -> "Downloaded. Select Install Now to update."
+            update.apkUrl == null -> L("Scan the code with your phone to get this update from GitHub.")
+            state is DownloadState.Ready -> L("Downloaded. Select Install Now to update.")
             state is DownloadState.Failed -> (state as DownloadState.Failed).message
             else -> null
         },
@@ -68,7 +70,7 @@ fun TvUpdateDialog(update: AppUpdateChecker.UpdateInfo, onDismiss: () -> Unit) {
         if (update.apkUrl == null) {
             TvQrCodeView(content = update.releaseUrl, size = 147.dp)
             Spacer(modifier = Modifier.height(21.dp))
-            TvDialogButton(text = "OK", onClick = onDismiss, initialFocus = true)
+            TvDialogButton(text = L("OK"), onClick = onDismiss, initialFocus = true)
         } else {
             TvUpdateControls(state, notes, onDismiss)
         }
@@ -97,21 +99,21 @@ private fun TvUpdateControls(state: DownloadState, notes: String?, onDismiss: ()
         when (val s = state) {
             DownloadState.Idle -> {
                 TvDialogButton(
-                    text = "Download and Install",
+                    text = L("Download and Install"),
                     onClick = { downloadScope.launch { AppUpdateChecker.downloadApk(context) } },
                     initialFocus = true,
                 )
                 Spacer(modifier = Modifier.height(6.dp))
-                TvDialogButton(text = "Not Now", onClick = onDismiss)
+                TvDialogButton(text = L("Not Now"), onClick = onDismiss)
             }
 
             is DownloadState.Downloading -> {
                 TvDownloadProgress(fraction = s.fraction)
                 Spacer(modifier = Modifier.height(21.dp))
-                TvDialogButton(text = "Hide", onClick = onDismiss, initialFocus = true)
+                TvDialogButton(text = L("Hide"), onClick = onDismiss, initialFocus = true)
                 Spacer(modifier = Modifier.height(6.dp))
                 TvDialogButton(
-                    text = "Cancel Download",
+                    text = L("Cancel Download"),
                     destructive = true,
                     onClick = AppUpdateChecker::cancelDownload,
                 )
@@ -119,23 +121,23 @@ private fun TvUpdateControls(state: DownloadState, notes: String?, onDismiss: ()
 
             is DownloadState.Ready -> {
                 TvDialogButton(
-                    text = "Install Now",
+                    text = L("Install Now"),
                     onClick = { AppUpdateChecker.installApk(context, s.file) },
                     initialFocus = true,
                 )
                 Spacer(modifier = Modifier.height(6.dp))
-                TvDialogButton(text = "Not Now", onClick = onDismiss)
+                TvDialogButton(text = L("Not Now"), onClick = onDismiss)
             }
 
             is DownloadState.Failed -> {
                 TvDialogButton(
-                    text = "Try Again",
+                    text = L("Try Again"),
                     onClick = { downloadScope.launch { AppUpdateChecker.downloadApk(context) } },
                     initialFocus = true,
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 TvDialogButton(
-                    text = "Not Now",
+                    text = L("Not Now"),
                     onClick = {
                         AppUpdateChecker.resetDownload()
                         onDismiss()
@@ -165,7 +167,7 @@ private fun TvDownloadProgress(fraction: Float) {
     )
     Spacer(modifier = Modifier.height(10.dp))
     Text(
-        text = "Downloading… ${(fraction * 100).toInt()}%",
+        text = L("Downloading… %1\$s%%", (fraction * 100).toInt()),
         style = TvType.Caption,
         color = TvGlass.TextSecondary,
     )
