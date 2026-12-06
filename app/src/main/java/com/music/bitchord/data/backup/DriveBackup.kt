@@ -548,7 +548,8 @@ object DriveBackup {
         accountName = prefs.getString(KEY_ACCOUNT_NAME, null),
         frequency = prefs.getString(KEY_FREQUENCY, null)
             ?.let { name -> BackupFrequency.entries.firstOrNull { it.name == name } }
-            ?: BackupFrequency.DAILY,
+            // Lyner: listening goes up as it happens unless the listener picked another schedule.
+            ?: BackupFrequency.AFTER_PLAY,
         overCellular = prefs.getBoolean(KEY_CELLULAR, false),
         lastSyncAt = prefs.getLong(KEY_LAST_SYNC, 0L),
         lastError = prefs.getString(KEY_LAST_ERROR, null),
