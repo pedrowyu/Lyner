@@ -131,8 +131,8 @@ fun TvAccountDialog(
     viewModel: MainViewModel,
     onDismiss: () -> Unit,
     onSignOut: () -> Unit = {},
-    /** Offer signing in with a phone (QR). Off goes straight to signing in on the TV. */
-    allowPhoneSignIn: Boolean = false,
+    /** Offer signing in with a phone (code or QR). Off goes straight to signing in on the TV. */
+    allowPhoneSignIn: Boolean = true,
 ) {
     val googleAccounts by viewModel.googleAccounts.collectAsState()
     val activeAccountId by viewModel.activeAccountId.collectAsState()
@@ -187,17 +187,17 @@ fun TvAccountDialog(
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 TvListRow(
+                    title = L("Sign In with Your Phone"),
+                    subtitle = L("Use the Lyner app or scan a code, on the same Wi-Fi."),
+                    leadingIcon = Icons.Rounded.PhoneAndroid,
+                    modifier = Modifier.tvInitialFocus(),
+                    onClick = { mode = AccountDialogMode.SignInPhone },
+                )
+                TvListRow(
                     title = L("Sign In on This TV"),
                     subtitle = L("Use the remote to sign in to Google."),
                     leadingIcon = Icons.Rounded.Tv,
-                    modifier = Modifier.tvInitialFocus(),
                     onClick = { mode = AccountDialogMode.SignInTv },
-                )
-                TvListRow(
-                    title = L("Sign In with Your Phone"),
-                    subtitle = L("Scan a code with a phone on the same Wi-Fi."),
-                    leadingIcon = Icons.Rounded.PhoneAndroid,
-                    onClick = { mode = AccountDialogMode.SignInPhone },
                 )
             }
             Spacer(modifier = Modifier.height(14.dp))
