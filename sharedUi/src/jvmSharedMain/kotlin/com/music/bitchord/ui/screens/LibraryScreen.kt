@@ -162,7 +162,7 @@ fun LibraryScreen(
             if (ratingHost.supportsSongRatings) {
                 item(key = "lyner-rated-heading") {
                     Column(Modifier.fillMaxWidth().padding(horizontal = PAGE_GUTTER, vertical = 12.dp)) {
-                        Text(stringResource(Res.string.lyner_rated_songs), style = MaterialTheme.typography.titleLarge)
+                        Text(stringResource(Res.string.lyner_rated_songs), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onBackground)
                         androidx.compose.foundation.lazy.LazyRow(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {

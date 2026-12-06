@@ -21,7 +21,9 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     env:
-      GH_TOKEN: ${{ github.token }}
+      # Optional RELEASE_TOKEN (fine-grained, Contents: write on this repo)
+      # for accounts where the built-in token may not create releases.
+      GH_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
       VERSION: ${{ inputs.version }}
       # SHA-256 of the lyner-release.jks certificate.
       LYNER_CERT: 7402e2fbb836647594f795489c24622b11d4cc5569cd424be184c319a76f839c
