@@ -220,15 +220,12 @@ fun ReplayStories(
     // design, so an inset applied within would move the headline on one phone
     // and not another. Fitting the whole card into the safe area instead leaves
     // it identical everywhere and puts the letterboxing where the bars are.
-    Box(
-        Modifier
-            .fillMaxSize()
-            .background(Color.Black)
-            .statusBarsPadding()
-            .navigationBarsPadding(),
-        contentAlignment = Alignment.Center,
-    ) {
-        StoryFrame {
+    // Edge to edge: the card's colour runs under the status and navigation
+    // bars and past the 9:16 frame, so no phone shape shows black bands. Only
+    // the text and controls stay inside the frame and the safe area (see
+    // [Stage]), which keeps the layout identical everywhere.
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        run {
             Stage(
                 pages = pages,
                 pagerState = pagerState,
@@ -351,17 +348,20 @@ private fun Stage(
                 ),
         )
 
-        HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { index ->
-            StoryPage(page = pages[index], summary = summary, onShare = onShare, active = index == current)
+        Box(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+            StoryFrame {
+                HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { index ->
+                    StoryPage(page = pages[index], summary = summary, onShare = onShare, active = index == current)
+                }
+            }
+            StoryChrome(
+                label = summary.localizedLabel(LocalContext.current),
+                count = pages.size,
+                current = current,
+                progress = progress.value,
+                onClose = onClose,
+            )
         }
-
-        StoryChrome(
-            label = summary.localizedLabel(LocalContext.current),
-            count = pages.size,
-            current = current,
-            progress = progress.value,
-            onClose = onClose,
-        )
     }
 }
 

@@ -2,7 +2,30 @@
 
 Registro de continuidade para quem assumir o desenvolvimento, seja em outra sessão ou com outro agente. Ele separa o que foi **implementado**, **compilado/testado no CI** e **validado em dispositivo**.
 
-## Estado atual: 1.0-beta2 DEV (branch `beta2`)
+## Estado atual: Global 1.0 + DEV 1.0-beta3 (branch `beta2`)
+
+### Rodada 3 (dezembro de 2026)
+
+- Versões: Global `1.0` (sem sufixo) e DEV `1.0-beta3`, `versionCode` 47. O sufixo de beta agora vale só para o flavor `dev`.
+- Replay abre sempre na visão geral (antes, ao tocar no card da Biblioteca, abria a página de detalhe de "Minutos").
+- Stories do Replay de ponta a ponta: o fundo cobre a tela inteira e o conteúdo continua no quadro 9:16.
+- Souls aparece acima do Party nas configurações, com descrição e ícone de coração.
+- Central de atualizações refeita no mesmo vidro do diálogo de download.
+- Botão padrão do Discord: "Visite o Lyner", apontando para https://lyner.pages.dev (o usuário pode trocar o texto).
+- Souls: stories na ordem porcentagem → artista → música → playlist. A playlist tem até 50 faixas, com as em comum variando de 10 (0%) a 40 (100%) e o resto dividido entre os dois. Sempre há um artista e uma música "que mais combinam".
+- Backend do Souls na Cloudflare: `site/` (Pages Functions + D1), com a mesma API do Go. A paridade do algoritmo é testada nos dois lados com `site/test/parity.json`.
+- Site oficial em `site/public/`, publicado por `.github/workflows/deploy-site.yml`.
+
+### Publicar o site e o Souls (Cloudflare)
+
+1. No painel da Cloudflare, copie o **Account ID** e crie um **API Token** com as permissões de conta *Cloudflare Pages: Edit* e *D1: Edit*.
+2. No GitHub, crie os secrets `CLOUDFLARE_API_TOKEN` e `CLOUDFLARE_ACCOUNT_ID`.
+3. Rode o workflow **Deploy site and Souls (Cloudflare)** (ou faça push na `main` mexendo em `site/`). Ele testa, cria o banco D1 `lyner-souls`, aplica o schema, cria o projeto Pages `lyner` e publica. No final, mostra o endereço e o resultado do health check.
+4. Cadastre o secret `SOULS_SERVER` com o endereço mostrado (ex.: `https://lyner.pages.dev`) e gere uma nova build do app.
+
+Os APKs não ficam na Cloudflare, porque o limite é de 25 MB por arquivo. O botão do site baixa o APK universal da release mais recente do GitHub, que é o mesmo lugar onde o atualizador do app procura.
+
+## Histórico: 1.0-beta2 DEV
 
 - Base: `feature/souls` (`179f203`, Beta 1), que por sua vez parte da `main` (`ec19257`).
 - Versão: `1.0` + sufixo `beta2`, `versionCode` 46 (em `build.gradle.kts` da raiz).

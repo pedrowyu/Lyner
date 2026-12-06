@@ -3906,8 +3906,11 @@ private fun BitChordApp(
                                         loading = replay.loading,
                                         holder = account?.name.orEmpty(),
                                         memberSince = replay.memberSince,
-                                        onOpenReplay = { page ->
-                                            replayLandingPage = page
+                                        // Whichever Library card was tapped, Replay opens on its
+                                        // overview — minutes, top artist, song and album together —
+                                        // rather than on the one card's detail page.
+                                        onOpenReplay = { _ ->
+                                            replayLandingPage = ReplayStoryPage.INTRO
                                             navigator.push(AppRoute.Replay)
                                         },
                                     )
@@ -5816,6 +5819,7 @@ private fun BitChordApp(
         if (showUpdateCenter) {
             com.music.bitchord.ui.components.UpdateCenterDialog(
                 available = updateNotice,
+                hazeState = hazeState,
                 onDismiss = { showUpdateCenter = false },
                 onOpenUpdate = {
                     showUpdateCenter = false

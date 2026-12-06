@@ -776,25 +776,28 @@ private fun SoulsStories(match: JSONObject, members: JSONArray?, story: Int, onB
                     )
                 }
                 1, 2 -> {
-                    val item = match.optJSONObject(if (page == 1) "song" else "artist")
+                    // 1: the artist that matches them most, 2: the song — both
+                    // chosen by the service from the two tastes together.
+                    val isArtist = page == 1
+                    val item = match.optJSONObject(if (isArtist) "artist" else "song")
                     Text(
-                        stringResource(if (page == 1) R.string.souls_story_song else R.string.souls_story_artist),
+                        stringResource(if (isArtist) R.string.souls_story_artist else R.string.souls_story_song),
                         color = SoulsLavender, fontSize = 20.sp, textAlign = TextAlign.Center,
                     )
                     Spacer(Modifier.height(20.dp))
                     if (item != null) SoulsArtwork(
                         SoulsClient.safeArtwork(item.optString("artwork")),
                         Modifier.size(180.dp),
-                        circular = page == 2,
+                        circular = isArtist,
                     )
                     Spacer(Modifier.height(18.dp))
                     Text(
-                        item?.optString(if (page == 1) "title" else "name")?.takeIf { it.isNotBlank() }
+                        item?.optString(if (isArtist) "name" else "title")?.takeIf { it.isNotBlank() }
                             ?: stringResource(R.string.souls_story_none),
                         color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
                         maxLines = 2, overflow = TextOverflow.Ellipsis,
                     )
-                    if (page == 1 && item != null) Text(item.optString("artist"), color = SoulsLavender, textAlign = TextAlign.Center)
+                    if (!isArtist && item != null) Text(item.optString("artist"), color = SoulsLavender, textAlign = TextAlign.Center)
                 }
                 else -> {
                     Text(stringResource(R.string.souls_story_final_title), color = SoulsLavender, fontSize = 34.sp, fontWeight = FontWeight.Black)

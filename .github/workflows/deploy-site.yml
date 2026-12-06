@@ -1,0 +1,76 @@
+name: Deploy site and Souls (Cloudflare)
+
+# Publishes site/ to Cloudflare Pages: the site and, on the same origin, the
+# Souls API backed by a D1 database. Needs two repository secrets:
+#   CLOUDFLARE_API_TOKEN  (Account: Cloudflare Pages Edit, D1 Edit)
+#   CLOUDFLARE_ACCOUNT_ID
+# Never touches the Party server.
+on:
+  push:
+    branches: [main]
+    paths: ["site/**", ".github/workflows/deploy-site.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-site
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: site
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      WRANGLER: npx --yes wrangler@4
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check secrets
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::Set CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID in the repository secrets."
+            exit 1
+          fi
+
+      - name: Test the Souls API
+        run: node --test test/*.test.mjs
+
+      - name: Create or find the D1 database
+        run: |
+          id=$($WRANGLER d1 list --json | jq -r '.[] | select(.name=="lyner-souls") | .uuid')
+          if [ -z "$id" ]; then
+            $WRANGLER d1 create lyner-souls
+            id=$($WRANGLER d1 list --json | jq -r '.[] | select(.name=="lyner-souls") | .uuid')
+          fi
+          [ -n "$id" ] || { echo "::error::Could not create the D1 database"; exit 1; }
+          sed -i "s/__D1_DATABASE_ID__/$id/" wrangler.toml
+
+      - name: Apply the schema
+        run: $WRANGLER d1 execute lyner-souls --remote --file schema.sql --yes
+
+      - name: Create the Pages project (first run only)
+        run: $WRANGLER pages project create lyner --production-branch main || true
+
+      - name: Deploy
+        run: $WRANGLER pages deploy --project-name lyner --branch main --commit-dirty=true
+
+      - name: Show the address
+        run: |
+          domain=$(curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/lyner" | jq -r '.result.subdomain')
+          echo "Site: https://$domain"
+          echo "Souls server (SOULS_SERVER): https://$domain"
+          for i in 1 2 3 4 5 6; do
+            if curl -fsS "https://$domain/api/souls/health" | grep -q '"ok":true'; then echo "Souls health: OK"; exit 0; fi
+            sleep 10
+          done
+          echo "::warning::Health check did not answer yet; try https://$domain/api/souls/health in a minute."

@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Lyner 1.0-beta2: Souls redesign, Home header, update centre, Drive errors, Souls in Replay. -->
 <resources>
+    <string name="souls_settings_subtitle">Descubre cuánto combina tu gusto musical con el de alguien y reciban una playlist juntos</string>
+    <string name="updates_channel_dev_short">DEV</string>
+    <string name="updates_channel_global_short">Global</string>
     <string name="souls_tagline">Dos almas. Una frecuencia.</string>
     <string name="souls_intro">Descubre cuánto tienen en común musicalmente y recibe una playlist hecha para los dos.</string>
     <string name="souls_create">Crear mi Souls</string>

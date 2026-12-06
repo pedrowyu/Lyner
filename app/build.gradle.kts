@@ -156,6 +156,9 @@ android {
         create("dev") {
             dimension = "env"
             applicationId = "com.lyner.app.dev"
+            // Only DEV carries the beta marker ("1.0-beta3"); the Global build
+            // ships the plain public version ("1.0").
+            if (betaSuffix.isNotEmpty()) versionNameSuffix = "-$betaSuffix"
             resValue("string", "app_name", "Lyner")
             // The DEV channel: only "LynerDev-" release assets are offered, so a
             // DEV install is never handed the Global APK as if it were its own.
@@ -206,12 +209,8 @@ android {
 
     buildTypes {
         debug {
-            if (betaSuffix.isNotEmpty()) versionNameSuffix = "-$betaSuffix"
         }
         release {
-            // Carried here too — see [betaSuffix]. A sideloaded beta is a
-            // release build, and it is the one that most needs the marker.
-            if (betaSuffix.isNotEmpty()) versionNameSuffix = "-$betaSuffix"
             /*
              * On for what it does to speed, not size. Compose is written to be
              * run through R8 — without it every composable keeps the debug-era
