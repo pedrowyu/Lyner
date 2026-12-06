@@ -1,5 +1,9 @@
 package com.music.bitchord.ui.tv.screens
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Column
 import com.music.bitchord.ui.tv.i18n.L
 
 import androidx.compose.foundation.layout.Arrangement
@@ -102,57 +106,36 @@ fun TvLibraryScreen(
         onNavigateToNowPlaying()
     }
 
-    Row(
+    // Lyner: the categories as a centred bar of pills under the tab bar, like
+    // Home / Explore / Library above it, with the selected one's contents below.
+    val pills = buildList {
+        categories.forEach { add(it.title to { selectedKey = it.key }) }
+        add(L("Downloaded") to { onNavigateToDetail("local:downloads", L("Downloaded"), "", null, BrowseType.PLAYLIST) })
+        add(L("On This Device") to { onNavigateToDetail("local:all", L("On This Device"), "", null, BrowseType.PLAYLIST) })
+        if (!signedIn) add(L("Sign In…") to onOpenAccount)
+    }
+    Column(
         modifier = modifier
             .fillMaxSize()
             .padding(top = TvDimensions.ContentTop),
     ) {
-        LazyColumn(
+        Box(
             modifier = Modifier
-                .width(240.dp)
-                .fillMaxHeight(),
-            contentPadding = PaddingValues(start = TvDimensions.SafeMarginHorizontal - 10.dp, end = 6.dp, bottom = 32.dp, top = 5.dp),
-            verticalArrangement = Arrangement.spacedBy(3.dp),
+                .fillMaxWidth()
+                .padding(horizontal = TvDimensions.SafeMarginHorizontal, vertical = 4.dp),
+            contentAlignment = Alignment.Center,
         ) {
-            items(categories, key = { it.key }) { category ->
-                TvListRow(
-                    title = category.title,
-                    resting = if (category.key == selected.key) Color.White.copy(alpha = 0.12f) else Color.Transparent,
-                    onFocused = { selectedKey = category.key },
-                    onClick = { selectedKey = category.key },
-                )
-            }
-            item(key = "downloads") {
-                TvListRow(
-                    title = L("Downloaded"),
-                    resting = Color.Transparent,
-                    trailingIcon = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                    onClick = { onNavigateToDetail("local:downloads", L("Downloaded"), "", null, BrowseType.PLAYLIST) },
-                )
-            }
-            item(key = "device") {
-                TvListRow(
-                    title = L("On This Device"),
-                    resting = Color.Transparent,
-                    trailingIcon = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                    onClick = { onNavigateToDetail("local:all", L("On This Device"), "", null, BrowseType.PLAYLIST) },
-                )
-            }
-            if (!signedIn) {
-                item(key = "signin") {
-                    TvListRow(
-                        title = L("Sign In…"),
-                        resting = Color.Transparent,
-                        onClick = onOpenAccount,
-                    )
-                }
-            }
+            com.music.bitchord.ui.tv.components.TvSegmented(
+                options = pills.map { it.first },
+                selectedIndex = categories.indexOfFirst { it.key == selected.key },
+                onSelect = { pills.getOrNull(it)?.second?.invoke() },
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+            )
         }
-
         Box(
             modifier = Modifier
                 .weight(1f)
-                .fillMaxHeight(),
+                .fillMaxWidth(),
         ) {
             when (selected) {
                 LibraryCategory.RecentlyPlayed -> TvRecentlyPlayed(
@@ -238,7 +221,7 @@ private fun TvLibrarySongs(
     }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = TvDimensions.SafeMarginHorizontal, top = 5.dp, bottom = 38.dp),
+        contentPadding = PaddingValues(start = TvDimensions.SafeMarginHorizontal - 11.dp, end = TvDimensions.SafeMarginHorizontal, top = 11.dp, bottom = 38.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         itemsIndexed(songs, key = { index, song -> "${song.videoId}#$index" }) { index, song ->
@@ -263,7 +246,7 @@ private fun TvLibraryGrid(
     LazyVerticalGrid(
         columns = GridCells.Adaptive(120.dp),
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 22.dp, end = TvDimensions.SafeMarginHorizontal, top = 11.dp, bottom = 38.dp),
+        contentPadding = PaddingValues(start = TvDimensions.SafeMarginHorizontal, end = TvDimensions.SafeMarginHorizontal, top = 15.dp, bottom = 38.dp),
         horizontalArrangement = Arrangement.spacedBy(TvDimensions.CardSpacing),
         verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {

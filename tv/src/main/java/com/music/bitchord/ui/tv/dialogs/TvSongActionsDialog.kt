@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.tv.dialogs
 
+import androidx.compose.material.icons.rounded.Translate
 import com.music.bitchord.ui.tv.i18n.L
 
 import androidx.compose.foundation.layout.Arrangement
@@ -247,6 +248,15 @@ fun TvSongActionMenuDialog(
                     value = if (nerdStats) L("On") else L("Off"),
                     trailingIcon = Icons.Rounded.Info,
                     onClick = { AppSettings.setShowNerdStats(!nerdStats) },
+                )
+            }
+            item {
+                val translate by com.music.bitchord.ui.tv.player.TvLyricsTranslate.enabled.collectAsState()
+                TvListRow(
+                    title = L("Translate Lyrics"),
+                    value = if (translate) L("On") else L("Off"),
+                    trailingIcon = androidx.compose.material.icons.Icons.Rounded.Translate,
+                    onClick = { com.music.bitchord.ui.tv.player.TvLyricsTranslate.enabled.value = !translate },
                 )
             }
         }

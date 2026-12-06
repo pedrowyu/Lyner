@@ -1,6 +1,7 @@
 # English -> (Portuguese, Spanish) for the Lyner TV interface.
 # Placeholders are written %1$s here; the generator matches them to the source.
 T = {
+"Translate Lyrics": ("Traduzir letra", "Traducir letra"),
 "Ready for music from your phone.": ("Pronta para receber músicas do celular.", "Lista para recibir música del teléfono."),
 "1 second": ("1 segundo", "1 segundo"),
 "1 minute": ("1 minuto", "1 minuto"),
