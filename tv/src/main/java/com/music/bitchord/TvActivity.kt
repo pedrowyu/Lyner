@@ -29,6 +29,7 @@ class TvActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        com.music.bitchord.crash.CrashLog.showIfPending(this)
         // Lyner Connect: listen for music sent from the phone, from now on and after reboots.
         com.music.bitchord.connect.TvConnectService.start(this)
 
