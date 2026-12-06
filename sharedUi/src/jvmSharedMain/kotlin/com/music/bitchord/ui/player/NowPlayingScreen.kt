@@ -2880,7 +2880,11 @@ fun NowPlayingScreen(
                 // verticalScroll clips the sleeve at the top of its viewport. Paint
                 // the missing part of the same banner in root coordinates, behind
                 // the status bar and header, with the identical cover crop.
-                if (heroMode && heroHeight > 0.dp && heroClip == null &&
+                // Lyner: also while an animated cover is loading or fading in.
+                // The clip paints from the top of the screen, so without this the
+                // still stood cut off under the header until the clip arrived.
+                val clipCovering = heroClip != null && canvasCover.floatValue >= 1f
+                if (heroMode && heroHeight > 0.dp && !clipCovering &&
                     staticHeroUnderlay == null && gesturePair == null
                 ) {
                     val bannerHeight = with(density) {
@@ -2894,7 +2898,8 @@ fun NowPlayingScreen(
                             .fillMaxWidth()
                             .height(bannerHeight)
                             .graphicsLayer {
-                                alpha = heroT.value * (1f - p()).coerceIn(0f, 1f) * dockFade()
+                                alpha = heroT.value * (1f - p()).coerceIn(0f, 1f) * dockFade() *
+                                    (if (heroClip != null) (1f - canvasCover.floatValue) * (1f - canvasStillFullscreenT) else 1f)
                                 translationY = -detailsScroll.value.toFloat()
                             }
                             .drawWithContent {
