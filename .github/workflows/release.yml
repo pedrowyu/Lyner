@@ -2,7 +2,7 @@ name: Publish release
 
 # Publishes the Global build as a GitHub release, which is where the site's
 # download button and the app's updater look. It takes the APKs already built
-# and signed by "Android Release APK" for this commit, checks that every one is
+# and signed by "Android Release APK" (latest successful run on main), checks that every one is
 # signed with the official Lyner key and is com.lyner.app at the requested
 # version, renames them (Lyner-v<version>.apk + per-ABI splits) and publishes
 # with the notes in docs/releases/<version>.md.
@@ -34,10 +34,16 @@ jobs:
           [ -f "docs/releases/$VERSION.md" ] || { echo "::error::Missing docs/releases/$VERSION.md"; exit 1; }
           if gh release view "v$VERSION" >/dev/null 2>&1; then echo "::error::Release v$VERSION already exists"; exit 1; fi
 
-      - name: Download the signed Global build of this commit
+      - name: Download the latest signed Global build of main
         run: |
-          run=$(gh run list --workflow android.yml --commit "$GITHUB_SHA" --status success --json databaseId --jq '.[0].databaseId')
-          [ -n "$run" ] || { echo "::error::No successful Android Release APK run for $GITHUB_SHA yet"; exit 1; }
+          # The newest successful build of main; what it contains is checked
+          # below (signature, package, version), so a commit that only touched
+          # workflows does not need a rebuild before publishing.
+          read -r run sha < <(gh run list --workflow android.yml --branch main --status success --limit 1 \
+            --json databaseId,headSha --jq '.[0] | "\(.databaseId) \(.headSha)"')
+          [ -n "$run" ] || { echo "::error::No successful Android Release APK run on main yet"; exit 1; }
+          echo "Using build $run of $sha"
+          echo "BUILD_SHA=$sha" >> "$GITHUB_ENV"
           gh run download "$run" --name lyner-prod-release-signed --dir apk
 
       - name: Verify signature, package and version, then rename
@@ -45,7 +51,7 @@ jobs:
           tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           mkdir out
           for f in apk/*.apk; do
-            cert=$("$tools/apksigner" verify --print-certs "$f" | awk -F': ' '/certificate SHA-256 digest/{print $2; exit}')
+            cert=$("$tools/apksigner" verify --print-certs "$f" 2>/dev/null | awk '/certificate SHA-256 digest/{print $NF; exit}')
             [ "$cert" = "$LYNER_CERT" ] || { echo "::error::$f is not signed with the Lyner key ($cert)"; exit 1; }
             badging=$("$tools/aapt2" dump badging "$f")
             grep -q "package: name='com.lyner.app' " <<<"$badging" || { echo "::error::$f is not com.lyner.app"; exit 1; }
@@ -60,7 +66,7 @@ jobs:
       - name: Publish
         run: |
           gh release create "v$VERSION" out/*.apk \
-            --target "$GITHUB_SHA" \
+            --target "$BUILD_SHA" \
             --title "Lyner $VERSION" \
             --notes-file "docs/releases/$VERSION.md" \
             --latest
