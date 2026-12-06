@@ -68,6 +68,17 @@
         android:name="android.permission.READ_PHONE_STATE"
         tools:node="remove" />
 
+    <!-- Discord's own app, for Rich Presence without a login (DiscordLocalPresence). -->
+    <queries>
+        <intent>
+            <action android:name="com.discord.socialsdk.rpc.IDiscordRpcService" />
+        </intent>
+        <package android:name="com.discord" />
+        <package android:name="com.discord.canary" />
+        <package android:name="com.discord.ptb" />
+        <package android:name="com.discord.debug" />
+    </queries>
+
     <application
         android:name=".BitChordApplication"
         android:allowBackup="true"

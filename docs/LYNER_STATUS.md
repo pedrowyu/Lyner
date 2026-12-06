@@ -25,6 +25,16 @@ Registro de continuidade para quem assumir o desenvolvimento, seja em outra sess
 
 Os APKs não ficam na Cloudflare, porque o limite é de 25 MB por arquivo. O botão do site baixa o APK universal da release mais recente do GitHub, que é o mesmo lugar onde o atualizador do app procura.
 
+## Como lançar uma versão Global
+
+1. Suba `versionCode` e o número da versão em `build.gradle.kts` da raiz, e escreva `docs/releases/<versão>.md`.
+2. Faça o merge na `main`. O "Android Release APK" gera a Global assinada (uns 15 min).
+3. Em Actions → **Publish release** → *Run workflow*, informe a versão. O workflow confere a assinatura, o pacote e a versão, e publica a release. O site e o atualizador do app passam a usá-la.
+4. **Antes de divulgar:** instale a versão nova pelo site num celular e, quando o Play Protect perguntar, toque em **enviar para verificação**. Cada versão nova é um arquivo novo e pode pedir a análise de novo. Com a opção "Melhorar detecção de apps nocivos" ligada (Play Store → perfil → Play Protect → Configurações), o envio é automático.
+5. Se o Play Protect bloquear a instalação, abra uma contestação pelo formulário de apelação do Play Protect.
+
+Pendente: registrar o Lyner no **Android Developer Console** (distribuição completa, US$ 25, com verificação de identidade). Use o pacote `com.lyner.app` e a chave `lyner-release.jks` (SHA-256 `74:02:E2:FB:B8:36:64:75:94:F7:95:48:9C:24:62:2B:11:D4:CC:55:69:CD:42:4B:E1:84:C3:19:A7:6F:83:9C`). O registro pede um desafio assinado com a chave privada. A verificação de desenvolvedor já vale no Brasil desde 30/09/2026 nas lojas participantes, e passa a valer no mundo todo em 2027.
+
 ## Histórico: 1.0-beta2 DEV
 
 - Base: `feature/souls` (`179f203`, Beta 1), que por sua vez parte da `main` (`ec19257`).

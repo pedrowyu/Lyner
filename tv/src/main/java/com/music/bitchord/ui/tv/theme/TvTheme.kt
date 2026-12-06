@@ -69,8 +69,8 @@ data class TvColorPalette(
     val isDark: Boolean,
 
     // tvOS canvas: the two ends of the screen-filling background gradient
-    val canvasTop: Color = Color(0xFF26272C),
-    val canvasBottom: Color = Color(0xFF101012),
+    val canvasTop: Color = Color(0xFF2A1745),
+    val canvasBottom: Color = Color(0xFF0B0612),
     // Whether the canvas picks up a tint from the playing song's artwork
     val tintsCanvas: Boolean = true,
 )
@@ -79,37 +79,38 @@ data class TvColorPalette(
 // 1. Dark Palette (Dynamic Artwork luxury dark canvas)
 // ─────────────────────────────────────────────────────────────────────────────
 
+// Lyner: black and violet, like the phone app.
 val TvDarkPalette = TvColorPalette(
-    accentRed = Color(0xFFFFFFFF),
-    accentRedGlow = Color(0x66FFFFFF),
-    accentPink = Color(0xFFE5E5EA),
-    accentPurple = Color(0xFFD1D1D6),
-    accentBlue = Color(0xFF0A84FF),
+    accentRed = Color(0xFFC084FC),
+    accentRedGlow = Color(0x66A78BFA),
+    accentPink = Color(0xFFF0ABFC),
+    accentPurple = Color(0xFFD8B4FE),
+    accentBlue = Color(0xFF8B5CF6),
 
-    background = Color(0xFF08080B),
-    backgroundElevated = Color(0xFF101015),
-    surface = Color(0xFF17171E),
-    surfaceVariant = Color(0xFF22222C),
-    surfaceFocused = Color(0xFF323242),
-    surfaceSelected = Color(0xFF38151D),
+    background = Color(0xFF07040D),
+    backgroundElevated = Color(0xFF110A1C),
+    surface = Color(0xFF1A1027),
+    surfaceVariant = Color(0xFF24163A),
+    surfaceFocused = Color(0xFF3B2360),
+    surfaceSelected = Color(0xFF4C1D95),
 
     textPrimary = Color(0xFFFFFFFF),
-    textSecondary = Color(0xFFA0A0AB),
-    textMuted = Color(0xFF6E6E7A),
+    textSecondary = Color(0xFFC4B5FD),
+    textMuted = Color(0xFF8B7FA6),
 
-    borderSubtle = Color(0xFF282834),
+    borderSubtle = Color(0xFF2E1F47),
     borderFocused = Color(0xFFFFFFFF),
     borderFocusedWhite = Color(0xFFFFFFFF),
 
     scrimDark = Color(0xCC000000),
-    glassOverlay = Color(0x3320202E),
+    glassOverlay = Color(0x332E1065),
     glassOverlayFocused = Color(0x44FFFFFF),
 
     backgroundGradient = Brush.verticalGradient(
         colors = listOf(
-            Color(0xFF150D18),
-            Color(0xFF0A090D),
-            Color(0xFF050507),
+            Color(0xFF241338),
+            Color(0xFF0E0818),
+            Color(0xFF07040D),
         ),
     ),
 

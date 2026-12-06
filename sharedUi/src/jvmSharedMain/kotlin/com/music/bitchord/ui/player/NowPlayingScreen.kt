@@ -1695,6 +1695,16 @@ fun NowPlayingScreen(
     }
     val clipFullscreen = spotifyCanvasOnPhone &&
         heroClipMounted?.source == CanvasSource.SPOTIFY
+    // Lyner: a track with a full-screen Spotify Canvas shows its still cover at
+    // that same full-screen crop while the clip loads, so the video then fades
+    // in over a picture of the same shape instead of over the square banner.
+    // AutoMix handoffs and gestures keep their own still choreography.
+    val canvasStillFullscreen = clipFullscreen && heroClip != null && pair == null && !videoMode
+    val canvasStillFullscreenT by animateFloatAsState(
+        targetValue = if (canvasStillFullscreen) 1f else 0f,
+        animationSpec = tween(durationMillis = 450, easing = FastOutSlowInEasing),
+        label = "canvasStillFullscreen",
+    )
     val clipPortrait = !clipFullscreen &&
         heroClipMounted != null && canvasAspect > 0f && canvasAspect < 1f
 
@@ -2870,7 +2880,11 @@ fun NowPlayingScreen(
                 // verticalScroll clips the sleeve at the top of its viewport. Paint
                 // the missing part of the same banner in root coordinates, behind
                 // the status bar and header, with the identical cover crop.
-                if (heroMode && heroHeight > 0.dp && heroClip == null &&
+                // Lyner: also while an animated cover is loading or fading in.
+                // The clip paints from the top of the screen, so without this the
+                // still stood cut off under the header until the clip arrived.
+                val clipCovering = heroClip != null && canvasCover.floatValue >= 1f
+                if (heroMode && heroHeight > 0.dp && !clipCovering &&
                     staticHeroUnderlay == null && gesturePair == null
                 ) {
                     val bannerHeight = with(density) {
@@ -2884,7 +2898,8 @@ fun NowPlayingScreen(
                             .fillMaxWidth()
                             .height(bannerHeight)
                             .graphicsLayer {
-                                alpha = heroT.value * (1f - p()).coerceIn(0f, 1f) * dockFade()
+                                alpha = heroT.value * (1f - p()).coerceIn(0f, 1f) * dockFade() *
+                                    (if (heroClip != null) (1f - canvasCover.floatValue) * (1f - canvasStillFullscreenT) else 1f)
                                 translationY = -detailsScroll.value.toFloat()
                             }
                             .drawWithContent {
@@ -2927,6 +2942,18 @@ fun NowPlayingScreen(
                                 }
                                 .then(if (heroMode) Modifier.artworkBottomFade({ 1f }, { HERO_FADE_FRACTION }) else Modifier)
                                 .hazeSource(playerHaze),
+                        )
+                    }
+                    if (canvasStillFullscreenT > 0f && gesturePair == null) {
+                        AutoMixPlayerCover(
+                            art = art,
+                            frames = null,
+                            modifier = Modifier
+                                .align(Alignment.TopStart)
+                                .fillMaxSize()
+                                .graphicsLayer {
+                                    alpha = canvasStillFullscreenT * clipTransitionAlpha()
+                                },
                         )
                     }
                     CanvasPresentationHost(heroClipMounted, standbyClip) { clip, standby ->
@@ -3871,7 +3898,7 @@ fun NowPlayingScreen(
                                         else if (heroMode && pair?.liveOutgoing == true) 1f
                                         else if ((heroMode || incomingFullWindow) && pair?.liveIncoming == true) 1f - pair.standbyOpacity()
                                         else if (staticCanvasMix) 1f
-                                        else if (heroClip != null) 1f - canvasCover.floatValue
+                                        else if (heroClip != null) (1f - canvasCover.floatValue) * (1f - canvasStillFullscreenT)
                                         else 1f
                                         ) *
                                         // A music video has no square sleeve: its

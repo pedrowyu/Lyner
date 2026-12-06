@@ -54,13 +54,14 @@ jobs:
         run: ./gradlew :app:testDevDebugUnitTest -Pbitchord.bundleWear=false
 
       - name: Build the dev APK
-        run: ./gradlew :app:assembleDevDebug -Pbitchord.bundleWear=false
+        # Optimized (R8, not debuggable), signed with the DEV key: see app/build.gradle.kts.
+        run: ./gradlew :app:assembleDevOptimized -Pbitchord.bundleWear=false
 
       - name: Upload the dev APK
         uses: actions/upload-artifact@v4
         with:
-          name: lyner-dev-debug
-          path: app/build/outputs/apk/dev/debug/*.apk
+          name: lyner-dev
+          path: app/build/outputs/apk/dev/optimized/*.apk
 
       - name: Upload test reports
         if: failure()

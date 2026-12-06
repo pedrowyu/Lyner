@@ -108,6 +108,13 @@ object ListeningRecorder {
             inSouls = com.music.bitchord.data.souls.SoulsPlayback.isSoulsSource(song.playbackSourceId),
         )
 
+        if (counts) {
+            // On disk before Drive is told, so the pending sync carries this play.
+            ListeningStats.flush()
+            samplesSinceFlush = 0
+            com.music.bitchord.data.backup.DriveBackup.onPlayCounted()
+        }
+
         if (++samplesSinceFlush >= FLUSH_EVERY) {
             samplesSinceFlush = 0
             ListeningStats.flush()
