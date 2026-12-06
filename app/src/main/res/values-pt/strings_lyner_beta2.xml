@@ -111,4 +111,5 @@
         <item quantity="one">%1$d conexão Souls</item>
         <item quantity="other">%1$d conexões Souls</item>
     </plurals>
+    <string name="discord_via_app">Pelo app do Discord deste celular, sem precisar de login</string>
 </resources>
