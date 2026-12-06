@@ -49,4 +49,29 @@ class UpdateAssetSelectionTest {
         assertEquals(false, AppUpdateChecker.isExpectedPackage("com.music.bitchord", "com.dev.bitchord"))
         assertEquals(false, AppUpdateChecker.isExpectedPackage(null, "com.music.bitchord"))
     }
+
+    @Test
+    fun `pre-releases order by their number and stay below the release`() {
+        assertEquals(true, AppUpdateChecker.isNewer("1.0-beta3", "1.0-beta2"))
+        assertEquals(false, AppUpdateChecker.isNewer("1.0-beta2", "1.0-beta2"))
+        assertEquals(false, AppUpdateChecker.isNewer("1.0-beta1", "1.0-beta2"))
+        assertEquals(true, AppUpdateChecker.isNewer("1.0", "1.0-beta2"))
+        assertEquals(false, AppUpdateChecker.isNewer("1.0-beta9", "1.0"))
+        assertEquals(true, AppUpdateChecker.isNewer("1.0-rc1", "1.0-beta2"))
+        assertEquals(true, AppUpdateChecker.isNewer("1.1", "1.0"))
+    }
+
+    @Test
+    fun `a Global prefix never selects a DEV asset and the reverse`() {
+        val mixed = Json.parseToJsonElement(
+            """
+            {"assets":[
+              {"name":"Lyner-v1.0.apk","browser_download_url":"https://x/global","state":"uploaded"},
+              {"name":"LynerDev-v1.0-beta3.apk","browser_download_url":"https://x/dev","state":"uploaded"}
+            ]}
+            """.trimIndent(),
+        ).jsonObject
+        assertEquals("https://x/global", AppUpdateChecker.selectUpdateApk(mixed, listOf("arm64-v8a"), "Lyner-")?.url)
+        assertEquals("https://x/dev", AppUpdateChecker.selectUpdateApk(mixed, listOf("arm64-v8a"), "LynerDev-")?.url)
+    }
 }

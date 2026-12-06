@@ -56,6 +56,25 @@ object AppUpdateChecker {
     private const val LATEST_RELEASE_URL =
         "https://api.github.com/repos/pedrowyu/Lyner/releases/latest"
 
+    /** DEV builds read recent releases, pre-releases included, and keep only "LynerDev-" assets. */
+    private const val RECENT_RELEASES_URL =
+        "https://api.github.com/repos/pedrowyu/Lyner/releases?per_page=15"
+
+    /** Whether this install follows the internal DEV channel rather than Global. */
+    val isDevChannel: Boolean get() = BuildConfig.UPDATE_CHANNEL == "dev"
+
+    /** The last check's outcome, for the update centre on Home. */
+    sealed interface CheckState {
+        data object Idle : CheckState
+        data object Checking : CheckState
+        data object UpToDate : CheckState
+        data object Available : CheckState
+        data object Failed : CheckState
+    }
+
+    private val _checkState = MutableStateFlow<CheckState>(CheckState.Idle)
+    val checkState = _checkState.asStateFlow()
+
     private val json = Json { ignoreUnknownKeys = true }
 
     private val _available = MutableStateFlow<UpdateInfo?>(null)
@@ -77,27 +96,55 @@ object AppUpdateChecker {
     private var downloadCancelled = false
 
     suspend fun check() = withContext(Dispatchers.IO) {
-        runCatching {
-            val request = Request.Builder().url(LATEST_RELEASE_URL).build()
-            val body = Http.client.newCall(request).execute().use { response ->
-                if (!response.isSuccessful) null else response.body?.string()
-            } ?: return@runCatching
-            val release = json.parseToJsonElement(body) as? JsonObject ?: return@runCatching
-            val tag = release["tag_name"]?.jsonPrimitive?.contentOrNull ?: return@runCatching
-            val url = release["html_url"]?.jsonPrimitive?.contentOrNull ?: return@runCatching
-            val asset = selectUpdateApk(release, Build.SUPPORTED_ABIS.toList(), BuildConfig.UPDATE_APK_PREFIX)
-            val notes = release["body"]?.jsonPrimitive?.contentOrNull
-            val latest = tag.removePrefix("v")
-            if (asset != null && isNewer(latest, BuildConfig.VERSION_NAME)) {
+        _checkState.value = CheckState.Checking
+        val outcome = runCatching {
+            val releases = fetchReleases() ?: return@runCatching null
+            val prefix = BuildConfig.UPDATE_APK_PREFIX
+            // Newest first, as GitHub lists them; drafts never, and the Global
+            // channel never looks past the latest stable release.
+            for (release in releases) {
+                if (release["draft"]?.jsonPrimitive?.contentOrNull == "true") continue
+                val tag = release["tag_name"]?.jsonPrimitive?.contentOrNull ?: continue
+                val url = release["html_url"]?.jsonPrimitive?.contentOrNull ?: continue
+                val asset = selectUpdateApk(release, Build.SUPPORTED_ABIS.toList(), prefix) ?: continue
+                val latest = tag.removePrefix("v")
+                if (!isNewer(latest, BuildConfig.VERSION_NAME)) return@runCatching false
                 _available.value = UpdateInfo(
                     version = latest,
                     releaseUrl = url,
-                    apkUrl = asset?.url,
-                    apkSha256 = asset?.sha256,
-                    apkSize = asset?.size,
-                    notes = notes,
+                    apkUrl = asset.url,
+                    apkSha256 = asset.sha256,
+                    apkSize = asset.size,
+                    notes = release["body"]?.jsonPrimitive?.contentOrNull,
                 )
+                return@runCatching true
             }
+            false
+        }.getOrNull()
+        _checkState.value = when (outcome) {
+            true -> CheckState.Available
+            false -> if (_available.value != null) CheckState.Available else CheckState.UpToDate
+            null -> CheckState.Failed
+        }
+    }
+
+    /** The releases this channel may take from, or null when GitHub could not be reached. */
+    private fun fetchReleases(): List<JsonObject>? {
+        val url = if (isDevChannel) RECENT_RELEASES_URL else LATEST_RELEASE_URL
+        val request = Request.Builder().url(url).header("Accept", "application/vnd.github+json").build()
+        val body = Http.client.newCall(request).execute().use { response ->
+            when {
+                response.isSuccessful -> response.body?.string()
+                // No published release yet is an answer, not a failure.
+                response.code == 404 -> return emptyList()
+                else -> null
+            }
+        } ?: return null
+        val parsed = json.parseToJsonElement(body)
+        return if (isDevChannel) {
+            (parsed as? kotlinx.serialization.json.JsonArray)?.mapNotNull { it as? JsonObject }
+        } else {
+            listOfNotNull(parsed as? JsonObject)
         }
     }
 
@@ -297,24 +344,28 @@ object AppUpdateChecker {
     internal fun isExpectedPackage(archivePackage: String?, ownPackage: String): Boolean =
         archivePackage != null && archivePackage == ownPackage
 
-    /** A version split into its numeric dotted parts and whether it carries a "-suffix" (e.g. "-beta2"). */
-    private data class ParsedVersion(val parts: List<Int>, val isPreRelease: Boolean)
+    /** A version split into its numeric dotted parts and its "-suffix" (e.g. "beta2"), if any. */
+    private data class ParsedVersion(val parts: List<Int>, val suffix: String?) {
+        val isPreRelease: Boolean get() = suffix != null
+        /** The number a pre-release suffix ends with: 2 for "beta2", 0 when there is none. */
+        val suffixNumber: Int get() = suffix?.takeLastWhile { it.isDigit() }?.toIntOrNull() ?: 0
+        val suffixLabel: String get() = suffix?.dropLastWhile { it.isDigit() }.orEmpty().lowercase()
+    }
 
     private fun parseVersion(raw: String): ParsedVersion {
         val dash = raw.indexOf('-')
         val base = if (dash >= 0) raw.substring(0, dash) else raw
-        return ParsedVersion(base.split(".").map { it.toIntOrNull() ?: 0 }, dash >= 0)
+        val suffix = if (dash >= 0) raw.substring(dash + 1).takeIf { it.isNotBlank() } else null
+        return ParsedVersion(base.split(".").map { it.toIntOrNull() ?: 0 }, suffix)
     }
 
     /**
-     * Numeric, dot-separated comparison — "1.10" outranks "1.9" — with one
-     * extra rule: a "-betaN" build (see the debug build type's
-     * `versionNameSuffix` in app/build.gradle.kts) is treated as older than a
-     * plain release of the same numbers, since the beta by definition predates
-     * the tag it was testing toward. Without this, a beta and the release it
-     * matches compare equal and testers never get nudged onto the real build.
+     * Numeric, dot-separated comparison — "1.10" outranks "1.9" — with the
+     * pre-release rules on top: "-betaN" is older than a plain release of the
+     * same numbers, and between two pre-releases of the same numbers and kind
+     * the higher N wins ("1.0-beta3" over "1.0-beta2").
      */
-    private fun isNewer(latest: String, current: String): Boolean {
+    internal fun isNewer(latest: String, current: String): Boolean {
         val l = parseVersion(latest)
         val c = parseVersion(current)
         for (i in 0 until maxOf(l.parts.size, c.parts.size)) {
@@ -322,6 +373,8 @@ object AppUpdateChecker {
             val b = c.parts.getOrElse(i) { 0 }
             if (a != b) return a > b
         }
-        return c.isPreRelease && !l.isPreRelease
+        if (!l.isPreRelease || !c.isPreRelease) return c.isPreRelease && !l.isPreRelease
+        if (l.suffixLabel != c.suffixLabel) return l.suffixLabel > c.suffixLabel
+        return l.suffixNumber > c.suffixNumber
     }
 }

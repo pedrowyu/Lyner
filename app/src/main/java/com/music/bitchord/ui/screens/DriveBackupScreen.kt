@@ -131,10 +131,10 @@ fun DriveBackupScreen(
                 throw e
             } catch (e: ApiException) {
                 if (e.statusCode != CommonStatusCodes.CANCELED) {
-                    connectError = e.message ?: context.getString(R.string.unknown_error)
+                    connectError = com.music.bitchord.data.backup.DriveErrors.describe(context, e)
                 }
             } catch (e: Exception) {
-                connectError = e.message ?: context.getString(R.string.unknown_error)
+                connectError = com.music.bitchord.data.backup.DriveErrors.describe(context, e)
             }
         }
     }
@@ -156,7 +156,7 @@ fun DriveBackupScreen(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                connectError = e.message ?: context.getString(R.string.unknown_error)
+                connectError = com.music.bitchord.data.backup.DriveErrors.describe(context, e)
             }
         }
     }
