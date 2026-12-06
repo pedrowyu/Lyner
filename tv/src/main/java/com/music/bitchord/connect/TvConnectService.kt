@@ -58,6 +58,8 @@ class TvConnectService : Service() {
     private var server: ServerSocket? = null
     private var registered: NsdManager.RegistrationListener? = null
     private var advertisedKey: String? = null
+    private var advertisedPairing = false
+    private var wrongCodes = 0
     private var controller: MediaController? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -74,6 +76,13 @@ class TvConnectService : Service() {
                 val port = server?.localPort
                 if (port != null && key != advertisedKey) advertise(key, port)
                 delay(KEY_CHECK_MS)
+            }
+        }
+        // Opening or closing "sign in with your phone" changes what the TV offers.
+        scope.launch {
+            pairingCode.collect { code ->
+                val port = server?.localPort ?: return@collect
+                if ((code != null) != advertisedPairing) advertise(LynerConnect.activeKey(), port)
             }
         }
     }
@@ -114,14 +123,18 @@ class TvConnectService : Service() {
     private fun advertise(key: String?, port: Int) {
         unadvertise()
         advertisedKey = key
-        if (key == null) return
+        val pairing = pairingCode.value != null
+        advertisedPairing = pairing
+        // Signed out and not waiting for a phone: nothing to offer anyone.
+        if (key == null && !pairing) return
         val nsd = getSystemService(Context.NSD_SERVICE) as? NsdManager ?: return
         val info = NsdServiceInfo().apply {
             serviceName = "Lyner TV ${Build.MODEL.orEmpty()}".trim().take(60)
             serviceType = LynerConnect.SERVICE_TYPE
             setPort(port)
-            setAttribute(LynerConnect.TXT_KEY, key)
+            setAttribute(LynerConnect.TXT_KEY, key.orEmpty())
             setAttribute(LynerConnect.TXT_NAME, tvName())
+            if (pairing) setAttribute(LynerConnect.TXT_PAIRING, "1")
         }
         val listener = object : NsdManager.RegistrationListener {
             override fun onServiceRegistered(info: NsdServiceInfo) {}
@@ -184,6 +197,24 @@ class TvConnectService : Service() {
         }
         val body = runCatching { JSONObject(String(chars, 0, read)) }.getOrNull()
             ?: return respond(client, 400, "{}")
+        // Signing the TV in from a phone: the code on the TV's screen is the only key.
+        if (path == "/connect/pair") {
+            val expected = pairingCode.value ?: return respond(client, 409, "{}")
+            if (body.optString("code") != expected) {
+                // A few guesses at most, then the TV shows a new code.
+                if (++wrongCodes >= MAX_WRONG_CODES) {
+                    wrongCodes = 0
+                    pairingCode.value = newPairingCode()
+                }
+                return respond(client, 403, "{}")
+            }
+            val cookie = body.optString("cookie").takeIf { it.isNotBlank() } ?: return respond(client, 400, "{}")
+            wrongCodes = 0
+            pairingCode.value = null
+            pairedCookie.tryEmit(cookie)
+            bringUpPlayer(openPlayer = false)
+            return respond(client, 200, "{}")
+        }
         // Same account only: the key the phone holds must be this TV's.
         val mine = LynerConnect.activeKey()
         if (mine == null || body.optString("key") != mine) return respond(client, 403, "{}")
@@ -266,8 +297,8 @@ class TvConnectService : Service() {
     }
 
     /** Opens the TV app on the player; the music is already playing whether or not Android lets it. */
-    private fun bringUpPlayer() {
-        openPlayerRequested.value = true
+    private fun bringUpPlayer(openPlayer: Boolean = true) {
+        if (openPlayer) openPlayerRequested.value = true
         val intent = Intent(this, TvActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
         runCatching { startActivity(intent) }
@@ -284,6 +315,16 @@ class TvConnectService : Service() {
 
         /** Set when a phone sent music; the TV app opens its player and clears it. */
         val openPlayerRequested = MutableStateFlow(false)
+
+        private const val MAX_WRONG_CODES = 5
+
+        /** The code shown while the TV waits to be signed in from a phone, or null. */
+        val pairingCode = MutableStateFlow<String?>(null)
+
+        /** The session a phone handed over after the right code. */
+        val pairedCookie = kotlinx.coroutines.flow.MutableSharedFlow<String>(extraBufferCapacity = 1)
+
+        fun newPairingCode(): String = (1000..9999).random().toString()
 
         fun start(context: Context) {
             runCatching {

@@ -1040,8 +1040,49 @@ private fun TvPhoneSignIn(viewModel: MainViewModel, onBack: () -> Unit) {
         }
         onDispose { TvAuthServer.stop() }
     }
+    // Lyner Connect: the Lyner app on a signed-in phone can sign this TV in
+    // with the code shown below, without the QR page.
+    val code by com.music.bitchord.connect.TvConnectService.pairingCode.collectAsState()
+    DisposableEffect(Unit) {
+        com.music.bitchord.connect.TvConnectService.pairingCode.value =
+            com.music.bitchord.connect.TvConnectService.newPairingCode()
+        onDispose { com.music.bitchord.connect.TvConnectService.pairingCode.value = null }
+    }
+    LaunchedEffect(Unit) {
+        com.music.bitchord.connect.TvConnectService.pairedCookie.collect { cookie ->
+            viewModel.onSignedIn(cookie)
+        }
+    }
 
     TvDialog(title = L("Sign In with Your Phone"), width = 576.dp, onDismissRequest = onBack) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(13.dp))
+                .background(TvGlass.Fill)
+                .padding(horizontal = 18.dp, vertical = 14.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                text = L("On your phone, open Lyner, tap Connection and choose this TV. Then type:"),
+                style = TvType.Callout,
+                color = TvGlass.TextSecondary,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            )
+            Text(
+                text = code.orEmpty().toCharArray().joinToString(" "),
+                style = TvType.LargeTitle,
+                color = TvGlass.TextPrimary,
+                modifier = Modifier.padding(top = 6.dp),
+            )
+        }
+        Spacer(modifier = Modifier.height(18.dp))
+        Text(
+            text = L("Or scan the code below with any phone on the same Wi-Fi."),
+            style = TvType.Caption,
+            color = TvGlass.TextTertiary,
+        )
+        Spacer(modifier = Modifier.height(12.dp))
         Row(
             horizontalArrangement = Arrangement.spacedBy(29.dp),
             verticalAlignment = Alignment.CenterVertically,

@@ -41,6 +41,8 @@ object LynerConnect {
     const val SERVICE_TYPE = "_lynerconnect._tcp."
     const val TXT_KEY = "k"
     const val TXT_NAME = "n"
+    /** Present while the TV is waiting to be signed in from a phone. */
+    const val TXT_PAIRING = "p"
     private const val TAG = "LynerConnect"
 
     /** The most songs sent at once: the current one and what follows it. */
@@ -138,10 +140,14 @@ object LynerConnect {
 
     // ---- Phone side: finding TVs and sending to them ---------------------------
 
-    data class Tv(val id: String, val name: String, val host: String, val port: Int)
+    /** A TV found on the network: one of ours ([pairing] false), or one asking to be signed in. */
+    data class Tv(val id: String, val name: String, val host: String, val port: Int, val pairing: Boolean = false)
 
     data class State(
         val tvs: List<Tv> = emptyList(),
+        /** TVs showing a code to be signed in with this phone's account. */
+        val pairable: List<Tv> = emptyList(),
+        val pairResult: Boolean? = null,
         val searching: Boolean = false,
         /** The TV the music was last sent to, while it is still playing there. */
         val playingOn: Tv? = null,
@@ -165,7 +171,7 @@ object LynerConnect {
         val stopped = AtomicBoolean(false)
         val pending = ConcurrentLinkedQueue<NsdServiceInfo>()
         val resolving = AtomicBoolean(false)
-        _state.update { it.copy(searching = true, tvs = emptyList(), failed = false) }
+        _state.update { it.copy(searching = true, tvs = emptyList(), pairable = emptyList(), failed = false, pairResult = null) }
 
         fun resolveNext() {
             if (stopped.get() || !resolving.compareAndSet(false, true)) return
@@ -182,9 +188,13 @@ object LynerConnect {
                         ?.takeIf { it.isNotBlank() } ?: info.serviceName
                     @Suppress("DEPRECATION")
                     val host = info.host?.hostAddress
+                    val pairing = info.attributes[TXT_PAIRING] != null
                     if (key != null && key in mine && host != null && !stopped.get()) {
                         val tv = Tv(info.serviceName, name, host, info.port)
                         _state.update { s -> s.copy(tvs = (s.tvs.filterNot { it.id == tv.id } + tv).sortedBy { it.name }) }
+                    } else if (pairing && host != null && !stopped.get()) {
+                        val tv = Tv(info.serviceName, name, host, info.port, pairing = true)
+                        _state.update { s -> s.copy(pairable = (s.pairable.filterNot { it.id == tv.id } + tv).sortedBy { it.name }) }
                     }
                     resolving.set(false); resolveNext()
                 }
@@ -202,7 +212,12 @@ object LynerConnect {
                 pending.add(info); resolveNext()
             }
             override fun onServiceLost(info: NsdServiceInfo) {
-                _state.update { s -> s.copy(tvs = s.tvs.filterNot { it.id == info.serviceName }) }
+                _state.update { s ->
+                    s.copy(
+                        tvs = s.tvs.filterNot { it.id == info.serviceName },
+                        pairable = s.pairable.filterNot { it.id == info.serviceName },
+                    )
+                }
             }
         }
         runCatching { nsd.discoverServices(SERVICE_TYPE, NsdManager.PROTOCOL_DNS_SD, listener) }
@@ -249,4 +264,27 @@ object LynerConnect {
     }
 
     fun forget() = _state.update { it.copy(playingOn = null) }
+
+    /**
+     * Signs [tv] in with this phone's account, after the listener typed the
+     * [code] the TV is showing. The TV checks the code; a wrong one is refused.
+     */
+    suspend fun pair(tv: Tv, code: String): Boolean {
+        val cookie = runCatching {
+            BitChordApplication.authStore.activeSession?.cookie ?: BitChordApplication.authStore.cookie
+        }.getOrNull() ?: return false
+        _state.update { it.copy(sending = tv.id, pairResult = null) }
+        val ok = request(
+            tv.host, tv.port, "POST", "/connect/pair",
+            JSONObject().put("code", code.trim()).put("cookie", cookie),
+        ) != null
+        _state.update { s ->
+            s.copy(
+                sending = null,
+                pairResult = ok,
+                pairable = if (ok) s.pairable.filterNot { it.id == tv.id } else s.pairable,
+            )
+        }
+        return ok
+    }
 }

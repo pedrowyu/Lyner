@@ -80,6 +80,44 @@ fun CastDialog(
         val stop = com.music.bitchord.connect.LynerConnect.discover(context)
         onDispose(stop)
     }
+    var pairingTv by remember { mutableStateOf<com.music.bitchord.connect.LynerConnect.Tv?>(null) }
+    pairingTv?.let { tv ->
+        var code by remember(tv.id) { mutableStateOf("") }
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { pairingTv = null },
+            title = { Text(stringResource(R.string.lyner_connect_sign_in_tv, tv.name)) },
+            text = {
+                Column {
+                    Text(stringResource(R.string.lyner_connect_code_hint))
+                    androidx.compose.material3.OutlinedTextField(
+                        value = code,
+                        onValueChange = { v -> code = v.filter(Char::isDigit).take(4) },
+                        singleLine = true,
+                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                            keyboardType = androidx.compose.ui.text.input.KeyboardType.NumberPassword,
+                        ),
+                        modifier = Modifier.padding(top = 12.dp),
+                    )
+                }
+            },
+            confirmButton = {
+                androidx.compose.material3.TextButton(
+                    enabled = code.length == 4,
+                    onClick = {
+                        val picked = tv
+                        val typed = code
+                        pairingTv = null
+                        scope.launch { com.music.bitchord.connect.LynerConnect.pair(picked, typed) }
+                    },
+                ) { Text(stringResource(R.string.lyner_connect_sign_in)) }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(onClick = { pairingTv = null }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            },
+        )
+    }
     LaunchedEffect(cast.connectedName, picked) {
         if (picked && cast.connectedName != null) onDismiss()
     }
@@ -120,6 +158,35 @@ fun CastDialog(
                 )
                 PipelineRule(Modifier.padding(start = 56.dp))
             }
+            // TVs showing a code to be signed in with this phone's account.
+            connect.pairable.forEach { tv ->
+                CastDeviceRow(
+                    name = stringResource(R.string.lyner_connect_sign_in_tv, tv.name),
+                    connecting = connect.sending == tv.id,
+                    connected = false,
+                    tv = true,
+                    onClick = {
+                        haptics.play(Haptic.Select)
+                        pairingTv = tv
+                    },
+                )
+                PipelineRule(Modifier.padding(start = 56.dp))
+            }
+            if (connect.pairResult == true) {
+                Text(
+                    text = stringResource(R.string.lyner_connect_signed_in_tv),
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp, lineHeight = 17.sp),
+                    color = Color.White.copy(alpha = 0.8f),
+                )
+            } else if (connect.pairResult == false) {
+                Text(
+                    text = stringResource(R.string.lyner_connect_wrong_code),
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp, lineHeight = 17.sp),
+                    color = Color(0xFFFF6B63),
+                )
+            }
             if (connect.failed) {
                 Text(
                     text = stringResource(R.string.lyner_connect_failed),
@@ -146,7 +213,7 @@ fun CastDialog(
                     },
                 )
             }
-            if (cast.devices.isEmpty() && connect.tvs.isEmpty()) {
+            if (cast.devices.isEmpty() && connect.tvs.isEmpty() && connect.pairable.isEmpty()) {
                 SearchingRow()
             } else {
                 cast.devices.forEach { device ->

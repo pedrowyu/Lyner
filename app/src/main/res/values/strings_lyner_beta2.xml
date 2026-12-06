@@ -115,4 +115,9 @@
     <string name="drive_frequency_after_play">After each song</string>
     <string name="lyner_connect_failed">Couldn\'t reach the TV. Check that both are on the same Wi-Fi and the same account.</string>
     <string name="lyner_connect_back_here">Play on This Phone</string>
+    <string name="lyner_connect_sign_in_tv">Sign In on %1$s</string>
+    <string name="lyner_connect_signed_in_tv">Signed the TV in with this account.</string>
+    <string name="lyner_connect_wrong_code">That code didn\'t match. Check the one on the TV and try again.</string>
+    <string name="lyner_connect_code_hint">Type the 4-digit code shown on the TV.</string>
+    <string name="lyner_connect_sign_in">Sign In</string>
 </resources>
