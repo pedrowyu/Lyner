@@ -1266,12 +1266,13 @@ fun TvAboutDialog(onDismiss: () -> Unit) {
     TvDialog(title = L("Lyner"), message = L("Version %1\$s", BuildConfig.VERSION_NAME), onDismissRequest = onDismiss) {
         TvAppMark(size = 77.dp, modifier = Modifier.padding(bottom = 21.dp))
         Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            TvListRow(title = L("Kushagra Singh"), value = L("Creator"), enabled = false, onClick = {})
-            TvListRow(title = L("Nithyanantha"), value = L("TV App"), enabled = false, onClick = {})
+            TvListRow(title = "pedrowyu", value = L("Creator"), enabled = false, onClick = {})
+            TvListRow(title = "Lyner", value = L("TV App"), enabled = false, onClick = {})
         }
         Spacer(modifier = Modifier.height(14.dp))
         Text(
-            text = L("Free software under the GNU GPL v3. Not affiliated with YouTube or Google."),
+            // The GPL's legal notice: the work this is built on, and its authors.
+            text = L("Free software under the GNU GPL v3, built on open-source work by Kushagra Singh and Nithyanantha. Not affiliated with YouTube or Google."),
             style = TvType.Caption,
             color = TvGlass.TextTertiary,
             textAlign = TextAlign.Center,

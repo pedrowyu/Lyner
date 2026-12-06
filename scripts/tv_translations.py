@@ -1,6 +1,7 @@
 # English -> (Portuguese, Spanish) for the Lyner TV interface.
 # Placeholders are written %1$s here; the generator matches them to the source.
 T = {
+"Free software under the GNU GPL v3, built on open-source work by Kushagra Singh and Nithyanantha. Not affiliated with YouTube or Google.": ("Software livre sob a GNU GPL v3, feito a partir do código aberto de Kushagra Singh e Nithyanantha. Sem vínculo com o YouTube ou o Google.", "Software libre bajo la GNU GPL v3, hecho a partir del código abierto de Kushagra Singh y Nithyanantha. Sin relación con YouTube ni Google."),
 "Use the Lyner app or scan a code, on the same Wi-Fi.": ("Pelo app Lyner ou por QR code, no mesmo Wi-Fi.", "Con la app Lyner o un código QR, en la misma Wi-Fi."),
 "On your phone, open Lyner, tap Connection and choose this TV. Then type:": ("No celular, abra o Lyner, toque em Conexão e escolha esta TV. Depois digite:", "En el teléfono, abre Lyner, toca Conexión y elige esta TV. Después escribe:"),
 "Or scan the code below with any phone on the same Wi-Fi.": ("Ou escaneie o código abaixo com qualquer celular no mesmo Wi-Fi.", "O escanea el código de abajo con cualquier teléfono en la misma Wi-Fi."),
