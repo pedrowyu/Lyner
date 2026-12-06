@@ -441,6 +441,7 @@ private fun Int.fractionOf(total: Int): Float? =
 private fun BackupFrequency.label(): String = stringResource(
     when (this) {
         BackupFrequency.OFF -> R.string.off
+        BackupFrequency.AFTER_PLAY -> R.string.drive_frequency_after_play
         BackupFrequency.DAILY -> R.string.drive_frequency_daily
         BackupFrequency.WEEKLY -> R.string.drive_frequency_weekly
         BackupFrequency.MONTHLY -> R.string.drive_frequency_monthly

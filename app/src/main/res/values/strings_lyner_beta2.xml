@@ -112,4 +112,5 @@
         <item quantity="other">%1$d Souls connections</item>
     </plurals>
     <string name="discord_via_app">Through the Discord app on this phone, no login needed</string>
+    <string name="drive_frequency_after_play">After each song</string>
 </resources>
