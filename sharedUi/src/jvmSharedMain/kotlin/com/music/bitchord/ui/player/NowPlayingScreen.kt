@@ -1695,6 +1695,16 @@ fun NowPlayingScreen(
     }
     val clipFullscreen = spotifyCanvasOnPhone &&
         heroClipMounted?.source == CanvasSource.SPOTIFY
+    // Lyner: a track with a full-screen Spotify Canvas shows its still cover at
+    // that same full-screen crop while the clip loads, so the video then fades
+    // in over a picture of the same shape instead of over the square banner.
+    // AutoMix handoffs and gestures keep their own still choreography.
+    val canvasStillFullscreen = clipFullscreen && heroClip != null && pair == null && !videoMode
+    val canvasStillFullscreenT by animateFloatAsState(
+        targetValue = if (canvasStillFullscreen) 1f else 0f,
+        animationSpec = tween(durationMillis = 450, easing = FastOutSlowInEasing),
+        label = "canvasStillFullscreen",
+    )
     val clipPortrait = !clipFullscreen &&
         heroClipMounted != null && canvasAspect > 0f && canvasAspect < 1f
 
@@ -2929,6 +2939,18 @@ fun NowPlayingScreen(
                                 .hazeSource(playerHaze),
                         )
                     }
+                    if (canvasStillFullscreenT > 0f && gesturePair == null) {
+                        AutoMixPlayerCover(
+                            art = art,
+                            frames = null,
+                            modifier = Modifier
+                                .align(Alignment.TopStart)
+                                .fillMaxSize()
+                                .graphicsLayer {
+                                    alpha = canvasStillFullscreenT * clipTransitionAlpha()
+                                },
+                        )
+                    }
                     CanvasPresentationHost(heroClipMounted, standbyClip) { clip, standby ->
                         val stillStart = remember(clip.url) { if (standby) null else stillAtMount() }
                         var slotAspect by remember { mutableFloatStateOf(0f) }
@@ -3871,7 +3893,7 @@ fun NowPlayingScreen(
                                         else if (heroMode && pair?.liveOutgoing == true) 1f
                                         else if ((heroMode || incomingFullWindow) && pair?.liveIncoming == true) 1f - pair.standbyOpacity()
                                         else if (staticCanvasMix) 1f
-                                        else if (heroClip != null) 1f - canvasCover.floatValue
+                                        else if (heroClip != null) (1f - canvasCover.floatValue) * (1f - canvasStillFullscreenT)
                                         else 1f
                                         ) *
                                         // A music video has no square sleeve: its

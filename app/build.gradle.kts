@@ -242,6 +242,18 @@ android {
          * build is interpreted and verified at runtime and says little about
          * either. `./gradlew installDevBenchmark`.
          */
+        /*
+         * Lyner DEV as testers get it: the release build's R8 and
+         * non-debuggable runtime, under the DEV package and signed with the
+         * stable DEV key, so it installs over an earlier DEV build. A debug
+         * build runs Compose interpreted and unoptimised, which is most of
+         * why DEV felt heavy. `./gradlew :app:assembleDevOptimized`.
+         */
+        create("optimized") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += listOf("release")
+        }
         create("benchmark") {
             initWith(getByName("release"))
             signingConfig = signingConfigs.getByName("debug")
