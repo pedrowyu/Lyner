@@ -54,6 +54,22 @@ val listenTogetherServer: String = (
     ).trim().trimEnd('/')
 
 /*
+ * The official Souls service, an HTTPS origin only (no path). Supplied like the
+ * Party server, from local.properties or the CI secret SOULS_SERVER, and never
+ * guessed: without one the app builds and simply shows Souls as unavailable,
+ * rather than sending anyone's listening profile to an unverified host.
+ */
+val soulsServer: String = (
+    localProps.getProperty("SOULS_SERVER")?.trim()?.takeIf { it.isNotEmpty() }
+        ?: System.getenv("SOULS_SERVER")?.trim()?.takeIf { it.isNotEmpty() }
+        ?: ""
+    ).trim().trimEnd('/').also {
+        require(it.isEmpty() || Regex("https://[A-Za-z0-9.-]+(:[0-9]{1,5})?").matches(it)) {
+            "SOULS_SERVER must be an https:// origin without a path"
+        }
+    }
+
+/*
  * The service that checks this app's hardware key attestation and issues addon
  * tokens. See AddonAuth. Overridable for a staging deployment. A fork that
  * points this at its own server gains nothing: addons only trust tokens signed
@@ -100,15 +116,14 @@ android {
             "LISTEN_TOGETHER_SERVER",
             "\"${listenTogetherServer.replace("\\", "\\\\").replace("\"", "\\\"")}\"",
         )
+        buildConfigField("String", "SOULS_SERVER", "\"$soulsServer\"")
         buildConfigField(
             "String",
             "ADDON_AUTH_URL",
             "\"${addonAuthServer.replace("\\", "\\\\").replace("\"", "\\\"")}\"",
         )
-        // Which release assets are this app's: the phone and TV APKs ship in
-        // the same GitHub release, told apart by file name. See
-        // AppUpdateChecker.apkAssetUrl.
-        buildConfigField("String", "UPDATE_APK_PREFIX", "\"Lyner-\"")
+        // Which release assets are this app's is set per flavor below
+        // (UPDATE_APK_PREFIX / UPDATE_CHANNEL). See AppUpdateChecker.
     }
 
     splits {
@@ -142,10 +157,18 @@ android {
             dimension = "env"
             applicationId = "com.lyner.app.dev"
             resValue("string", "app_name", "Lyner")
+            // The DEV channel: only "LynerDev-" release assets are offered, so a
+            // DEV install is never handed the Global APK as if it were its own.
+            buildConfigField("String", "UPDATE_APK_PREFIX", "\"LynerDev-\"")
+            buildConfigField("String", "UPDATE_CHANNEL", "\"dev\"")
         }
         create("prod") {
             dimension = "env"
             // Lyner production identity, independent of the upstream application.
+            // Global builds take only stable "Lyner-" assets from the latest
+            // non-prerelease, never a development build.
+            buildConfigField("String", "UPDATE_APK_PREFIX", "\"Lyner-\"")
+            buildConfigField("String", "UPDATE_CHANNEL", "\"global\"")
         }
     }
 

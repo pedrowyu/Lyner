@@ -19,7 +19,14 @@ import java.util.Locale
 internal class SoulsHttpException(val status: Int) : IllegalStateException("Souls: HTTP $status")
 
 internal data class SoulsInvite(val origin: String, val secret: String)
-internal data class SoulsMember(val origin: String, val id: String, val token: String, val invite: String = "")
+internal data class SoulsMember(
+    val origin: String,
+    val id: String,
+    val token: String,
+    val invite: String = "",
+    /** The two names as last shown by the service, kept only to label the list. */
+    val label: String = "",
+)
 
 internal object SoulsLinks {
     val pending = MutableStateFlow<SoulsInvite?>(null)
@@ -72,7 +79,7 @@ internal object SoulsClient {
         val tracks = buckets.flatMap { it.tracks }.filter { catalogId.matches(it.id) && it.ms > 0 && it.title.isNotBlank() }
             .groupBy { it.id }.values.map { g -> g.maxByOrNull { it.ms }!! to g.sumOf { it.ms } }
             .sortedByDescending { it.second }.take(100)
-        require(tracks.isNotEmpty()) { "Histórico insuficiente" }
+        if (tracks.isEmpty()) throw SoulsHistoryException()
         val artists = buckets.flatMap { it.artists }.filter { it.ms > 0 && it.name.isNotBlank() }
             .groupBy { it.name.trim().lowercase(Locale.ROOT) }.values
             .map { g -> g.maxByOrNull { it.ms }!! to g.sumOf { it.ms } }.sortedByDescending { it.second }.take(100)
@@ -91,12 +98,12 @@ internal object SoulsClient {
     suspend fun members(context: Context): List<SoulsMember> = withContext(Dispatchers.IO) {
         val a = JSONArray(prefs(context).getString("members", "[]"))
         (0 until a.length()).map { i -> a.getJSONObject(i).let {
-            SoulsMember(it.getString("origin"), it.getString("id"), it.getString("token"), it.optString("invite"))
+            SoulsMember(it.getString("origin"), it.getString("id"), it.getString("token"), it.optString("invite"), it.optString("label"))
         } }
     }
     private suspend fun save(context: Context, list: List<SoulsMember>) = withContext(Dispatchers.IO) {
         val a = JSONArray().apply { list.forEach {
-            put(JSONObject().put("origin", it.origin).put("id", it.id).put("token", it.token).put("invite", it.invite))
+            put(JSONObject().put("origin", it.origin).put("id", it.id).put("token", it.token).put("invite", it.invite).put("label", it.label))
         } }
         check(prefs(context).edit().putString("members", a.toString()).commit())
     }
@@ -110,6 +117,19 @@ internal object SoulsClient {
         save(context, before.filterNot { it.id == member.id && it.origin == member.origin } + member)
         return member
     }
+    /** Remembers the names a connection shows, so the list reads as people rather than ids. */
+    suspend fun remember(context: Context, member: SoulsMember, label: String): SoulsMember {
+        val clean = label.trim().take(70)
+        if (clean.isEmpty() || clean == member.label) return member
+        val updated = member.copy(label = clean)
+        save(context, members(context).map { if (it.id == member.id && it.origin == member.origin) updated else it })
+        return updated
+    }
+
+    /** True when the service answers its health check. */
+    suspend fun healthy(origin: String): Boolean =
+        request(origin, "/api/souls/health").optBoolean("ok", false)
+
     suspend fun get(m: SoulsMember) = request(m.origin, "/api/souls/" + m.id, token = m.token)
     suspend fun edit(m: SoulsMember, playlist: JSONObject) = request(m.origin, "/api/souls/" + m.id + "/playlist", "PUT", playlist, m.token)
     suspend fun leave(context: Context, m: SoulsMember) {
@@ -119,7 +139,7 @@ internal object SoulsClient {
             // Expired invitations and connections deleted by the other member no longer exist.
             if (e.status != 404) throw e
         }
-        save(context, members(context).filterNot { it == m })
+        save(context, members(context).filterNot { it.id == m.id && it.origin == m.origin })
     }
     fun songs(p: JSONObject): List<Song> {
         val a = p.optJSONArray("tracks") ?: return emptyList()
