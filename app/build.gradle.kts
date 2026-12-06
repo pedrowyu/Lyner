@@ -180,6 +180,19 @@ android {
         // fails the release build outright at validateSigningRelease — which is
         // exactly the failure the unsigned fallback above exists to avoid, so
         // the keystore has to be looked for rather than assumed.
+        // The DEV signing key, named explicitly when CI provides it (see
+        // check.yml) instead of trusting the default ~/.android location, which
+        // runner images can move. A stable key keeps the DEV build's SHA-1 —
+        // and so its Google Drive OAuth client — the same on every build, and
+        // lets each DEV build install over the previous one.
+        System.getenv("LYNER_DEBUG_KEYSTORE")?.let { rootProject.file(it) }?.takeIf { it.isFile }?.let { key ->
+            getByName("debug") {
+                storeFile = key
+                storePassword = "android"
+                keyAlias = "androiddebugkey"
+                keyPassword = "android"
+            }
+        }
         val store = signing.getProperty("storeFile")?.let { rootProject.file(it) }
         if (store != null && store.exists()) {
             create("release") {
