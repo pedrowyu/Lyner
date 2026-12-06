@@ -1,0 +1,67 @@
+name: Publish release
+
+# Publishes the Global build as a GitHub release, which is where the site's
+# download button and the app's updater look. It takes the APKs already built
+# and signed by "Android Release APK" for this commit, checks that every one is
+# signed with the official Lyner key and is com.lyner.app at the requested
+# version, renames them (Lyner-v<version>.apk + per-ABI splits) and publishes
+# with the notes in docs/releases/<version>.md.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to publish (e.g. 1.0)"
+        required: true
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ inputs.version }}
+      # SHA-256 of the lyner-release.jks certificate.
+      LYNER_CERT: 7402e2fbb836647594f795489c24622b11d4cc5569cd424be184c319a76f839c
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the version and its notes
+        run: |
+          [[ "$VERSION" =~ ^[0-9]+(\.[0-9]+)*$ ]] || { echo "::error::Global versions are plain numbers like 1.0"; exit 1; }
+          [ -f "docs/releases/$VERSION.md" ] || { echo "::error::Missing docs/releases/$VERSION.md"; exit 1; }
+          if gh release view "v$VERSION" >/dev/null 2>&1; then echo "::error::Release v$VERSION already exists"; exit 1; fi
+
+      - name: Download the signed Global build of this commit
+        run: |
+          run=$(gh run list --workflow android.yml --commit "$GITHUB_SHA" --status success --json databaseId --jq '.[0].databaseId')
+          [ -n "$run" ] || { echo "::error::No successful Android Release APK run for $GITHUB_SHA yet"; exit 1; }
+          gh run download "$run" --name lyner-prod-release-signed --dir apk
+
+      - name: Verify signature, package and version, then rename
+        run: |
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          mkdir out
+          for f in apk/*.apk; do
+            cert=$("$tools/apksigner" verify --print-certs "$f" | awk -F': ' '/certificate SHA-256 digest/{print $2; exit}')
+            [ "$cert" = "$LYNER_CERT" ] || { echo "::error::$f is not signed with the Lyner key ($cert)"; exit 1; }
+            badging=$("$tools/aapt2" dump badging "$f")
+            grep -q "package: name='com.lyner.app' " <<<"$badging" || { echo "::error::$f is not com.lyner.app"; exit 1; }
+            grep -q "versionName='$VERSION'" <<<"$badging" || { echo "::error::$f is not version $VERSION"; exit 1; }
+            abi=$(basename "$f" .apk); abi=${abi#app-prod-}; abi=${abi%-release}
+            if [ "$abi" = universal ]; then name="Lyner-v$VERSION.apk"; else name="Lyner-v${VERSION}_$abi.apk"; fi
+            cp "$f" "out/$name"
+          done
+          ls -la out
+          sha256sum out/*.apk
+
+      - name: Publish
+        run: |
+          gh release create "v$VERSION" out/*.apk \
+            --target "$GITHUB_SHA" \
+            --title "Lyner $VERSION" \
+            --notes-file "docs/releases/$VERSION.md" \
+            --latest
+          echo "Published: https://github.com/$GITHUB_REPOSITORY/releases/tag/v$VERSION"
