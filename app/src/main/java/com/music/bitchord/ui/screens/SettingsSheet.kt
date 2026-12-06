@@ -2925,8 +2925,10 @@ enum class SettingsChoiceKind(@param:StringRes val title: Int) {
 private fun SettingsCategoryList(onOpen: (SettingsCategory) -> Unit) {
     SettingsGroup {
         listOf(SettingsCategory.PLAYBACK, SettingsCategory.APPEARANCE, SettingsCategory.CONTENT_PREFERENCES,
+            // "Avançado" (PERFORMANCE) is no longer listed for Lyner 1.0; its
+            // settings keep their defaults and stay reachable from search.
             SettingsCategory.DOWNLOADS, SettingsCategory.YOUR_DATA, SettingsCategory.LANGUAGE,
-            SettingsCategory.PERFORMANCE).forEachIndexed { index, category ->
+            ).forEachIndexed { index, category ->
             if (index > 0) RowDivider()
             SettingsRow(
                 icon = category.icon,

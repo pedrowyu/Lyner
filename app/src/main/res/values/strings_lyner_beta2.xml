@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Lyner 1.0-beta2: Souls redesign, Home header, update centre, Drive errors, Souls in Replay. -->
 <resources>
+    <string name="souls_library_subtitle">Your music compatibility with someone</string>
     <string name="souls_settings_subtitle">See how much your music matches someone else\'s and get a playlist together</string>
     <string name="updates_channel_dev_short">DEV</string>
     <string name="updates_channel_global_short">Global</string>

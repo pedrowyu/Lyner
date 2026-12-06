@@ -3,6 +3,7 @@ package com.music.bitchord.ui.screens
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Folder
@@ -36,6 +37,9 @@ import com.music.bitchord.ui.replay.ReplayStoryPage
  * Local Music, the song cache when Settings has it shown, and the two remote
  * libraries it can reach.
  */
+/** The Library row that opens Souls; routed in MainActivity's onLibraryItemClick. */
+const val SOULS_LIBRARY_ID = "lyner:souls"
+
 @Composable
 fun libraryLinks(): List<LibraryLink> {
     val webdavConfigured by AppSettings.webdavUrl.collectAsStateWithLifecycle()
@@ -54,6 +58,14 @@ fun libraryLinks(): List<LibraryLink> {
         icon = icon,
     )
     return listOfNotNull(
+        // Souls lives here too, not only in Settings: it is part of what the
+        // listener has, like their Replay above it.
+        link(
+            "Souls",
+            stringResource(R.string.souls_library_subtitle),
+            SOULS_LIBRARY_ID,
+            Icons.Rounded.FavoriteBorder,
+        ),
         link(
             stringResource(R.string.downloads),
             stringResource(R.string.downloaded_songs),

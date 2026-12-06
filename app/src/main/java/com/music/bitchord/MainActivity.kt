@@ -2310,6 +2310,10 @@ private fun BitChordApp(
                 navigator.push(AppRoute.Spotify)
                 return@let
             }
+            if (id == com.music.bitchord.ui.screens.SOULS_LIBRARY_ID) {
+                navigator.push(AppRoute.Souls)
+                return@let
+            }
             if ((id == "local:all" || id == "local:downloads") && !LocalMediaRepository.hasStoragePermission(context)) {
                 mediaPermissionLauncher.launch(mediaPermission)
             }
