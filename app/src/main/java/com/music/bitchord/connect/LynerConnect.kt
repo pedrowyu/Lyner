@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
@@ -286,5 +287,37 @@ object LynerConnect {
             )
         }
         return ok
+    }
+}
+
+
+/**
+ * The TV's sign-in QR code, opened by the phone's camera:
+ * `lyner://connect?h=<tv address>&p=<port>&c=<code>` (through the site's
+ * /connect page). Signs that TV in with this phone's account, as typing the
+ * code in Conexão would.
+ */
+object LynerConnectLink {
+    private val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.Main)
+
+    fun consume(context: Context, intent: android.content.Intent?) {
+        val uri = intent?.data ?: return
+        if (uri.scheme != "lyner" || uri.host != "connect") return
+        val host = uri.getQueryParameter("h") ?: return
+        val port = uri.getQueryParameter("p")?.toIntOrNull() ?: return
+        val code = uri.getQueryParameter("c") ?: return
+        intent.data = null
+        val app = context.applicationContext
+        scope.launch {
+            val ok = LynerConnect.pair(LynerConnect.Tv(host, "TV", host, port, pairing = true), code)
+            android.widget.Toast.makeText(
+                app,
+                app.getString(
+                    if (ok) com.music.bitchord.R.string.lyner_connect_signed_in_tv
+                    else com.music.bitchord.R.string.lyner_connect_wrong_code,
+                ),
+                android.widget.Toast.LENGTH_LONG,
+            ).show()
+        }
     }
 }

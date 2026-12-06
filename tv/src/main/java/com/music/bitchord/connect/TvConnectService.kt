@@ -167,6 +167,7 @@ class TvConnectService : Service() {
     private fun serve() {
         val socket = runCatching { ServerSocket(DEFAULT_PORT) }.getOrElse { ServerSocket(0) }
         server = socket
+        listeningPort.value = socket.localPort
         scope.launch { advertise(LynerConnect.activeKey(), socket.localPort) }
         while (!socket.isClosed) {
             val client = runCatching { socket.accept() }.getOrNull() ?: continue
@@ -320,6 +321,9 @@ class TvConnectService : Service() {
 
         /** The code shown while the TV waits to be signed in from a phone, or null. */
         val pairingCode = MutableStateFlow<String?>(null)
+
+        /** The port Lyner Connect listens on, once it does. */
+        val listeningPort = MutableStateFlow<Int?>(null)
 
         /** The session a phone handed over after the right code. */
         val pairedCookie = kotlinx.coroutines.flow.MutableSharedFlow<String>(extraBufferCapacity = 1)

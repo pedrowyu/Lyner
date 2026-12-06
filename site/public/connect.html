@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>Entrar na TV · Lyner</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/style.css">
+<style>
+  .invite { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
+  .card { width: min(420px, 100%); border-radius: 36px; padding: 36px 30px; text-align: center; }
+  .card h1 { font-size: var(--step-2); }
+  .card p { margin: 14px auto 0; color: var(--muted); }
+  .card .pill { margin-top: 28px; justify-content: center; width: 100%; }
+</style>
+</head>
+<body>
+<main class="invite">
+  <div class="card glass">
+    <h1>Entrar na Lyner TV</h1>
+    <p>Toque abaixo para a TV entrar com a conta que está no Lyner deste celular. O celular e a TV precisam estar no mesmo Wi-Fi.</p>
+    <a class="pill big" id="open" href="/">Abrir no Lyner</a>
+    <p style="font-size:var(--step--1)">Não tem o Lyner neste celular? <a id="web" href="/">Entrar pelo navegador</a> ou <a href="/#baixar">baixe o Lyner</a>.</p>
+  </div>
+</main>
+<script>
+// The TV's address and code stay on this phone: the page only hands them to
+// the Lyner app (lyner://connect), or links to the TV's own sign-in page.
+const q = new URLSearchParams(location.search);
+const h = q.get("h"), p = q.get("p"), c = q.get("c"), w = q.get("w");
+const ok = /^[0-9a-fA-F.:%a-z]+$/.test(h || "") && /^[0-9]{1,5}$/.test(p || "") && /^[0-9]{4}$/.test(c || "");
+if (ok) {
+  document.getElementById("open").href = "lyner://connect?h=" + encodeURIComponent(h) + "&p=" + p + "&c=" + c;
+}
+if (w && /^http:\/\/[0-9.]+:[0-9]{1,5}\/?$/.test(w)) document.getElementById("web").href = w;
+</script>
+</body>
+</html>

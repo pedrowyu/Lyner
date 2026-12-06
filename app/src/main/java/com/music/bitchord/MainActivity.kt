@@ -438,6 +438,7 @@ class MainActivity : AppCompatActivity() {
         // the request already standing by the time BitChordApp first reads it.
         PlayerDeepLink.consume(intent)
         JamInviteLink.consume(intent)
+        com.music.bitchord.connect.LynerConnectLink.consume(this, intent)
         SoulsLinks.consume(intent)
         // Likewise for a link tapped or shared from another app — see [MusicLink].
         MusicLink.consume(intent)
@@ -547,6 +548,7 @@ class MainActivity : AppCompatActivity() {
         setIntent(intent)
         PlayerDeepLink.consume(intent)
         JamInviteLink.consume(intent)
+        com.music.bitchord.connect.LynerConnectLink.consume(this, intent)
         SoulsLinks.consume(intent)
         MusicLink.consume(intent)
     }
