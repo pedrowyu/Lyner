@@ -734,6 +734,7 @@ object InnertubeParser {
         // On the "All" tab the first segment is the row type ("Song", "Video"),
         // not the artist — skip those so the subtitle reads like a credit.
         val rowType = parts.firstOrNull { it.lowercase(Locale.ROOT) in TYPE_WORDS }?.lowercase(Locale.ROOT)
+            ?.let { TYPE_WORD_MEANING[it] }
         // A track row on an album lists its play count where a search row
         // lists the artist, so a segment that reads as a tally is no credit.
         val artist = parts.firstOrNull {
@@ -883,7 +884,7 @@ object InnertubeParser {
         val parts = subtitle.split(" • ").filter { it.isNotBlank() }
         val duration = parts.lastOrNull()?.takeIf { it.matches(DURATION) }
         val rowType = parts.firstOrNull { it.lowercase(Locale.ROOT) in TYPE_WORDS }
-            ?.lowercase(Locale.ROOT)
+            ?.lowercase(Locale.ROOT)?.let { TYPE_WORD_MEANING[it] }
         val credits = creditsOf(subtitleRuns)
         val creditedArtists = artistNamesFromRuns(subtitleRuns)
         val artist = parts.firstOrNull {
@@ -1769,10 +1770,28 @@ object InnertubeParser {
     )
     /** Header lines that name the artist, in either header shape. */
     private val HEADER_CREDIT_LINES = listOf("straplineTextOne", "subtitle")
-    private val TYPE_WORDS = setOf(
-        "song", "video", "album", "single", "ep", "artist",
-        "playlist", "podcast", "episode",
-    )
+    private val TYPE_WORDS: Set<String> get() = TYPE_WORD_MEANING.keys
+
+    /**
+     * The row-type word as YouTube Music writes it in each interface language,
+     * and what it means. The "All" tab heads a row with it ("Música • Melanie
+     * Martinez • 4:06" in Portuguese), so a list of the English words alone let
+     * "Música" through as the artist whenever the name itself carried no link.
+     */
+    private val TYPE_WORD_MEANING: Map<String, String> = buildMap {
+        listOf("song", "video", "album", "single", "ep", "artist", "playlist", "podcast", "episode").forEach { put(it, it) }
+        // Portuguese
+        listOf("música", "musica", "faixa").forEach { put(it, "song") }
+        put("vídeo", "video"); put("álbum", "album"); put("artista", "artist"); put("episódio", "episode")
+        // Spanish
+        put("canción", "song"); put("sencillo", "single"); put("episodio", "episode")
+        put("lista de reproducción", "playlist")
+        // French
+        put("titre", "song"); put("vidéo", "video"); put("artiste", "artist"); put("épisode", "episode")
+        // German and Italian
+        put("titel", "song"); put("künstler", "artist"); put("folge", "episode")
+        put("brano", "song"); put("singolo", "single")
+    }
     /**
      * Flags a browse card as video content: "50 videos" in a subtitle
      * (instead of "50 songs"), or the word right in a title like
