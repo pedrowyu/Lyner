@@ -59,6 +59,9 @@ fun TvExploreScreen(
     onNavigateToNowPlaying: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // The phone asks for Explore when its tab is shown; so must the TV, or the
+    // grid stays on its loading tiles forever.
+    androidx.compose.runtime.LaunchedEffect(Unit) { viewModel.onExploreShown() }
     val selected by viewModel.selectedMoodGenre.collectAsState()
     val mood = selected
     if (mood == null) {

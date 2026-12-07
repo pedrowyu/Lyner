@@ -540,7 +540,7 @@ fun BitChordTvTheme(
 
     val palette = when (tvThemeId.lowercase()) {
         "pure_black", "oled", "pure_black_oled" -> TvOledPalette
-        "midnight" -> TvMidnightPalette
+        // Midnight is gone; anyone who had it gets Vibrante.
         else -> TvDarkPalette // Dynamic Artwork (default) — light/white mode removed
     }
 

@@ -7,6 +7,7 @@ import android.util.Base64
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -743,13 +744,15 @@ private fun SoulsStories(match: JSONObject, members: JSONArray?, story: Int, onB
     }
     AnimatedContent(
         targetState = story,
-        transitionSpec = { fadeIn(tween(320)) togetherWith fadeOut(tween(200)) },
+        // No clipping while pages of different heights swap: it cut the card's
+        // bottom off mid-transition and left it cut.
+        transitionSpec = { (fadeIn(tween(320)) togetherWith fadeOut(tween(200))).using(SizeTransform(clip = false)) },
         label = "soulsStory",
     ) { page ->
         Column(
             Modifier
                 .fillMaxWidth()
-                .heightIn(min = 360.dp)
+                .heightIn(min = 440.dp)
                 .clip(RoundedCornerShape(30.dp))
                 .background(Brush.verticalGradient(listOf(Color(0xFF3B1D5C), SoulsRaised, Color(0xFF140B20))))
                 .padding(26.dp),

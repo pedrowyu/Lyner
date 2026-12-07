@@ -434,10 +434,12 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        com.music.bitchord.crash.CrashLog.showIfPending(this)
         // Before the composition, so a cold launch from a widget's artwork has
         // the request already standing by the time BitChordApp first reads it.
         PlayerDeepLink.consume(intent)
         JamInviteLink.consume(intent)
+        com.music.bitchord.connect.LynerConnectLink.consume(this, intent)
         SoulsLinks.consume(intent)
         // Likewise for a link tapped or shared from another app — see [MusicLink].
         MusicLink.consume(intent)
@@ -547,6 +549,7 @@ class MainActivity : AppCompatActivity() {
         setIntent(intent)
         PlayerDeepLink.consume(intent)
         JamInviteLink.consume(intent)
+        com.music.bitchord.connect.LynerConnectLink.consume(this, intent)
         SoulsLinks.consume(intent)
         MusicLink.consume(intent)
     }
@@ -2965,6 +2968,7 @@ private fun BitChordApp(
     // so they can never disagree about what is on top.
     val canGoBack = navigator.entries.isNotEmpty() || detailStack.isNotEmpty() ||
         selectedMoodGenre != null || selectedTab != TAB_HOME
+    val backDispatcher = androidx.activity.compose.LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
     val goBack: () -> Unit = {
         if (!navigator.pop() && !viewModel.closeMoodGenre()) selectedTab = TAB_HOME
     }
@@ -4070,6 +4074,10 @@ private fun BitChordApp(
                     // The same step the back gesture takes — see [goBack] —
                     // offered on anything pushed over a tab.
                     onBack = when {
+                        // Replay keeps its own pages (a chart opened from the
+                        // overview): the button takes the same step as the back
+                        // gesture, which Replay answers first when one is open.
+                        route == AppRoute.Replay && backDispatcher != null -> { { backDispatcher.onBackPressed() } }
                         route != null || detail != null || selectedMoodGenre != null -> goBack
                         else -> null
                     },
@@ -5136,7 +5144,8 @@ private fun BitChordApp(
                     start = start,
                     onClose = { replayStory = null },
                     onShare = { card ->
-                        replaySharePage = card
+                        // The last card (habits) shares the whole Replay.
+                        replaySharePage = card.takeIf { it != ReplayStoryPage.HABITS }
                         showReplayShare = true
                     },
                     paused = showReplayShare,

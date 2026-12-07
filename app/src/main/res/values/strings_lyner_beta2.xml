@@ -113,4 +113,20 @@
     </plurals>
     <string name="discord_via_app">Through the Discord app on this phone, no login needed</string>
     <string name="drive_frequency_after_play">After each song</string>
+    <string name="lyner_connect_failed">Couldn\'t reach the TV. Check that both are on the same Wi-Fi and the same account.</string>
+    <string name="lyner_connect_back_here">Play on This Phone</string>
+    <string name="lyner_connect_sign_in_tv">Sign In on %1$s</string>
+    <string name="lyner_connect_signed_in_tv">Signed the TV in with this account.</string>
+    <string name="lyner_connect_wrong_code">That code didn\'t match. Check the one on the TV and try again.</string>
+    <string name="lyner_connect_code_hint">Type the 4-digit code shown on the TV.</string>
+    <string name="lyner_connect_sign_in">Sign In</string>
+    <string name="lyner_connect_other_account">%1$s (another account)</string>
+    <string name="lyner_connect_header">Connect to TV</string>
+    <string name="lyner_connect_footer">Lyner TVs on this Wi-Fi. A TV on this account plays what this phone is playing; a TV showing a code signs in with this account.</string>
+    <string name="lyner_connect_searching">Looking for Lyner TVs…</string>
+    <string name="lyner_connect_searching_hint">Open Lyner on the TV, on the same Wi-Fi.</string>
+    <string name="lyner_connect_play_here">Play what\'s playing here</string>
+    <string name="replay_poster_top_artist">Your number one artist</string>
+    <string name="lyrics_copy">Copy Lyrics</string>
+    <string name="lyrics_copied">Lyrics copied</string>
 </resources>

@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.tv.auth
 
+import com.music.bitchord.ui.tv.i18n.L
 import android.content.Context
 import android.util.Log
 import com.music.bitchord.data.YtMusicRepository
@@ -236,7 +237,7 @@ object TvAuthServer {
                             onCookieReceived?.invoke(cookieValue)
                             sendHtmlResponse(writer, getSuccessHtml())
                         } else {
-                            sendHtmlResponse(writer, getAuthHtml(error = "No cookie detected. Please follow the instructions."))
+                            sendHtmlResponse(writer, getAuthHtml(error = L("No cookie found. Copy it again and paste it here.")))
                         }
                     }
 
@@ -465,57 +466,69 @@ updateStatus();
 </html>
 """.trimIndent()
 
-    private fun getAuthHtml(error: String? = null): String = """
+    private fun getAuthHtml(error: String? = null): String {
+        // Lyner Connect: with the Lyner app on this phone, one tap signs the TV in.
+        val code = com.music.bitchord.connect.TvConnectService.pairingCode.value
+        val connectPort = com.music.bitchord.connect.TvConnectService.listeningPort.value
+        val lynerSection = if (code != null && connectPort != null) """
+<div class="card" style="text-align:center">
+  <h2>${L("Have Lyner on this phone?")}</h2>
+  <p class="muted">${L("Tap below and the TV signs in with the account in your Lyner app.")}</p>
+  <a id="lyner" class="btn primary" href="#">${L("Open in Lyner")}</a>
+  <p class="muted small">${L("Code on the TV: %1\$s", code)}</p>
+</div>
+<script>
+document.getElementById('lyner').href = 'intent://connect?h=' + encodeURIComponent(location.hostname) +
+  '&p=$connectPort&c=$code#Intent;scheme=lyner;end';
+</script>""" else ""
+        return """
 <!DOCTYPE html>
-<html lang="en">
+<html>
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Lyner TV • 1-Tap Sign In</title>
+<title>Lyner TV</title>
 <style>
 * { box-sizing: border-box; margin: 0; padding: 0; }
-body { background: #08080B; color: #FFF; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif; padding: 24px 16px; display: flex; flex-direction: column; align-items: center; }
-.card { width: 100%; max-width: 460px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.14); border-radius: 24px; padding: 24px; margin-bottom: 20px; backdrop-filter: blur(24px); }
-.btn-google { width: 100%; height: 52px; background: #FFFFFF; color: #000; border: none; border-radius: 16px; font-size: 16px; font-weight: 700; cursor: pointer; text-decoration: none; display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 14px; box-shadow: 0 4px 16px rgba(255,255,255,0.15); }
-.btn-primary { width: 100%; height: 50px; background: #FA2D48; color: #FFF; border: none; border-radius: 14px; font-size: 16px; font-weight: bold; cursor: pointer; text-decoration: none; display: flex; align-items: center; justify-content: center; margin-top: 12px; }
-.btn-secondary { width: 100%; height: 48px; background: rgba(255,255,255,0.14); color: #FFF; border: none; border-radius: 14px; font-size: 15px; font-weight: 600; cursor: pointer; text-decoration: none; display: flex; align-items: center; justify-content: center; margin-top: 12px; }
-textarea { width: 100%; height: 90px; background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.2); border-radius: 14px; color: #FFF; padding: 12px; font-size: 13px; font-family: monospace; margin-top: 10px; outline: none; }
-.step-box { background: rgba(255,255,255,0.05); border-radius: 14px; padding: 14px; margin-top: 14px; font-size: 13px; line-height: 1.5; color: #DDD; }
+body { background: radial-gradient(120% 80% at 80% 0%, #2E1065 0%, #10071C 55%, #07040D 100%); color: #FFF; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; padding: 28px 16px; display: flex; flex-direction: column; align-items: center; min-height: 100vh; }
+.mark { width: 64px; height: 64px; border-radius: 18px; background: linear-gradient(225deg, #BC8BE4, #470078); margin: 4px auto 14px; display: flex; align-items: center; justify-content: center; font-size: 30px; }
+h1 { font-size: 24px; font-weight: 800; text-align: center; }
+h2 { font-size: 18px; font-weight: 700; margin-bottom: 6px; }
+.card { width: 100%; max-width: 460px; background: rgba(255,255,255,0.07); border: 1px solid rgba(216,180,254,0.18); border-radius: 24px; padding: 22px; margin-top: 18px; }
+.muted { color: #C4B5FD; font-size: 14px; line-height: 1.45; }
+.small { font-size: 12.5px; margin-top: 10px; }
+.btn { width: 100%; min-height: 50px; border: none; border-radius: 16px; font-size: 16px; font-weight: 700; cursor: pointer; text-decoration: none; display: flex; align-items: center; justify-content: center; margin-top: 14px; }
+.primary { background: #8B5CF6; color: #FFF; }
+.light { background: #FFF; color: #10071C; }
+details summary { cursor: pointer; font-weight: 700; font-size: 15px; }
+ol { margin: 10px 0 0 18px; color: #E9E2FF; font-size: 14px; line-height: 1.5; }
+textarea { width: 100%; height: 90px; background: rgba(0,0,0,0.45); border: 1px solid rgba(216,180,254,0.3); border-radius: 14px; color: #FFF; padding: 12px; font-size: 13px; font-family: monospace; margin-top: 12px; outline: none; }
+.error { color: #FF6B8A; font-size: 13.5px; margin-top: 10px; }
 </style>
 </head>
 <body>
-<div class="card" style="text-align: center;">
-  <div style="width: 52px; height: 52px; border-radius: 50%; background: #FA2D48; margin: 0 auto 12px; display: flex; align-items: center; justify-content: center; font-size: 24px;">♪</div>
-  <h1 style="font-size: 22px; font-weight: 800; margin-bottom: 6px;">Sign In to Lyner TV</h1>
-  <p style="font-size: 14px; color: #A0A0AB;">Fast & easy login from your mobile phone</p>
-
-  <div class="step-box" style="text-align: left; margin-top: 18px;">
-    <strong>Option 1 (Fastest):</strong>
-    <ol style="margin-left: 18px; margin-top: 6px;">
-      <li>Tap the button below to open YouTube Music in your browser.</li>
-      <li>Sign in with your Google Account if not already logged in.</li>
-      <li>Return here and paste your cookie, or use the 1-click script to log in automatically!</li>
-    </ol>
-  </div>
-
-  <a href="https://music.youtube.com" target="_blank" class="btn-google">
-    <svg width="20" height="20" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.17z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.25v3.15C3.26 21.36 7.34 24 12 24z"/><path fill="#FBBC05" d="M5.28 14.27c-.25-.72-.38-1.49-.38-2.27s.13-1.55.38-2.27V6.58H1.25C.45 8.18 0 9.99 0 12s.45 3.82 1.25 5.42l4.03-3.15z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.34 0 3.26 2.64 1.25 6.58l4.03 3.15c.95-2.83 3.6-4.98 6.72-4.98z"/></svg>
-    Open YouTube Music on Phone
-  </a>
-</div>
-
+<div class="mark">♪</div>
+<h1>${L("Sign In to Lyner TV")}</h1>
+$lynerSection
 <div class="card">
-  <h2 style="font-size: 17px; font-weight: bold; margin-bottom: 8px;">Direct Session Submission</h2>
-  <p style="font-size: 13px; color: #AAA; line-height: 1.4;">Paste your YouTube Music session cookie / headers to immediately log in on TV:</p>
-  ${if (error != null) "<div style='color:#FF375F;font-size:13px;margin-top:8px;'>$error</div>" else ""}
-  <form action="/submit" method="POST">
-    <textarea name="cookie" placeholder="Paste SAPISID / Session Cookie here..."></textarea>
-    <button type="submit" class="btn-primary">Connect Account to TV</button>
-  </form>
+  <details${if (lynerSection.isEmpty() || error != null) " open" else ""}>
+    <summary>${L("No Lyner on this phone? Sign in with a session cookie")}</summary>
+    <ol>
+      <li>${L("Open YouTube Music in this browser and sign in.")}</li>
+      <li>${L("Copy the session cookie and paste it below.")}</li>
+    </ol>
+    <a href="https://music.youtube.com" target="_blank" class="btn light">${L("Open YouTube Music")}</a>
+    ${if (error != null) "<div class='error'>$error</div>" else ""}
+    <form action="/submit" method="POST">
+      <textarea name="cookie" placeholder="${L("Paste the session cookie here")}"></textarea>
+      <button type="submit" class="btn primary">${L("Sign In on the TV")}</button>
+    </form>
+  </details>
 </div>
 </body>
 </html>
 """.trimIndent()
+    }
 
     private fun getSuccessHtml(): String = """
 <!DOCTYPE html>
@@ -525,17 +538,17 @@ textarea { width: 100%; height: 90px; background: rgba(0,0,0,0.5); border: 1px s
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Lyner TV • Connected</title>
 <style>
-body { background: #08080B; color: #FFF; font-family: -apple-system, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; padding: 20px; text-align: center; }
+body { background: #10071C; color: #FFF; font-family: -apple-system, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; padding: 20px; text-align: center; }
 .card { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15); border-radius: 24px; padding: 32px; max-width: 380px; }
-.btn { display: inline-block; background: #FA2D48; color: #FFF; padding: 12px 24px; border-radius: 14px; text-decoration: none; font-weight: bold; margin-top: 18px; }
+.btn { display: inline-block; background: #8B5CF6; color: #FFF; padding: 12px 24px; border-radius: 14px; text-decoration: none; font-weight: bold; margin-top: 18px; }
 </style>
 </head>
 <body>
 <div class="card">
   <div style="font-size: 48px; margin-bottom: 12px;">✅</div>
-  <h1 style="font-size: 22px; font-weight: bold; margin-bottom: 8px;">Paired Successfully!</h1>
-  <p style="font-size: 14px; color: #AAA;">Your Lyner TV is now connected. You can now use the mobile remote to control playback.</p>
-  <a href="/remote" class="btn">📱 Open TV Remote</a>
+  <h1 style="font-size: 22px; font-weight: bold; margin-bottom: 8px;">${L("The TV is signed in")}</h1>
+  <p style="font-size: 14px; color: #C4B5FD;">${L("You can close this page, or use it as a remote for the TV.")}</p>
+  <a href="/remote" class="btn">${L("Open the Remote")}</a>
 </div>
 </body>
 </html>

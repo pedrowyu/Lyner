@@ -1,5 +1,7 @@
 package com.music.bitchord.data.settings
 
+import com.music.bitchord.ui.tv.i18n.L
+
 import android.content.SharedPreferences
 import android.os.SystemClock
 import java.util.concurrent.ConcurrentHashMap
@@ -60,11 +62,11 @@ object TvPinThrottle {
      */
     fun formatDuration(seconds: Int): String {
         return when {
-            seconds <= 1 -> "1 second"
+            seconds <= 1 -> L("1 second")
             seconds < 60 -> "$seconds seconds"
             else -> {
                 val mins = kotlin.math.ceil(seconds / 60.0).toInt()
-                if (mins <= 1) "1 minute" else "$mins minutes"
+                if (mins <= 1) L("1 minute") else "$mins minutes"
             }
         }
     }

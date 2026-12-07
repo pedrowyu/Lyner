@@ -82,6 +82,19 @@ suspend fun renderReplayPoster(
         .associateWith { url -> async(Dispatchers.IO) { loadBitmap(context, url) } }
         .mapValues { it.value.await() }
 
+    // Lyner: the whole Replay has its own design, around a big photo of the
+    // listener's number one artist.
+    if (page == null) {
+        val hero = artists.firstOrNull()?.artworkUrl?.let { url ->
+            withContext(Dispatchers.IO) { loadBitmap(context, url, HERO_PX) }
+        }
+        return@coroutineScope withContext(Dispatchers.Default) {
+            val bitmap = Bitmap.createBitmap(POSTER_W, POSTER_H, Bitmap.Config.ARGB_8888)
+            drawLynerSummary(Canvas(bitmap), context, Fonts(context), summary, holder, songs, artists, covers, hero)
+            bitmap
+        }
+    }
+
     withContext(Dispatchers.Default) {
         val lit = page?.let { summary.storyArtwork(it) }
             ?: songs.firstOrNull()?.artworkUrl
@@ -300,8 +313,9 @@ internal fun drawBackdrop(
     hue: Float,
     height: Float = POSTER_H.toFloat(),
 ) {
-    val colors = paletteOf(lead).map { rotated(it, hue) }
-    canvas.drawColor(dimmed(colors.first()))
+    // Lyner: always the app's violets (a small turn per card), not the sleeve's colours.
+    val colors = listOf(VIOLET, PLUM, 0xFFF0ABFC.toInt(), 0xFF6D28D9.toInt()).map { rotated(it, hue * 0.12f) }
+    canvas.drawColor(INK)
 
     val anchors = listOf(
         0.20f to 0.16f,
@@ -402,16 +416,9 @@ private fun drawHeader(
     } else {
         "Replay · $label"
     }
+    // Just "Replay": the brand is in the corner mark, not spelt out beside it.
     canvas.drawText(title, MARGIN, 132f, type.heading(46f, 0xFFFFFFFF.toInt()))
-    val brand = type.heading(46f, 0xE6FFFFFF.toInt()).apply {
-        textAlign = Paint.Align.RIGHT
-    }
-    canvas.drawText("Lyner", POSTER_W - MARGIN, 132f, brand)
-    // The mark, to the left of the word, exactly as the story header and the
-    // card carry it. Without it the one artefact of this app that ends up in
-    // somebody else's chat was the only place the logo didn't appear.
-    val wordWidth = brand.measureText("Lyner")
-    drawLogo(canvas, context, POSTER_W - MARGIN - wordWidth - LOGO_GAP, 132f)
+    drawLogo(canvas, context, POSTER_W - MARGIN, 132f)
 
     val credit = listOfNotNull(
         holder.ifBlank { context.getString(R.string.default_replay_holder) },
@@ -751,9 +758,9 @@ internal class Fonts(context: Context) {
         runCatching { ResourcesCompat.getFont(context, id) }.getOrNull()
 }
 
-internal suspend fun loadBitmap(context: Context, url: String): Bitmap? = runCatching {
+internal suspend fun loadBitmap(context: Context, url: String, px: Int = CARD_ART_PX): Bitmap? = runCatching {
     val request = ImageRequest.Builder(context)
-        .data(url.artworkAt(CARD_ART_PX))
+        .data(url.artworkAt(px))
         // Palette needs pixel access, and a hardware bitmap cannot be drawn
         // into a software canvas at all — which is the whole of this file.
         .allowHardware(false)
@@ -784,8 +791,130 @@ private const val CARD_ROWS = 5
 private const val COLUMN_GAP = 36f
 private const val ROW_HEIGHT = 116f
 private const val ART = 84f
-private const val ACCENT = 0xFFFA2D48.toInt()
+private const val ACCENT = 0xFFD8B4FE.toInt()
+private const val HERO_PX = 1080
+private const val INK = 0xFF07040D.toInt()
+private const val VIOLET = 0xFF8B5CF6.toInt()
+private const val LAVENDER = 0xFFD8B4FE.toInt()
+private const val PLUM = 0xFF4C1D95.toInt()
 
 private const val POSTER_ROWS = 5
 private const val POSTER_ALBUMS = 3
 private const val POSTER_GENRES = 4
+
+
+// ── The whole Replay, Lyner style ──────────────────────────────────────────
+
+/**
+ * The shared summary, laid out like the classic Spotify Wrapped card in
+ * Lyner's violet and black: the number one artist's photo on an abstract
+ * violet backdrop, the top five artists and songs as numbered columns, the
+ * minutes and the top genre in big type, and the address at the foot.
+ */
+private fun drawLynerSummary(
+    canvas: Canvas,
+    context: Context,
+    type: Fonts,
+    summary: ReplaySummary,
+    holder: String,
+    songs: List<ReplayRow>,
+    artists: List<ReplayRow>,
+    covers: Map<String, Bitmap?>,
+    hero: Bitmap?,
+) {
+    val w = POSTER_W.toFloat()
+    val h = POSTER_H.toFloat()
+    val base = 0xFF110B18.toInt()
+    canvas.drawColor(base)
+
+    // The abstract top: overlapping glows in violet, plum and rose.
+    val glow = Paint(Paint.ANTI_ALIAS_FLAG)
+    fun blob(cx: Float, cy: Float, r: Float, color: Int, alpha: Int) {
+        glow.shader = RadialGradient(
+            cx, cy, r,
+            intArrayOf(ColorUtils.setAlphaComponent(color, alpha), ColorUtils.setAlphaComponent(color, 0)),
+            floatArrayOf(0f, 1f),
+            Shader.TileMode.CLAMP,
+        )
+        canvas.drawCircle(cx, cy, r, glow)
+    }
+    blob(120f, 120f, 640f, VIOLET, 235)
+    blob(980f, 260f, 620f, 0xFFF0ABFC.toInt(), 170)
+    blob(540f, 760f, 700f, PLUM, 255)
+    blob(960f, 900f, 420f, VIOLET, 200)
+    blob(80f, 820f, 420f, 0xFFC084FC.toInt(), 160)
+    // One long, soft fade from the glows into the dark, with a faint violet
+    // glow coming back at the foot: no edge anywhere.
+    glow.shader = android.graphics.LinearGradient(
+        0f, 560f, 0f, h,
+        intArrayOf(ColorUtils.setAlphaComponent(base, 0), ColorUtils.setAlphaComponent(base, 225), base),
+        floatArrayOf(0f, 0.45f, 1f),
+        Shader.TileMode.CLAMP,
+    )
+    canvas.drawRect(0f, 0f, w, h, glow)
+    glow.shader = null
+    blob(w / 2f, h + 160f, 760f, PLUM, 150)
+    glow.shader = null
+
+    // The number one artist, square, the way the card frames its photo.
+    val lead = artists.firstOrNull()
+    val side = 760f
+    val left = (w - side) / 2f
+    val photo = hero ?: lead?.artworkUrl?.let { covers[it] }
+    val frame = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x66000000 }
+    canvas.drawRect(left + 14f, 114f, left + side + 14f, 114f + side, frame)
+    drawSquare(canvas, photo, lead?.title ?: "Lyner", left, 100f, side)
+
+    val ink = LAVENDER
+    val colW = (w - MARGIN * 2 - COLUMN_GAP) / 2f
+    val right = MARGIN + colW + COLUMN_GAP
+    val label = type.body(36f, ink)
+    val item = type.heading(46f, ink)
+    var y = 1010f
+    canvas.drawText(context.getString(R.string.top_artists), MARGIN, y, label)
+    canvas.drawText(context.getString(R.string.top_songs), right, y, label)
+    repeat(POSTER_ROWS) { i ->
+        y += 64f
+        artists.getOrNull(i)?.let { canvas.drawText(ellipsised("${i + 1} ${it.title}", item, colW), MARGIN, y, item) }
+        songs.getOrNull(i)?.let { canvas.drawText(ellipsised("${i + 1} ${it.title}", item, colW), right, y, item) }
+    }
+
+    y += 120f
+    canvas.drawText(context.getString(R.string.minutes_listened), MARGIN, y, label)
+    // A bit smaller, and smaller still if a six-figure year would not fit.
+    val minutesPaint = type.heading(92f, ink)
+    val minutesText = formatMinutes(summary.totalMs)
+    while (minutesPaint.measureText(minutesText) > CONTENT_W * 0.7f && minutesPaint.textSize > 48f) {
+        minutesPaint.textSize -= 4f
+    }
+    canvas.drawText(minutesText, MARGIN, y + 104f, minutesPaint)
+
+    // Foot: the mark on its own, in violet, and the address.
+    val footY = h - 130f
+    runCatching { ResourcesCompat.getDrawable(context.resources, R.drawable.ic_logo, null) }.getOrNull()?.let { logo ->
+        logo.setTint(0xFFA78BFA.toInt())
+        val lw = 150f
+        val lh = lw * LOGO_H / LOGO_W
+        logo.setBounds(MARGIN.toInt(), (footY - lh / 2).toInt(), (MARGIN + lw).toInt(), (footY + lh / 2).toInt())
+        logo.draw(canvas)
+    }
+    val address = type.heading(44f, ink).apply { textAlign = Paint.Align.RIGHT }
+    canvas.drawText("LYNER.PAGES.DEV", w - MARGIN, footY + 16f, address)
+}
+
+/** A photo cropped square with sharp corners, or a plain tile when it never loaded. */
+private fun drawSquare(canvas: Canvas, bitmap: Bitmap?, fallback: String, x: Float, y: Float, size: Float) {
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    if (bitmap == null) {
+        paint.color = PLUM
+        canvas.drawRect(x, y, x + size, y + size, paint)
+        return
+    }
+    val scale = size / minOf(bitmap.width, bitmap.height).toFloat()
+    val matrix = Matrix().apply {
+        setScale(scale, scale)
+        postTranslate(x - (bitmap.width * scale - size) / 2f, y - (bitmap.height * scale - size) / 2f)
+    }
+    paint.shader = BitmapShader(bitmap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply { setLocalMatrix(matrix) }
+    canvas.drawRect(x, y, x + size, y + size, paint)
+}

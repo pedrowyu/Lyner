@@ -249,6 +249,13 @@ android {
          * build is interpreted and verified at runtime and says little about
          * either. `./gradlew installDevBenchmark`.
          */
+        // Lyner TV DEV as testers get it: release R8 and runtime, DEV package
+        // and stable DEV key. `./gradlew :tv:assembleDevOptimized`.
+        create("optimized") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += listOf("release")
+        }
         create("benchmark") {
             initWith(getByName("release"))
             signingConfig = signingConfigs.getByName("debug")

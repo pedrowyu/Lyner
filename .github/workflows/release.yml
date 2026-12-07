@@ -5,7 +5,8 @@ name: Publish release
 # and signed by "Android Release APK" (latest successful run on main), checks that every one is
 # signed with the official Lyner key and is com.lyner.app at the requested
 # version, renames them (Lyner-v<version>.apk + per-ABI splits) and publishes
-# with the notes in docs/releases/<version>.md.
+# with the notes in docs/releases/<version>.md. The Lyner TV APKs of the same
+# build go in the same release (LynerTV-v<version>.apk + splits).
 on:
   workflow_dispatch:
     inputs:
@@ -47,6 +48,7 @@ jobs:
           echo "Using build $run of $sha"
           echo "BUILD_SHA=$sha" >> "$GITHUB_ENV"
           gh run download "$run" --name lyner-prod-release-signed --dir apk
+          gh run download "$run" --name lyner-tv-prod-release-signed --dir apk-tv
 
       - name: Verify signature, package and version, then rename
         run: |
@@ -60,6 +62,16 @@ jobs:
             grep -q "versionName='$VERSION'" <<<"$badging" || { echo "::error::$f is not version $VERSION"; exit 1; }
             abi=$(basename "$f" .apk); abi=${abi#app-prod-}; abi=${abi%-release}
             if [ "$abi" = universal ]; then name="Lyner-v$VERSION.apk"; else name="Lyner-v${VERSION}_$abi.apk"; fi
+            cp "$f" "out/$name"
+          done
+          for f in apk-tv/*.apk; do
+            cert=$("$tools/apksigner" verify --print-certs "$f" 2>/dev/null | awk '/certificate SHA-256 digest/{print $NF; exit}')
+            [ "$cert" = "$LYNER_CERT" ] || { echo "::error::$f is not signed with the Lyner key ($cert)"; exit 1; }
+            badging=$("$tools/aapt2" dump badging "$f")
+            grep -q "package: name='com.lyner.app.tv' " <<<"$badging" || { echo "::error::$f is not com.lyner.app.tv"; exit 1; }
+            grep -q "versionName='$VERSION'" <<<"$badging" || { echo "::error::$f is not version $VERSION"; exit 1; }
+            abi=$(basename "$f" .apk); abi=${abi#tv-prod-}; abi=${abi%-release}
+            if [ "$abi" = universal ]; then name="LynerTV-v$VERSION.apk"; else name="LynerTV-v${VERSION}_$abi.apk"; fi
             cp "$f" "out/$name"
           done
           ls -la out

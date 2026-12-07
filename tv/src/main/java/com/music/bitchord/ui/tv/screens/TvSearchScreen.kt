@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.tv.screens
 
+import com.music.bitchord.ui.tv.i18n.L
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -87,7 +89,7 @@ fun TvSearchScreen(
     var menuSong by remember { mutableStateOf<Song?>(null) }
 
     val listState = rememberLazyListState()
-    TvChromeScrollEffect(listState)
+    com.music.bitchord.ui.tv.components.TvChromePinned()
 
     val playSong: (Song) -> Unit = { song ->
         scope.launch { mediaController?.playSongs(listOf(song), 0) }
@@ -137,41 +139,42 @@ fun TvSearchScreen(
         LaunchedEffect(nearEnd, results.size) { if (nearEnd) viewModel.loadMoreSearchResults() }
     }
 
+    // Lyner: the field and filters stay put under the tab bar; only the
+    // results scroll, so nothing slides up underneath the bar.
+    Column(modifier = modifier.fillMaxSize().padding(top = TvDimensions.ContentTop)) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = TvDimensions.SafeMarginHorizontal),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            TvTextField(
+                value = query,
+                onValueChange = viewModel::onQueryChange,
+                placeholder = L("Artists, Songs, Albums and More"),
+                leadingIcon = Icons.Rounded.Search,
+                imeAction = ImeAction.Search,
+                onImeAction = {
+                    keyboard?.hide()
+                    viewModel.submitSearch()
+                },
+                modifier = Modifier.widthIn(max = 576.dp),
+            )
+            if (resultsState != null) {
+                Spacer(modifier = Modifier.height(14.dp))
+                TvSegmented(
+                    options = SearchFilters.map { it.label },
+                    selectedIndex = SearchFilters.indexOf(filter).coerceAtLeast(0),
+                    onSelect = { viewModel.onFilterChange(SearchFilters[it]) },
+                )
+            }
+            Spacer(modifier = Modifier.height(11.dp))
+        }
+    
     LazyColumn(
         state = listState,
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(top = TvDimensions.ContentTop, bottom = 45.dp),
+        modifier = Modifier.fillMaxWidth().weight(1f),
+        contentPadding = PaddingValues(top = 4.dp, bottom = 45.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        item(key = "field") {
-            Column(
-                modifier = Modifier.padding(horizontal = TvDimensions.SafeMarginHorizontal),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                TvTextField(
-                    value = query,
-                    onValueChange = viewModel::onQueryChange,
-                    placeholder = "Artists, Songs, Albums and More",
-                    leadingIcon = Icons.Rounded.Search,
-                    imeAction = ImeAction.Search,
-                    onImeAction = {
-                        keyboard?.hide()
-                        viewModel.submitSearch()
-                    },
-                    modifier = Modifier.widthIn(max = 576.dp),
-                )
-                if (resultsState != null) {
-                    Spacer(modifier = Modifier.height(14.dp))
-                    TvSegmented(
-                        options = SearchFilters.map { it.label },
-                        selectedIndex = SearchFilters.indexOf(filter).coerceAtLeast(0),
-                        onSelect = { viewModel.onFilterChange(SearchFilters[it]) },
-                    )
-                }
-                Spacer(modifier = Modifier.height(11.dp))
-            }
-        }
-
         when (val state = resultsState) {
             null -> if (query.isNotBlank() && suggestions.isNotEmpty()) {
                 items(suggestions, key = { "suggest:$it" }) { suggestion ->
@@ -227,8 +230,8 @@ fun TvSearchScreen(
             is UiState.Success -> if (deduped.isEmpty()) {
                 item(key = "empty") {
                     TvEmptyState(
-                        title = "No Results",
-                        message = "Nothing matched “$query”. Check the spelling or try other words.",
+                        title = L("No Results"),
+                        message = L("Nothing matched “%1\$s”. Check the spelling or try other words.", query),
                         modifier = Modifier.height(256.dp),
                     )
                 }
@@ -245,6 +248,7 @@ fun TvSearchScreen(
                 }
             }
         }
+    }
     }
 
     menuSong?.let { song ->
@@ -270,8 +274,8 @@ private fun LazyListScope.idleContent(
     if (history.isEmpty()) {
         item(key = "idleEmpty") {
             TvEmptyState(
-                title = "Search BitChord",
-                message = "Find songs, albums, artists and playlists.",
+                title = L("Search Lyner"),
+                message = L("Find songs, albums, artists and playlists."),
                 modifier = Modifier.height(240.dp),
             )
         }
@@ -279,8 +283,8 @@ private fun LazyListScope.idleContent(
     }
     item(key = "recentTitle") {
         TvShelfTitle(
-            title = "Recent Searches",
-            trailing = { TvButton(text = "Clear", onClick = onClearHistory) },
+            title = L("Recent Searches"),
+            trailing = { TvButton(text = L("Clear"), onClick = onClearHistory) },
             modifier = Modifier.padding(top = 6.dp, bottom = 5.dp),
         )
     }
@@ -338,10 +342,10 @@ private fun LazyListScope.groupedResults(
         songGrid(songs.take(12), onPlaySong, onSongMenu, keyPrefix = "song")
     }
     listOf(
-        BrowseType.ARTIST to "Artists",
-        BrowseType.ALBUM to "Albums",
-        BrowseType.PLAYLIST to "Playlists",
-        BrowseType.OTHER to "More",
+        BrowseType.ARTIST to L("Artists"),
+        BrowseType.ALBUM to L("Albums"),
+        BrowseType.PLAYLIST to L("Playlists"),
+        BrowseType.OTHER to L("More"),
     ).forEach { (type, title) ->
         val group = browse.filter { it.type == type }
         if (group.isNotEmpty()) {

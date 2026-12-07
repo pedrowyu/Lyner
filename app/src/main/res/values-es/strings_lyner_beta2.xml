@@ -113,4 +113,20 @@
     </plurals>
     <string name="discord_via_app">A través de la app de Discord de este teléfono, sin iniciar sesión</string>
     <string name="drive_frequency_after_play">Después de cada canción</string>
+    <string name="lyner_connect_failed">No se pudo conectar con la TV. Comprueba que ambos estén en la misma Wi-Fi y la misma cuenta.</string>
+    <string name="lyner_connect_back_here">Volver a reproducir en el teléfono</string>
+    <string name="lyner_connect_sign_in_tv">Iniciar sesión en %1$s</string>
+    <string name="lyner_connect_signed_in_tv">La TV inició sesión con esta cuenta.</string>
+    <string name="lyner_connect_wrong_code">El código no coincide. Revisa el que aparece en la TV e inténtalo de nuevo.</string>
+    <string name="lyner_connect_code_hint">Escribe el código de 4 dígitos que aparece en la TV.</string>
+    <string name="lyner_connect_sign_in">Iniciar sesión</string>
+    <string name="lyner_connect_other_account">%1$s (otra cuenta)</string>
+    <string name="lyner_connect_header">Conectar a la TV</string>
+    <string name="lyner_connect_footer">Lyner TV en esta Wi-Fi. Una TV en esta cuenta reproduce lo que suena en el teléfono; una TV que muestra un código inicia sesión con esta cuenta.</string>
+    <string name="lyner_connect_searching">Buscando Lyner TV…</string>
+    <string name="lyner_connect_searching_hint">Abre Lyner en la TV, en la misma Wi-Fi.</string>
+    <string name="lyner_connect_play_here">Reproducir lo que suena aquí</string>
+    <string name="replay_poster_top_artist">Tu artista número uno</string>
+    <string name="lyrics_copy">Copiar letra</string>
+    <string name="lyrics_copied">Letra copiada</string>
 </resources>

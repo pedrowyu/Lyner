@@ -202,13 +202,10 @@ fun ReplayScreen(
                 ) {
                     item("detail-heading") {
                         Column(Modifier.padding(horizontal = PAGE_GUTTER + 4.dp)) {
-                            Spacer(Modifier.height(46.dp))
-                            Row(Modifier.clickable { detailPage = null }.padding(vertical = 12.dp),
-                                verticalAlignment = Alignment.CenterVertically) {
-                                Text("‹", color = textColor, fontSize = 30.sp)
-                                Spacer(Modifier.width(10.dp))
-                                Text(stringResource(R.string.replay), color = textColor, fontWeight = FontWeight.W700)
-                            }
+                            // One way back: the round button at the top (and the
+                            // gesture), both handled by the BackHandler above.
+                            Spacer(Modifier.height(58.dp))
+                            Text(stringResource(R.string.replay), color = textColor, fontWeight = FontWeight.W800, fontSize = 28.sp)
                             Text(summary.localizedLabel(context), color = textVariant)
                         }
                     }
@@ -225,7 +222,7 @@ fun ReplayScreen(
                         else -> {
                             item("minutes") {
                                 summary.cards(context).firstOrNull { it.page == ReplayStoryPage.MINUTES }?.let {
-                                    ReplayOverviewTile(it, dark, Modifier.fillMaxWidth().padding(PAGE_GUTTER), onCardClick = { onOpenStory(ReplayStoryPage.MINUTES) })
+                                    ReplayOverviewTile(it, dark, Modifier.fillMaxWidth().padding(PAGE_GUTTER), onCardClick = {})
                                 }
                             }
                             item("habits") { Habits(summary, dark) }
@@ -471,7 +468,8 @@ private fun ReplayOverviewTile(
                 ),
             )
             .border(1.dp, accent.copy(alpha = 0.16f), shape)
-            .clickable { onCardClick(card.page) }
+            // The minutes are the whole answer already: that tile opens nothing.
+            .then(if (minutes) Modifier else Modifier.clickable { onCardClick(card.page) })
             .padding(14.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -483,7 +481,7 @@ private fun ReplayOverviewTile(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
-            Icon(BitChordIcons.ChevronRight, contentDescription = null, tint = accent, modifier = Modifier.size(14.dp))
+            if (!minutes) Icon(BitChordIcons.ChevronRight, contentDescription = null, tint = accent, modifier = Modifier.size(14.dp))
         }
         Spacer(Modifier.height(6.dp))
         Text(

@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.tv.personalization
 
+import com.music.bitchord.ui.tv.i18n.L
+
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 import java.text.BreakIterator
@@ -9,25 +11,20 @@ enum class AppThemeOption(
     val title: String,
     val description: String,
 ) {
+    // The phone app's two looks, under the same names (ThemeMode in AppSettings).
     DYNAMIC_ARTWORK(
         id = "dynamic_artwork",
-        title = "Artwork",
-        description = "Dark, softly tinted by the artwork of what's playing.",
-    ),
-    MIDNIGHT(
-        id = "midnight",
-        title = "Midnight",
-        description = "A deep navy background.",
+        title = L("Vibrant"),
+        description = L("Violet and black, like Lyner on your phone."),
     ),
     PURE_BLACK(
         id = "pure_black",
-        title = "Pure Black",
-        description = "True black, for OLED screens.",
+        title = L("Monochrome"),
+        description = L("Black and white."),
     );
 
     companion object {
         fun fromId(id: String?): AppThemeOption = when (id?.lowercase()) {
-            "midnight" -> MIDNIGHT
             "pure_black", "oled" -> PURE_BLACK
             else -> DYNAMIC_ARTWORK
         }
@@ -52,32 +49,18 @@ data class TvThemePalette(
 
 fun AppThemeOption.getPalette(): TvThemePalette = when (this) {
     AppThemeOption.DYNAMIC_ARTWORK -> TvThemePalette(
-        background = Color(0xFF08080B),
-        backgroundElevated = Color(0xFF101015),
-        surface = Color(0xFF17171E),
-        surfaceVariant = Color(0xFF22222C),
-        surfaceFocused = Color(0xFF323242),
-        surfaceSelected = Color(0xFF38151D),
+        background = Color(0xFF07040D),
+        backgroundElevated = Color(0xFF110A1C),
+        surface = Color(0xFF1A1027),
+        surfaceVariant = Color(0xFF24163A),
+        surfaceFocused = Color(0xFF3B2360),
+        surfaceSelected = Color(0xFF4C1D95),
         textPrimary = Color(0xFFFFFFFF),
-        textSecondary = Color(0xFFA0A0AB),
-        textMuted = Color(0xFF6E6E7A),
-        accent = Color(0xFFFFFFFF),
-        accentGlow = Color(0x66FFFFFF),
+        textSecondary = Color(0xFFC4B5FD),
+        textMuted = Color(0xFF8B7FA6),
+        accent = Color(0xFFC084FC),
+        accentGlow = Color(0x66A78BFA),
         borderFocused = Color(0xFFFFFFFF),
-    )
-    AppThemeOption.MIDNIGHT -> TvThemePalette(
-        background = Color(0xFF0A0E17),
-        backgroundElevated = Color(0xFF111827),
-        surface = Color(0xFF1E293B),
-        surfaceVariant = Color(0xFF334155),
-        surfaceFocused = Color(0xFF475569),
-        surfaceSelected = Color(0xFF1E1B4B),
-        textPrimary = Color(0xFFF8FAFC),
-        textSecondary = Color(0xFF94A3B8),
-        textMuted = Color(0xFF64748B),
-        accent = Color(0xFF7C5CFC),
-        accentGlow = Color(0x667C5CFC),
-        borderFocused = Color(0xFF818CF8),
     )
     AppThemeOption.PURE_BLACK -> TvThemePalette(
         background = Color(0xFF000000),
@@ -108,14 +91,14 @@ object NicknamePolicy {
     fun validate(raw: String): NicknameValidationResult {
         val trimmed = raw.trim()
         if (trimmed.isEmpty()) {
-            return NicknameValidationResult.Invalid("Nickname cannot be empty")
+            return NicknameValidationResult.Invalid(L("Nickname cannot be empty"))
         }
         if (trimmed.contains('\n') || trimmed.contains('\r') || trimmed.contains('\t')) {
-            return NicknameValidationResult.Invalid("No line breaks allowed")
+            return NicknameValidationResult.Invalid(L("No line breaks allowed"))
         }
         val count = getGraphemeCount(trimmed)
         if (count > MAX_GRAPHEMES) {
-            return NicknameValidationResult.Invalid("Must be 24 characters or less ($count/$MAX_GRAPHEMES)")
+            return NicknameValidationResult.Invalid(L("Must be 24 characters or less (%1\$s/%2\$s)", count, MAX_GRAPHEMES))
         }
         return NicknameValidationResult.Valid
     }

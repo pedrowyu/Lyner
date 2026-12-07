@@ -1,5 +1,8 @@
 package com.music.bitchord.ui.tv.dialogs
 
+import androidx.compose.material.icons.rounded.Translate
+import com.music.bitchord.ui.tv.i18n.L
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -153,7 +156,7 @@ fun TvSongActionMenuDialog(
         ) {
             item {
                 TvListRow(
-                    title = "Play Next",
+                    title = L("Play Next"),
                     trailingIcon = Icons.AutoMirrored.Rounded.QueueMusic,
                     modifier = Modifier.tvInitialFocus(),
                     onClick = {
@@ -164,7 +167,7 @@ fun TvSongActionMenuDialog(
             }
             item {
                 TvListRow(
-                    title = "Play Last",
+                    title = L("Play Last"),
                     trailingIcon = Icons.Rounded.PlaylistPlay,
                     onClick = {
                         mediaController?.addMediaItem(song.toMediaItem())
@@ -174,7 +177,7 @@ fun TvSongActionMenuDialog(
             }
             item {
                 TvListRow(
-                    title = "Start Station",
+                    title = L("Start Station"),
                     trailingIcon = Icons.Rounded.Radio,
                     onClick = {
                         val controller = mediaController
@@ -185,7 +188,7 @@ fun TvSongActionMenuDialog(
             }
             item {
                 TvListRow(
-                    title = if (isLiked) "Unlove" else "Love",
+                    title = if (isLiked) L("Unlove") else L("Love"),
                     trailingIcon = if (isLiked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
                     onClick = {
                         onToggleLike()
@@ -195,7 +198,7 @@ fun TvSongActionMenuDialog(
             }
             item {
                 TvListRow(
-                    title = "Add to Playlist…",
+                    title = L("Add to Playlist…"),
                     trailingIcon = Icons.AutoMirrored.Rounded.PlaylistAdd,
                     onClick = { sheet = SongSheet.Playlist },
                 )
@@ -203,7 +206,7 @@ fun TvSongActionMenuDialog(
             if (onOpenAlbum != null) {
                 item {
                     TvListRow(
-                        title = "Go to Album",
+                        title = L("Go to Album"),
                         trailingIcon = Icons.Rounded.Album,
                         onClick = {
                             onDismiss()
@@ -215,7 +218,7 @@ fun TvSongActionMenuDialog(
             if (onOpenArtist != null) {
                 item {
                     TvListRow(
-                        title = "Go to Artist",
+                        title = L("Go to Artist"),
                         trailingIcon = Icons.Rounded.Person,
                         onClick = {
                             onDismiss()
@@ -226,25 +229,34 @@ fun TvSongActionMenuDialog(
             }
             item {
                 TvListRow(
-                    title = "Equalizer",
+                    title = L("Equalizer"),
                     trailingIcon = Icons.Rounded.Equalizer,
                     onClick = { sheet = SongSheet.Equalizer },
                 )
             }
             item {
                 TvListRow(
-                    title = "Sleep Timer",
-                    value = if (sleepDeadline != null || sleepAfterTrack) "On" else "Off",
+                    title = L("Sleep Timer"),
+                    value = if (sleepDeadline != null || sleepAfterTrack) L("On") else L("Off"),
                     trailingIcon = Icons.Rounded.Timer,
                     onClick = { sheet = SongSheet.Sleep },
                 )
             }
             item {
                 TvListRow(
-                    title = "Stats for Nerds",
-                    value = if (nerdStats) "On" else "Off",
+                    title = L("Stats for Nerds"),
+                    value = if (nerdStats) L("On") else L("Off"),
                     trailingIcon = Icons.Rounded.Info,
                     onClick = { AppSettings.setShowNerdStats(!nerdStats) },
+                )
+            }
+            item {
+                val translate by com.music.bitchord.ui.tv.player.TvLyricsTranslate.enabled.collectAsState()
+                TvListRow(
+                    title = L("Translate Lyrics"),
+                    value = if (translate) L("On") else L("Off"),
+                    trailingIcon = androidx.compose.material.icons.Icons.Rounded.Translate,
+                    onClick = { com.music.bitchord.ui.tv.player.TvLyricsTranslate.enabled.value = !translate },
                 )
             }
         }
@@ -291,34 +303,34 @@ fun TvAddToPlaylistDialog(
     val done = result
     when {
         done != null -> TvDialog(title = done, onDismissRequest = onDismiss) {
-            TvDialogButton(text = "OK", onClick = onDismiss, initialFocus = true)
+            TvDialogButton(text = L("OK"), onClick = onDismiss, initialFocus = true)
         }
         creating -> TvDialog(
-            title = "New Playlist",
-            message = "It will be private, with this song in it.",
+            title = L("New Playlist"),
+            message = L("It will be private, with this song in it."),
             onDismissRequest = { creating = false },
         ) {
             val create = {
                 if (name.isNotBlank()) {
                     viewModel.createPlaylist(name.trim(), PlaylistPrivacy.PRIVATE, song)
-                    result = "Added to “${name.trim()}”"
+                    result = L("Added to “%1\$s”", name.trim())
                 }
             }
             TvTextField(
                 value = name,
                 onValueChange = { name = it },
-                placeholder = "Playlist Name",
+                placeholder = L("Playlist Name"),
                 capitalization = KeyboardCapitalization.Words,
                 imeAction = ImeAction.Done,
                 onImeAction = create,
                 modifier = Modifier.tvInitialFocus(),
             )
             Spacer(modifier = Modifier.size(16.dp))
-            TvDialogButton(text = "Create", enabled = name.isNotBlank(), onClick = create)
+            TvDialogButton(text = L("Create"), enabled = name.isNotBlank(), onClick = create)
             Spacer(modifier = Modifier.size(6.dp))
-            TvDialogButton(text = "Cancel", onClick = { creating = false })
+            TvDialogButton(text = L("Cancel"), onClick = { creating = false })
         }
-        else -> TvDialog(title = "Add to Playlist", message = song.title, onDismissRequest = onDismiss) {
+        else -> TvDialog(title = L("Add to Playlist"), message = song.title, onDismissRequest = onDismiss) {
             LazyColumn(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -327,7 +339,7 @@ fun TvAddToPlaylistDialog(
             ) {
                 item {
                     TvListRow(
-                        title = "New Playlist…",
+                        title = L("New Playlist…"),
                         trailingIcon = Icons.AutoMirrored.Rounded.PlaylistAdd,
                         modifier = Modifier.tvInitialFocus(),
                         onClick = { creating = true },
@@ -347,9 +359,9 @@ fun TvAddToPlaylistDialog(
                         onClick = {
                             viewModel.addToPlaylists(listOf(playlist), song) { added, already, _ ->
                                 result = when {
-                                    added > 0 -> "Added to “${playlist.title}”"
-                                    already > 0 -> "Already in “${playlist.title}”"
-                                    else -> "Couldn't add to “${playlist.title}”"
+                                    added > 0 -> L("Added to “%1\$s”", playlist.title)
+                                    already > 0 -> L("Already in “%1\$s”", playlist.title)
+                                    else -> L("Couldn't add to “%1\$s”", playlist.title)
                                 }
                             }
                         },
@@ -367,11 +379,11 @@ fun TvSleepTimerDialog(onDismiss: () -> Unit) {
     val afterTrack by SleepTimer.afterTrack.collectAsState()
     val active = deadline != null || afterTrack
 
-    TvDialog(title = "Sleep Timer", message = "Stop playing music after", onDismissRequest = onDismiss) {
+    TvDialog(title = L("Sleep Timer"), message = L("Stop playing music after"), onDismissRequest = onDismiss) {
         Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
             listOf(15, 30, 45, 60).forEachIndexed { index, minutes ->
                 TvListRow(
-                    title = "$minutes Minutes",
+                    title = L("%1\$s Minutes", minutes),
                     modifier = if (index == 0) Modifier.tvInitialFocus() else Modifier,
                     onClick = {
                         SleepTimer.start(minutes)
@@ -380,7 +392,7 @@ fun TvSleepTimerDialog(onDismiss: () -> Unit) {
                 )
             }
             TvListRow(
-                title = "End of Current Song",
+                title = L("End of Current Song"),
                 trailingIcon = if (afterTrack) Icons.Rounded.Check else null,
                 onClick = {
                     SleepTimer.startAfterTrack()
@@ -389,7 +401,7 @@ fun TvSleepTimerDialog(onDismiss: () -> Unit) {
             )
             if (active) {
                 TvListRow(
-                    title = "Turn Off Timer",
+                    title = L("Turn Off Timer"),
                     destructive = true,
                     onClick = {
                         SleepTimer.cancel()
