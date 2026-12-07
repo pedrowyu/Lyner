@@ -276,6 +276,8 @@ import com.music.bitchord.ui.components.FloatingBarsTapGuard
 import com.music.bitchord.ui.components.BottomTab
 import com.music.bitchord.ui.components.FLOATING_BAR_MAX_WIDTH
 import com.music.bitchord.ui.components.FloatingBottomBar
+import com.music.bitchord.ui.components.CreateMenu
+import com.music.bitchord.ui.components.CreateOption
 import com.music.bitchord.ui.components.GlassNavBar
 import com.music.bitchord.ui.components.floatingtabbar.rememberFloatingTabBarScrollConnection
 import com.music.bitchord.ui.components.FrostedTopBar
@@ -1425,15 +1427,22 @@ private fun BitChordApp(
     val queueLabel = stringResource(R.string.queue)
     val sharedLinkLabel = stringResource(R.string.shared_link)
     val openedFileLabel = stringResource(R.string.opened_file)
-    val tabs = remember(homeLabel, exploreLabel, radioLabel, libraryLabel, searchLabel) {
+    // Spotify's order: Home, Search, Library and a + that makes things. The
+    // Search tab is Explore's slot (the field at its top opens the search
+    // screen), and the last slot, where the search circle was, opens the
+    // create menu instead of a page — see [createOpen].
+    val createLabel = stringResource(R.string.create)
+    var createOpen by remember { mutableStateOf(false) }
+    val tabs = remember(homeLabel, searchLabel, radioLabel, libraryLabel, createLabel, createOpen) {
         listOf(
             BottomTab(homeLabel, BitChordIcons.Home),
-            BottomTab(exploreLabel, BitChordIcons.TabExplore),
+            BottomTab(searchLabel, BitChordIcons.TabSearch),
             BottomTab(radioLabel, BitChordIcons.TabRadio),
             BottomTab(libraryLabel, BitChordIcons.TabLibrary),
-            BottomTab(searchLabel, BitChordIcons.TabSearch),
+            BottomTab(createLabel, if (createOpen) com.music.bitchord.ui.icons.SfIcons.Close else BitChordIcons.Plus),
         )
     }
+    BackHandler(enabled = createOpen) { createOpen = false }
 
     val scope = rememberCoroutineScope()
 
@@ -3708,6 +3717,14 @@ private fun BitChordApp(
                                 onRefresh = { viewModel.refresh(MainViewModel.Feed.EXPLORE) },
                                 pullState = explorePull,
                                 contentPadding = listPadding,
+                                onSearchClick = {
+                                    createOpen = false
+                                    navigator.clear()
+                                    viewModel.closeMoodGenre()
+                                    selectedTab = TAB_SEARCH
+                                    viewModel.onQueryChange("")
+                                    searchFocusRequested = true
+                                },
                             )
                             TAB_SEARCH -> SearchScreen(
                                 query = query,
@@ -4440,7 +4457,12 @@ private fun BitChordApp(
                 // One tab handler, whichever bar is drawing it.
                 // A tab is a fresh start: everything pushed over the old one —
                 // routes and release pages alike — goes with it.
-                val onTabSelected: (Int) -> Unit = { index ->
+                val onTabSelected: (Int) -> Unit = onTabSelected@{ index ->
+                    if (index == TAB_SEARCH) {
+                        createOpen = !createOpen
+                        return@onTabSelected
+                    }
+                    createOpen = false
                     navigator.clear()
                     viewModel.closeMoodGenre()
                     selectedTab = index
@@ -4469,6 +4491,35 @@ private fun BitChordApp(
                 }
 
                 val miniArtwork = rememberMiniAutoMixArtwork(player.song, player.queue, player.queueIndex)
+                // The + menu, under the bar so its button (now an X) still
+                // closes it, over everything else.
+                val barsHeightDp = with(LocalDensity.current) { floatingBarsHeight.intValue.toDp() }
+                CreateMenu(
+                    visible = createOpen,
+                    bottomInset = barsHeightDp,
+                    onDismiss = { createOpen = false },
+                    options = listOf(
+                        CreateOption(
+                            title = stringResource(R.string.create_playlist),
+                            subtitle = stringResource(R.string.create_playlist_desc),
+                            icon = com.music.bitchord.ui.icons.SfIcons.MusicNote,
+                            onClick = { creatingPlaylist = true },
+                        ),
+                        CreateOption(
+                            title = "Souls",
+                            subtitle = stringResource(R.string.create_souls_desc),
+                            icon = null,
+                            mark = "s.",
+                            onClick = { navigator.push(AppRoute.Souls) },
+                        ),
+                        CreateOption(
+                            title = "Party",
+                            subtitle = stringResource(R.string.create_party_desc),
+                            icon = Icons.Rounded.People,
+                            onClick = { navigator.push(AppRoute.ListenTogether) },
+                        ),
+                    ),
+                )
                 if (glassActive) Column(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
@@ -4483,7 +4534,7 @@ private fun BitChordApp(
                     // and the pair folds together on scroll. See [GlassNavBar].
                     GlassNavBar(
                         tabs = tabs,
-                        selectedIndex = selectedTab,
+                        selectedIndex = if (selectedTab == TAB_SEARCH) TAB_EXPLORE else selectedTab,
                         onTabSelected = onTabSelected,
                         scrollConnection = navBarScroll,
                         song = player.song,
@@ -4551,7 +4602,7 @@ private fun BitChordApp(
                     }
                     FloatingBottomBar(
                         tabs = tabs,
-                        selectedIndex = selectedTab,
+                        selectedIndex = if (selectedTab == TAB_SEARCH) TAB_EXPLORE else selectedTab,
                         hazeState = hazeState,
                         onTabSelected = onTabSelected,
                         onActiveTabTap = onActiveTabTap,
