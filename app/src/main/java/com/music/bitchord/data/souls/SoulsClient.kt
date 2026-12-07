@@ -101,12 +101,73 @@ internal object SoulsClient {
             SoulsMember(it.getString("origin"), it.getString("id"), it.getString("token"), it.optString("invite"), it.optString("label"))
         } }
     }
-    private suspend fun save(context: Context, list: List<SoulsMember>) = withContext(Dispatchers.IO) {
-        val a = JSONArray().apply { list.forEach {
-            put(JSONObject().put("origin", it.origin).put("id", it.id).put("token", it.token).put("invite", it.invite).put("label", it.label))
-        } }
-        check(prefs(context).edit().putString("members", a.toString()).commit())
+    private fun membersJson(list: List<SoulsMember>) = JSONArray().apply { list.forEach {
+        put(JSONObject().put("origin", it.origin).put("id", it.id).put("token", it.token).put("invite", it.invite).put("label", it.label))
+    } }
+    private fun parseMembers(a: JSONArray?): List<SoulsMember> = (0 until (a?.length() ?: 0)).mapNotNull { i ->
+        a!!.optJSONObject(i)?.let {
+            val origin = it.optString("origin"); val id = it.optString("id"); val token = it.optString("token")
+            if (origin.isEmpty() || id.isEmpty() || token.isEmpty()) null
+            else SoulsMember(origin, id, token, it.optString("invite"), it.optString("label"))
+        }
     }
+    private suspend fun save(context: Context, list: List<SoulsMember>, notify: Boolean = true) = withContext(Dispatchers.IO) {
+        check(prefs(context).edit().putString("members", membersJson(list).toString()).commit())
+        if (notify) onChanged?.invoke()
+    }
+
+    /** Called after a connection is made, renamed or left here, so the account copy follows. */
+    @Volatile var onChanged: (() -> Unit)? = null
+
+    /** The connections plus the ones left, as kept in the Google account. */
+    internal class Snapshot(val members: List<SoulsMember>, val left: Set<String>) {
+        fun sameAs(other: Snapshot) =
+            left == other.left && members.associateBy { key(it) } == other.members.associateBy { key(it) }
+        fun toJson(): String = JSONObject()
+            .put("v", 1)
+            .put("members", membersJson(members))
+            .put("left", JSONArray(left.sorted()))
+            .toString()
+
+        companion object {
+            fun key(m: SoulsMember) = m.origin + "|" + m.id
+            fun parse(text: String): Snapshot = JSONObject(text).let { o ->
+                val l = o.optJSONArray("left")
+                Snapshot(parseMembers(o.optJSONArray("members")), (0 until (l?.length() ?: 0)).map { l!!.getString(it) }.toSet())
+            }
+            /** Everything joined anywhere, less everything left anywhere; this phone's labels win. */
+            fun merge(local: Snapshot, remote: Snapshot?): Snapshot {
+                if (remote == null) return local
+                val left = local.left + remote.left
+                val byKey = LinkedHashMap<String, SoulsMember>()
+                local.members.forEach { byKey[key(it)] = it }
+                remote.members.forEach { r ->
+                    val k = key(r)
+                    val l = byKey[k]
+                    if (l == null) byKey[k] = r
+                    else if (l.label.isEmpty() && r.label.isNotEmpty()) byKey[k] = l.copy(label = r.label)
+                }
+                return Snapshot(byKey.values.filterNot { key(it) in left }, left)
+            }
+        }
+    }
+
+    suspend fun snapshot(context: Context): Snapshot = withContext(Dispatchers.IO) {
+        val l = JSONArray(prefs(context).getString("left", "[]"))
+        Snapshot(members(context), (0 until l.length()).map { l.getString(it) }.toSet())
+    }
+
+    /** Takes the merged list from the account. Doesn't call [onChanged]: it came from there. */
+    suspend fun adopt(context: Context, snapshot: Snapshot) = withContext(Dispatchers.IO) {
+        check(prefs(context).edit()
+            .putString("members", membersJson(snapshot.members).toString())
+            .putString("left", JSONArray(snapshot.left.sorted()).toString())
+            .commit())
+        changed.value = changed.value + 1
+    }
+
+    /** Ticks when the account brought connections in, so an open Souls screen reloads. */
+    val changed = MutableStateFlow(0)
     suspend fun create(context: Context, origin: String, name: String, invite: SoulsInvite?): SoulsMember {
         require(SoulsLinks.origin(origin) == origin && (invite == null || invite.origin == origin))
         val before = members(context)
@@ -138,6 +199,12 @@ internal object SoulsClient {
         } catch (e: SoulsHttpException) {
             // Expired invitations and connections deleted by the other member no longer exist.
             if (e.status != 404) throw e
+        }
+        withContext(Dispatchers.IO) {
+            val l = JSONArray(prefs(context).getString("left", "[]"))
+            val k = Snapshot.key(m)
+            if ((0 until l.length()).none { l.getString(it) == k }) l.put(k)
+            check(prefs(context).edit().putString("left", l.toString()).commit())
         }
         save(context, members(context).filterNot { it.id == m.id && it.origin == m.origin })
     }

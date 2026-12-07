@@ -59,6 +59,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -207,7 +208,9 @@ internal fun SoulsScreen(
             SoulsHealth.Down(SoulsProblems.classify(context, e))
         }
     }
-    LaunchedEffect(Unit) {
+    val fromAccount by SoulsClient.changed.collectAsState()
+    LaunchedEffect(Unit) { com.music.bitchord.data.backup.DriveBackup.syncSouls(context) }
+    LaunchedEffect(fromAccount) {
         try {
             members = SoulsClient.members(context)
         } catch (e: CancellationException) {

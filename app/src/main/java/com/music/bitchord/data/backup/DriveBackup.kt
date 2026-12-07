@@ -168,6 +168,7 @@ object DriveBackup {
         appContext = app
         prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         _settings.value = read()
+        com.music.bitchord.data.souls.SoulsClient.onChanged = { syncSouls(app) }
         if (_settings.value.identity.installId.isEmpty()) {
             save { it.copy(identity = it.identity.copy(installId = UUID.randomUUID().toString())) }
         }
@@ -273,6 +274,7 @@ object DriveBackup {
             )
         }
         refreshDevices(context)
+        syncSouls(context)
         val found = (_devices.value as? Devices.Loaded)?.list.orEmpty()
         if (_settings.value.needsDevice && found.isEmpty()) chooseNewDevice(context)
     }
@@ -434,6 +436,7 @@ object DriveBackup {
     internal suspend fun runSync(context: Context, push: Boolean): RunOutcome {
         val s = _settings.value
         if (s.account == null) return RunOutcome.NeedsSignIn
+        syncSoulsNow(context)
         if (s.needsDevice) return RunOutcome.NotReady
         if (!running.tryLock()) return RunOutcome.Busy
         return try {
@@ -506,6 +509,25 @@ object DriveBackup {
                 save { it.copy(needsSignIn = true) }
                 throw NeedsSignIn()
             }
+        }
+    }
+
+    /** Brings the Souls connections in line with the account, in the background. */
+    fun syncSouls(context: Context) {
+        if (_settings.value.account == null) return
+        val app = context.applicationContext
+        scope.launch { syncSoulsNow(app) }
+    }
+
+    /** Best effort: Souls never holds up or fails the listening sync. */
+    suspend fun syncSoulsNow(context: Context): Boolean {
+        if (_settings.value.account == null) return false
+        return try {
+            withToken(context) { SoulsDriveSync.sync(context, it) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            false
         }
     }
 
