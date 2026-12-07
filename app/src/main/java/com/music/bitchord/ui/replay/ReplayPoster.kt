@@ -870,7 +870,10 @@ private fun drawLynerSummary(
     val right = MARGIN + colW + COLUMN_GAP
     val label = type.body(36f, ink)
     val item = type.heading(46f, ink)
-    var y = 1010f
+    // Which month this is: "Replay • Dezembro 2026".
+    val period = type.heading(52f, android.graphics.Color.WHITE)
+    canvas.drawText(ellipsised("Replay • " + summary.localizedLabel(context), period, CONTENT_W), MARGIN, 966f, period)
+    var y = 1066f
     canvas.drawText(context.getString(R.string.top_artists), MARGIN, y, label)
     canvas.drawText(context.getString(R.string.top_songs), right, y, label)
     repeat(POSTER_ROWS) { i ->
