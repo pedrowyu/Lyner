@@ -75,6 +75,11 @@ p { margin: 0; max-width: 62ch; }
   background: var(--mist); color: var(--ink) !important;
   font-weight: 600; text-decoration: none;
 }
+/* The secondary download (Lyner TV): an outline of the same pill. */
+.pill.outline {
+  background: transparent; color: var(--mist) !important;
+  box-shadow: inset 0 0 0 1.5px var(--mist);
+}
 
 /* Hero */
 .hero { position: relative; padding: 24px 0 72px; overflow: hidden; }
