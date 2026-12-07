@@ -1658,4 +1658,9 @@
     <string name="create_playlist_desc">צרו פלייליסט עם השירים שלכם</string>
     <string name="create_souls_desc">גלו כמה אתם מתאימים וקבלו פלייליסט משותף</string>
     <string name="create_party_desc">להאזין יחד, באותו הזמן</string>
+    <string name="souls_add_songs">הוספה לפלייליסט הזה</string>
+    <plurals name="souls_song_count">
+        <item quantity="one">שיר %1$d</item>
+        <item quantity="other">%1$d שירים</item>
+    </plurals>
 </resources>

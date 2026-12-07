@@ -1559,4 +1559,9 @@
     <string name="create_playlist_desc">Tạo danh sách phát từ bài hát của bạn</string>
     <string name="create_souls_desc">Xem hai bạn hợp nhau đến đâu và nhận danh sách phát cho hai người</string>
     <string name="create_party_desc">Nghe cùng nhau, cùng một lúc</string>
+    <string name="souls_add_songs">Thêm vào danh sách phát này</string>
+    <plurals name="souls_song_count">
+        <item quantity="one">%1$d bài hát</item>
+        <item quantity="other">%1$d bài hát</item>
+    </plurals>
 </resources>

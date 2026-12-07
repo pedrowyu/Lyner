@@ -1619,4 +1619,9 @@
     <string name="create_playlist_desc">Buat playlist dari lagu-lagumu</string>
     <string name="create_souls_desc">Lihat seberapa cocok kalian dan dapatkan playlist berdua</string>
     <string name="create_party_desc">Dengarkan bersama, di waktu yang sama</string>
+    <string name="souls_add_songs">Tambahkan ke playlist ini</string>
+    <plurals name="souls_song_count">
+        <item quantity="one">%1$d lagu</item>
+        <item quantity="other">%1$d lagu</item>
+    </plurals>
 </resources>

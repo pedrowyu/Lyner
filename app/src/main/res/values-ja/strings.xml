@@ -1620,4 +1620,9 @@
     <string name="create_playlist_desc">好きな曲でプレイリストを作成</string>
     <string name="create_souls_desc">ふたりの相性を確かめて、ふたりのプレイリストを受け取ろう</string>
     <string name="create_party_desc">一緒に、同時に聴く</string>
+    <string name="souls_add_songs">このプレイリストに追加</string>
+    <plurals name="souls_song_count">
+        <item quantity="one">%1$d曲</item>
+        <item quantity="other">%1$d曲</item>
+    </plurals>
 </resources>

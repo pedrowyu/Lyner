@@ -1625,4 +1625,9 @@
     <string name="create_playlist_desc">สร้างเพลย์ลิสต์จากเพลงของคุณ</string>
     <string name="create_souls_desc">ดูว่าคุณสองคนเข้ากันแค่ไหน แล้วรับเพลย์ลิสต์สำหรับสองคน</string>
     <string name="create_party_desc">ฟังด้วยกัน ในเวลาเดียวกัน</string>
+    <string name="souls_add_songs">เพิ่มในเพลย์ลิสต์นี้</string>
+    <plurals name="souls_song_count">
+        <item quantity="one">%1$d เพลง</item>
+        <item quantity="other">%1$d เพลง</item>
+    </plurals>
 </resources>

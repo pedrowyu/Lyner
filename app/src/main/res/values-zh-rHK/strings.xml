@@ -1607,4 +1607,9 @@
     <string name="create_playlist_desc">用你的歌曲建立播放清單</string>
     <string name="create_souls_desc">看看你們有多合拍，並獲得一份雙人播放清單</string>
     <string name="create_party_desc">一起收聽，同步播放</string>
+    <string name="souls_add_songs">新增至此播放清單</string>
+    <plurals name="souls_song_count">
+        <item quantity="one">%1$d 首歌曲</item>
+        <item quantity="other">%1$d 首歌曲</item>
+    </plurals>
 </resources>

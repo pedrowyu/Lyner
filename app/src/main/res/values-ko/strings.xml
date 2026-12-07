@@ -1495,4 +1495,9 @@
     <string name="create_playlist_desc">내 노래로 플레이리스트 만들기</string>
     <string name="create_souls_desc">서로 얼마나 잘 맞는지 알아보고 둘만의 플레이리스트를 받아 보세요</string>
     <string name="create_party_desc">함께, 같은 순간에 듣기</string>
+    <string name="souls_add_songs">이 플레이리스트에 추가</string>
+    <plurals name="souls_song_count">
+        <item quantity="one">%1$d곡</item>
+        <item quantity="other">%1$d곡</item>
+    </plurals>
 </resources>

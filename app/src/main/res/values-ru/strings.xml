@@ -1692,4 +1692,9 @@
     <string name="create_playlist_desc">Создайте плейлист из своих треков</string>
     <string name="create_souls_desc">Узнайте, насколько совпадают ваши вкусы, и получите общий плейлист</string>
     <string name="create_party_desc">Слушайте вместе, одновременно</string>
+    <string name="souls_add_songs">Добавить в этот плейлист</string>
+    <plurals name="souls_song_count">
+        <item quantity="one">%1$d трек</item>
+        <item quantity="other">%1$d треков</item>
+    </plurals>
 </resources>

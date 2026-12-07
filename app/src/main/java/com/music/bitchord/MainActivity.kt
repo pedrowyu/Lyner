@@ -3291,7 +3291,8 @@ private fun BitChordApp(
                             )
                         } else if (pageRoute == AppRoute.Souls) {
                             SoulsScreen(contentPadding = listPadding, initialName = ListenTogether.nickname(),
-                                incoming = incomingSoulsInvite, onInviteHandled = { SoulsLinks.pending.value = null }, onPlay = play)
+                                incoming = incomingSoulsInvite, onInviteHandled = { SoulsLinks.pending.value = null }, onPlay = play,
+                                avatar = account?.thumbnailUrl)
                         } else if (pageRoute == AppRoute.ListenTogether) {
                             ListenTogetherScreen(
                                 signedIn = signedIn,

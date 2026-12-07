@@ -1592,4 +1592,9 @@
     <string name="create_playlist_desc">Crea una playlist con i tuoi brani</string>
     <string name="create_souls_desc">Scoprite quanto siete affini e ricevete una playlist per due</string>
     <string name="create_party_desc">Ascoltate insieme, nello stesso momento</string>
+    <string name="souls_add_songs">Aggiungi a questa playlist</string>
+    <plurals name="souls_song_count">
+        <item quantity="one">%1$d brano</item>
+        <item quantity="other">%1$d brani</item>
+    </plurals>
 </resources>

@@ -1605,4 +1605,9 @@
     <string name="create_playlist_desc">Şarkılarınla bir çalma listesi oluştur</string>
     <string name="create_souls_desc">Ne kadar uyumlu olduğunuzu görün ve ikiniz için bir çalma listesi alın</string>
     <string name="create_party_desc">Birlikte, aynı anda dinleyin</string>
+    <string name="souls_add_songs">Bu çalma listesine ekle</string>
+    <plurals name="souls_song_count">
+        <item quantity="one">%1$d şarkı</item>
+        <item quantity="other">%1$d şarkı</item>
+    </plurals>
 </resources>

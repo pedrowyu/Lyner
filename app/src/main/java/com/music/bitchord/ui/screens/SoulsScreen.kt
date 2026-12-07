@@ -74,6 +74,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -135,6 +142,8 @@ internal fun SoulsScreen(
     incoming: SoulsInvite?,
     onInviteHandled: () -> Unit,
     onPlay: (List<Song>, Int) -> Unit,
+    /** The account's photo, put beside the songs this listener brings. */
+    avatar: String? = null,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -261,6 +270,13 @@ internal fun SoulsScreen(
                         result.optJSONObject("match")?.let {
                             SoulsReplayLog.recordMatch(context, member.id, it.optInt("percent"))
                         }
+                        // Bring the server's copy of this listener's photo up to date.
+                        val mine = SoulsClient.avatarOf(avatar)
+                        val slot = result.optInt("you", -1)
+                        val held = result.optJSONArray("avatars")?.optString(slot).orEmpty()
+                        if (mine.isNotEmpty() && slot in 0..1 && held != mine) {
+                            runCatching { SoulsClient.setAvatar(current, mine) }.getOrNull()?.let { if (selected?.id == member.id) view = it }
+                        }
                     }
                 } catch (e: CancellationException) {
                     throw e
@@ -334,7 +350,7 @@ internal fun SoulsScreen(
                         val server = origin ?: return@ConsentCard
                         val invite = (pending as? SoulsIntent.Accept)?.invite
                         run(accepting = invite != null) {
-                            val created = SoulsClient.create(context, server, name, invite)
+                            val created = SoulsClient.create(context, server, name, invite, avatar)
                             members = SoulsClient.members(context)
                             intent = null; consent = false
                             selected = created; view = null; story = 0
@@ -452,6 +468,7 @@ internal fun SoulsScreen(
                     val editing = draft
                     if (editing == null) {
                         PlaylistView(
+                            view = current,
                             playlist = playlist,
                             busy = busy,
                             onPlay = { index ->
@@ -839,43 +856,146 @@ private fun SoulsStories(match: JSONObject, members: JSONArray?, story: Int, onB
 
 @Composable
 private fun PlaylistView(
+    view: JSONObject,
     playlist: JSONObject,
     busy: Boolean,
     onPlay: (Int) -> Unit,
     onStories: () -> Unit,
     onEdit: () -> Unit,
 ) {
+    val tracks = playlist.optJSONArray("tracks") ?: JSONArray()
+    // Rows as the server holds them, so each keeps who brought it.
+    val rows = (0 until tracks.length()).map { tracks.getJSONObject(it) }
     val songs = SoulsClient.songs(playlist)
-    SoulsArtwork(playlist.optString("artwork"), Modifier.fillMaxWidth().height(220.dp))
-    Text(playlist.optString("title"), color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Bold)
+    val names = view.optJSONArray("members")
+    val avatars = view.optJSONArray("avatars")
+    fun avatarAt(i: Int) = SoulsClient.safeArtwork(avatars?.optString(i))
+    fun nameAt(i: Int) = names?.optString(i).orEmpty()
+    val cover = playlist.optString("artwork").ifBlank { rows.firstNotNullOfOrNull { r -> r.optString("artwork").takeIf { it.isNotBlank() } }.orEmpty() }
+    val percent = view.optJSONObject("match")?.optInt("percent")
+
+    // The cover, big, over a blur of itself that runs to the page's edges.
+    Box(
+        Modifier
+            .fullBleed(20.dp)
+            .height(340.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        SoulsArtwork(
+            cover,
+            Modifier.matchParentSize().blur(48.dp).graphicsLayer { alpha = 0.55f },
+            square = true,
+        )
+        Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Color.Transparent, SoulsInk.copy(alpha = 0.55f), SoulsInk))))
+        SoulsArtwork(
+            cover,
+            Modifier
+                .size(236.dp)
+                .shadow(24.dp, RoundedCornerShape(10.dp)),
+            corner = 10.dp,
+        )
+    }
+    Text(playlist.optString("title"), color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Bold, lineHeight = 34.sp)
     if (playlist.optString("description").isNotBlank()) Text(playlist.optString("description"), color = SoulsLavender)
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-        Button(
-            onClick = { onPlay(0) }, enabled = songs.isNotEmpty(), shape = RoundedCornerShape(16.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = SoulsViolet),
-        ) {
-            Icon(Icons.Rounded.PlayArrow, contentDescription = null)
-            Spacer(Modifier.width(6.dp))
-            Text(stringResource(R.string.souls_play))
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        MemberFaces(listOf(avatarAt(0) to nameAt(0), avatarAt(1) to nameAt(1)), size = 26.dp)
+        Text(
+            listOf(nameAt(0), nameAt(1)).filter { it.isNotBlank() }.joinToString(" & "),
+            color = Color.White, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        )
+    }
+    Text(
+        listOfNotNull("Souls", percent?.let { "$it%" }, pluralStringResource(R.plurals.souls_song_count, songs.size, songs.size))
+            .joinToString(" • "),
+        color = SoulsLavender, fontSize = 14.sp,
+    )
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        OutlinedButton(onClick = onStories, shape = RoundedCornerShape(50)) {
+            Text(stringResource(R.string.souls_view_stories), color = SoulsLavender)
         }
-        OutlinedButton(onClick = onEdit, enabled = !busy, shape = RoundedCornerShape(16.dp)) {
-            Text(stringResource(R.string.souls_edit_playlist), color = SoulsLavender)
+        IconButton(enabled = !busy, onClick = onEdit) {
+            Icon(Icons.Rounded.Edit, contentDescription = stringResource(R.string.souls_edit_playlist), tint = SoulsLavender)
+        }
+        Spacer(Modifier.weight(1f))
+        IconButton(
+            onClick = { onPlay(0) },
+            enabled = songs.isNotEmpty(),
+            modifier = Modifier.size(60.dp).clip(CircleShape).background(SoulsViolet),
+        ) {
+            Icon(Icons.Rounded.PlayArrow, contentDescription = stringResource(R.string.souls_play), tint = Color.White, modifier = Modifier.size(32.dp))
         }
     }
-    TextButton(onClick = onStories) { Text(stringResource(R.string.souls_view_stories), color = SoulsLavender) }
-    songs.forEachIndexed { i, song ->
+    // Add songs, the way Spotify heads a playlist you can edit.
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable(enabled = !busy, onClick = onEdit).padding(vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Box(Modifier.size(52.dp).clip(RoundedCornerShape(8.dp)).background(SoulsRaised), contentAlignment = Alignment.Center) {
+            Icon(Icons.Rounded.Add, contentDescription = null, tint = Color.White, modifier = Modifier.size(28.dp))
+        }
+        Text(stringResource(R.string.souls_add_songs), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+    }
+    var index = 0
+    rows.forEach { row ->
+        val id = row.optString("id")
+        val song = songs.getOrNull(index)?.takeIf { it.videoId == id } ?: return@forEach
+        val position = index
+        index++
+        // Whose song it is: one face for one listener's, both for one they share.
+        val faces = when (row.optString("source")) {
+            "first" -> listOf(avatarAt(0) to nameAt(0))
+            "second" -> listOf(avatarAt(1) to nameAt(1))
+            "both" -> listOf(avatarAt(0) to nameAt(0), avatarAt(1) to nameAt(1))
+            else -> emptyList()
+        }
         Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable { onPlay(i) }.padding(vertical = 6.dp),
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable { onPlay(position) }.padding(vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            SoulsArtwork(song.thumbnailUrl.orEmpty(), Modifier.size(52.dp))
+            SoulsArtwork(song.thumbnailUrl.orEmpty(), Modifier.size(52.dp), corner = 8.dp)
             Column(Modifier.weight(1f)) {
                 Text(song.title, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(song.artist, color = SoulsLavender, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
+            if (faces.isNotEmpty()) MemberFaces(faces, size = 24.dp)
         }
     }
+}
+
+/** Round photos, overlapping, with the first letter of the name where there is no photo. */
+@Composable
+private fun MemberFaces(faces: List<Pair<String, String>>, size: androidx.compose.ui.unit.Dp) {
+    Row(horizontalArrangement = Arrangement.spacedBy(-(size / 3))) {
+        faces.forEach { (url, name) ->
+            Box(
+                Modifier
+                    .size(size)
+                    .clip(CircleShape)
+                    .border(1.5.dp, SoulsInk, CircleShape)
+                    .background(Brush.linearGradient(listOf(SoulsViolet, Color(0xFFDB2777)))),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (url.isNotBlank()) {
+                    AsyncImage(model = url, contentDescription = name, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                } else {
+                    Text(
+                        name.trim().take(1).uppercase(),
+                        color = Color.White, fontWeight = FontWeight.Bold, fontSize = (size.value * 0.45f).sp,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** Runs past the page's side padding of [gutter], to the screen's edges. */
+private fun Modifier.fullBleed(gutter: androidx.compose.ui.unit.Dp) = layout { measurable, constraints ->
+    val extra = (gutter * 2).roundToPx()
+    val width = constraints.maxWidth + extra
+    val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
+    layout(constraints.maxWidth, placeable.height) { placeable.place(-extra / 2, 0) }
 }
 
 @Composable
@@ -1002,7 +1122,14 @@ private fun soulsPhrase(percent: Int): Int = when {
 }
 
 @Composable
-private fun SoulsArtwork(value: String, modifier: Modifier = Modifier, circular: Boolean = false) {
+private fun SoulsArtwork(
+    value: String,
+    modifier: Modifier = Modifier,
+    circular: Boolean = false,
+    corner: androidx.compose.ui.unit.Dp = 18.dp,
+    /** Drawn edge to edge with no rounding, as a backdrop. */
+    square: Boolean = false,
+) {
     val bitmap = remember(value) {
         if (value.startsWith("data:image/jpeg;base64,") || value.startsWith("data:image/png;base64,")) {
             runCatching {
@@ -1017,7 +1144,11 @@ private fun SoulsArtwork(value: String, modifier: Modifier = Modifier, circular:
         } else null
     }
     val url = SoulsClient.safeArtwork(value)
-    val shape = if (circular) CircleShape else RoundedCornerShape(18.dp)
+    val shape = when {
+        circular -> CircleShape
+        square -> androidx.compose.ui.graphics.RectangleShape
+        else -> RoundedCornerShape(corner)
+    }
     val description = stringResource(R.string.souls_artwork_cd)
     Box(
         modifier.clip(shape).background(Brush.linearGradient(listOf(Color(0xFF4A2868), Color(0xFF1E1030)))),

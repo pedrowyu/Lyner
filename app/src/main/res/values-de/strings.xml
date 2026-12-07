@@ -1648,4 +1648,9 @@
     <string name="create_playlist_desc">Erstelle eine Playlist mit deinen Songs</string>
     <string name="create_souls_desc">Findet heraus, wie gut ihr zusammenpasst, und bekommt eine Playlist zu zweit</string>
     <string name="create_party_desc">Gemeinsam hören, zur gleichen Zeit</string>
+    <string name="souls_add_songs">Zu dieser Playlist hinzufügen</string>
+    <plurals name="souls_song_count">
+        <item quantity="one">%1$d Song</item>
+        <item quantity="other">%1$d Songs</item>
+    </plurals>
 </resources>

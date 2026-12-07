@@ -1527,4 +1527,9 @@
     <string name="create_playlist_desc">Make a playlist with your songs</string>
     <string name="create_souls_desc">See how much you match and get a playlist for two</string>
     <string name="create_party_desc">Listen together, at the same time</string>
+    <string name="souls_add_songs">Add to this playlist</string>
+    <plurals name="souls_song_count">
+        <item quantity="one">%1$d song</item>
+        <item quantity="other">%1$d songs</item>
+    </plurals>
 </resources>

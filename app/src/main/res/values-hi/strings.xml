@@ -1648,4 +1648,9 @@
     <string name="create_playlist_desc">अपने गानों से एक प्लेलिस्ट बनाएँ</string>
     <string name="create_souls_desc">जानें कि आपकी पसंद कितनी मिलती है और दोनों के लिए एक प्लेलिस्ट पाएँ</string>
     <string name="create_party_desc">एक साथ, एक ही समय पर सुनें</string>
+    <string name="souls_add_songs">इस प्लेलिस्ट में जोड़ें</string>
+    <plurals name="souls_song_count">
+        <item quantity="one">%1$d गाना</item>
+        <item quantity="other">%1$d गाने</item>
+    </plurals>
 </resources>

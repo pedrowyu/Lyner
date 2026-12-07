@@ -74,7 +74,7 @@ internal object SoulsClient {
             .put("weight", 0).put("source", "added")
     }
 
-    suspend fun profile(name: String): JSONObject = withContext(Dispatchers.IO) {
+    suspend fun profile(name: String, avatar: String? = null): JSONObject = withContext(Dispatchers.IO) {
         val buckets = ListeningStats.exportAll()
         val tracks = buckets.flatMap { it.tracks }.filter { catalogId.matches(it.id) && it.ms > 0 && it.title.isNotBlank() }
             .groupBy { it.id }.values.map { g -> g.maxByOrNull { it.ms }!! to g.sumOf { it.ms } }
@@ -84,6 +84,7 @@ internal object SoulsClient {
             .groupBy { it.name.trim().lowercase(Locale.ROOT) }.values
             .map { g -> g.maxByOrNull { it.ms }!! to g.sumOf { it.ms } }.sortedByDescending { it.second }.take(100)
         JSONObject().put("name", name.trim().take(30))
+            .apply { art(avatar).takeIf { it.isNotEmpty() }?.let { put("avatar", it) } }
             .put("tracks", JSONArray().apply { tracks.forEach { (t, ms) ->
                 put(JSONObject().put("id", t.id).put("title", t.title.take(120)).put("artist", t.artist.take(120))
                     .put("artwork", art(t.art)).put("weight", ms.coerceAtMost(315360000000L)))
@@ -176,12 +177,20 @@ internal object SoulsClient {
 
     /** A connection the Library asked the Souls screen to open, by [libraryId]. */
     val openRequest = MutableStateFlow<String?>(null)
-    suspend fun create(context: Context, origin: String, name: String, invite: SoulsInvite?): SoulsMember {
+    suspend fun create(context: Context, origin: String, name: String, invite: SoulsInvite?, avatar: String? = null): SoulsMember {
         require(SoulsLinks.origin(origin) == origin && (invite == null || invite.origin == origin))
         val before = members(context)
-        val body = JSONObject().put("consent", true).put("profile", profile(name))
+        val body = JSONObject().put("consent", true).put("profile", profile(name, avatar))
         if (invite != null) body.put("invite", invite.secret)
-        val response = request(origin, if (invite == null) "/api/souls" else "/api/souls/accept", "POST", body)
+        val path = if (invite == null) "/api/souls" else "/api/souls/accept"
+        val response = try {
+            request(origin, path, "POST", body)
+        } catch (e: SoulsHttpException) {
+            // A server without member photos (the Go one) refuses the extra field.
+            if (e.status != 400 || !body.getJSONObject("profile").has("avatar")) throw e
+            body.getJSONObject("profile").remove("avatar")
+            request(origin, path, "POST", body)
+        }
         val member = SoulsMember(origin, response.getJSONObject("view").getString("id"), response.getString("token"), response.optString("invite"))
         save(context, before.filterNot { it.id == member.id && it.origin == member.origin } + member)
         return member
@@ -200,6 +209,11 @@ internal object SoulsClient {
         request(origin, "/api/souls/health").optBoolean("ok", false)
 
     suspend fun get(m: SoulsMember) = request(m.origin, "/api/souls/" + m.id, token = m.token)
+    /** This member's photo, shown beside the songs they brought. */
+    suspend fun setAvatar(m: SoulsMember, avatar: String) =
+        request(m.origin, "/api/souls/" + m.id + "/me", "PUT", JSONObject().put("avatar", art(avatar)), m.token)
+    /** The https form a photo is stored in, to compare with what the server holds. */
+    fun avatarOf(value: String?) = art(value)
     suspend fun edit(m: SoulsMember, playlist: JSONObject) = request(m.origin, "/api/souls/" + m.id + "/playlist", "PUT", playlist, m.token)
     suspend fun leave(context: Context, m: SoulsMember) {
         try {

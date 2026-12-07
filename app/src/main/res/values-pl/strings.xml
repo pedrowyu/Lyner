@@ -1700,4 +1700,9 @@
     <string name="create_playlist_desc">Utwórz playlistę ze swoich utworów</string>
     <string name="create_souls_desc">Sprawdźcie, jak bardzo do siebie pasujecie, i odbierzcie wspólną playlistę</string>
     <string name="create_party_desc">Słuchajcie razem, w tym samym czasie</string>
+    <string name="souls_add_songs">Dodaj do tej playlisty</string>
+    <plurals name="souls_song_count">
+        <item quantity="one">%1$d utwór</item>
+        <item quantity="other">%1$d utworów</item>
+    </plurals>
 </resources>
