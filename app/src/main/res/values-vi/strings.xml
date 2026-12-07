@@ -1575,4 +1575,6 @@
     <string name="group_leave">Rời danh sách phát</string>
     <string name="group_leave_body">Danh sách sẽ không còn hiện ở đây. Bài bạn đã thêm vẫn còn cho người khác.</string>
     <string name="group_error">Không kết nối được máy chủ. Hãy thử lại.</string>
+    <string name="playlist_copy_link">Sao chép liên kết</string>
+    <string name="playlist_link_copied">Đã sao chép liên kết</string>
 </resources>

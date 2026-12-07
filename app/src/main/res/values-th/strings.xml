@@ -1641,4 +1641,6 @@
     <string name="group_leave">ออกจากเพลย์ลิสต์</string>
     <string name="group_leave_body">จะไม่แสดงที่นี่อีก เพลงที่คุณเพิ่มจะยังอยู่สำหรับคนอื่น</string>
     <string name="group_error">ติดต่อเซิร์ฟเวอร์ไม่ได้ ลองอีกครั้ง</string>
+    <string name="playlist_copy_link">คัดลอกลิงก์</string>
+    <string name="playlist_link_copied">คัดลอกลิงก์แล้ว</string>
 </resources>

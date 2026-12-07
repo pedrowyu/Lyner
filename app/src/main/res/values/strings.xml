@@ -1543,4 +1543,6 @@
     <string name="group_leave">Leave playlist</string>
     <string name="group_leave_body">You will stop seeing it here. The songs you added stay for the others.</string>
     <string name="group_error">Couldn\'t reach the server. Try again.</string>
+    <string name="playlist_copy_link">Copy link</string>
+    <string name="playlist_link_copied">Link copied</string>
 </resources>

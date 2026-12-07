@@ -1608,4 +1608,6 @@
     <string name="group_leave">Esci dalla playlist</string>
     <string name="group_leave_body">Non comparirà più qui. I brani che hai aggiunto restano per gli altri.</string>
     <string name="group_error">Impossibile raggiungere il server. Riprova.</string>
+    <string name="playlist_copy_link">Copia link</string>
+    <string name="playlist_link_copied">Link copiato</string>
 </resources>

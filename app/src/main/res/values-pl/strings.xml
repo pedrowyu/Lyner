@@ -1716,4 +1716,6 @@
     <string name="group_leave">Opuść playlistę</string>
     <string name="group_leave_body">Przestanie się tu wyświetlać. Dodane przez ciebie utwory zostaną dla innych.</string>
     <string name="group_error">Nie udało się połączyć z serwerem. Spróbuj ponownie.</string>
+    <string name="playlist_copy_link">Kopiuj link</string>
+    <string name="playlist_link_copied">Skopiowano link</string>
 </resources>

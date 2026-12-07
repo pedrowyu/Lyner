@@ -916,6 +916,11 @@ private fun PlaylistView(
         IconButton(enabled = !busy, onClick = onEdit) {
             Icon(Icons.Rounded.Edit, contentDescription = stringResource(R.string.souls_edit_playlist), tint = SoulsLavender)
         }
+        IconButton(onClick = {
+            sharePlaylistCard(playlist, "Souls • " + listOf(nameAt(0), nameAt(1)).filter { it.isNotBlank() }.joinToString(" & "))
+        }) {
+            Icon(Icons.Rounded.Share, contentDescription = stringResource(R.string.share), tint = SoulsLavender)
+        }
         Spacer(Modifier.weight(1f))
         IconButton(
             onClick = { onPlay(0) },
@@ -1160,4 +1165,31 @@ internal fun SoulsArtwork(
             else -> Text("souls.", color = Color(0xFFE9D5FF), fontWeight = FontWeight.Bold, fontSize = 18.sp)
         }
     }
+}
+
+/** Opens the share card for a Souls or collaborative playlist. */
+internal fun sharePlaylistCard(playlist: JSONObject, subtitle: String, link: String? = null) {
+    val tracks = playlist.optJSONArray("tracks") ?: JSONArray()
+    val rows = (0 until tracks.length()).map { tracks.getJSONObject(it) }
+    val art = playlist.optString("artwork")
+    val firstArt = rows.firstNotNullOfOrNull { r -> SoulsClient.safeArtwork(r.optString("artwork")).takeIf { it.isNotBlank() } }
+    val picked = if (art.startsWith("data:image/")) runCatching {
+        val data = Base64.decode(art.substringAfter(','), Base64.DEFAULT)
+        BitmapFactory.decodeByteArray(data, 0, data.size)
+    }.getOrNull() else null
+    com.music.bitchord.ui.share.PlaylistShare.open(
+        com.music.bitchord.ui.share.PlaylistShareRequest(
+            title = playlist.optString("title"),
+            subtitle = subtitle,
+            coverUrl = SoulsClient.safeArtwork(art).takeIf { it.isNotBlank() } ?: firstArt,
+            coverBitmap = picked,
+            tracks = rows.take(4).map {
+                com.music.bitchord.ui.share.PlaylistShareTrack(
+                    it.optString("title"), it.optString("artist"),
+                    SoulsClient.safeArtwork(it.optString("artwork")).takeIf { a -> a.isNotBlank() },
+                )
+            },
+            link = link,
+        ),
+    )
 }

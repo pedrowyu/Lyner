@@ -1636,4 +1636,6 @@
     <string name="group_leave">プレイリストから退出</string>
     <string name="group_leave_body">ここには表示されなくなります。あなたが追加した曲は他のメンバーに残ります。</string>
     <string name="group_error">サーバーに接続できませんでした。もう一度お試しください。</string>
+    <string name="playlist_copy_link">リンクをコピー</string>
+    <string name="playlist_link_copied">リンクをコピーしました</string>
 </resources>

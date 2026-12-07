@@ -971,6 +971,8 @@ private fun BitChordApp(
     // then let that page join once an account is available. Keeping the code
     // here lets a sign-in round trip return to the invite it started from.
     Isolated {
+        // The share card any playlist page asks for (see PlaylistShare).
+        com.music.bitchord.ui.share.PlaylistShareHost()
         // A collaborative playlist invitation opens its page.
         val incomingGroup by com.music.bitchord.data.souls.GroupLinks.pending.collectAsStateWithLifecycle()
         LaunchedEffect(incomingGroup) {
@@ -5626,18 +5628,25 @@ private fun BitChordApp(
                 onShare = target.browseId
                     ?.takeIf { remote && (target.type == BrowseType.ALBUM || target.type == BrowseType.PLAYLIST) }
                     ?.let { id ->
-                        {
-                            val url = if (target.type == BrowseType.PLAYLIST) {
-                                "https://music.youtube.com/playlist?list=${id.removePrefix("VL")}"
-                            } else {
-                                "https://music.youtube.com/browse/$id"
-                            }
-                            val sendIntent = Intent(Intent.ACTION_SEND).apply {
-                                type = "text/plain"
-                                putExtra(Intent.EXTRA_TEXT, url)
-                            }
-                            context.startActivity(Intent.createChooser(sendIntent, target.title))
-                            browseActions = null
+                        // Lyner's card, as Spotify's share opens: the cover and the
+                        // first songs, with the link one tap away on the sheet.
+                        val url = if (target.type == BrowseType.PLAYLIST) {
+                            "https://music.youtube.com/playlist?list=${id.removePrefix("VL")}"
+                        } else {
+                            "https://music.youtube.com/browse/$id"
+                        }
+                        act { songs ->
+                            com.music.bitchord.ui.share.PlaylistShare.open(
+                                com.music.bitchord.ui.share.PlaylistShareRequest(
+                                    title = target.title,
+                                    subtitle = target.subtitle,
+                                    coverUrl = target.thumbnailUrl,
+                                    tracks = songs.take(4).map {
+                                        com.music.bitchord.ui.share.PlaylistShareTrack(it.title, it.artist, it.thumbnailUrl)
+                                    },
+                                    link = url,
+                                ),
+                            )
                         }
                     },
                 isPinned = pinnableId != null && pinnableId in pinnedPlaylists,

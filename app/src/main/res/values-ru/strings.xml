@@ -1708,4 +1708,6 @@
     <string name="group_leave">Выйти из плейлиста</string>
     <string name="group_leave_body">Он перестанет показываться здесь. Добавленные вами треки останутся у остальных.</string>
     <string name="group_error">Не удалось связаться с сервером. Попробуйте ещё раз.</string>
+    <string name="playlist_copy_link">Копировать ссылку</string>
+    <string name="playlist_link_copied">Ссылка скопирована</string>
 </resources>

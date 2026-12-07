@@ -1635,4 +1635,6 @@
     <string name="group_leave">退出歌单</string>
     <string name="group_leave_body">它将不再显示在这里。你添加的歌曲会为其他人保留。</string>
     <string name="group_error">无法连接服务器，请重试。</string>
+    <string name="playlist_copy_link">复制链接</string>
+    <string name="playlist_link_copied">已复制链接</string>
 </resources>

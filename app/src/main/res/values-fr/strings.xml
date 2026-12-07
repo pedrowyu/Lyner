@@ -1670,4 +1670,6 @@
     <string name="group_leave">Quitter la playlist</string>
     <string name="group_leave_body">Elle n’apparaîtra plus ici. Les titres que tu as ajoutés restent pour les autres.</string>
     <string name="group_error">Impossible de joindre le serveur. Réessaie.</string>
+    <string name="playlist_copy_link">Copier le lien</string>
+    <string name="playlist_link_copied">Lien copié</string>
 </resources>

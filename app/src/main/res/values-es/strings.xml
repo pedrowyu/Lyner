@@ -1641,4 +1641,6 @@
     <string name="group_leave">Salir de la playlist</string>
     <string name="group_leave_body">Dejará de aparecer aquí. Las canciones que añadiste se quedan para los demás.</string>
     <string name="group_error">No se pudo contactar con el servidor. Inténtalo de nuevo.</string>
+    <string name="playlist_copy_link">Copiar enlace</string>
+    <string name="playlist_link_copied">Enlace copiado</string>
 </resources>

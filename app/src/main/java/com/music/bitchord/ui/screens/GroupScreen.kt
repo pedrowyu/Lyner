@@ -25,6 +25,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.PersonAdd
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Button
@@ -328,6 +329,7 @@ internal fun GroupScreen(
                             if (songs.isNotEmpty()) onPlay(songs, index.coerceIn(0, songs.lastIndex))
                         },
                         onEdit = { draft = JSONObject(playlist.toString()); searchQuery = ""; searchResults = emptyList() },
+                        inviteLink = GroupLinks.url(group),
                         onInvite = {
                             val text = context.getString(R.string.group_invite_text, GroupLinks.url(group))
                             val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
@@ -378,6 +380,8 @@ private fun GroupPlaylist(
     onPlay: (Int) -> Unit,
     onEdit: () -> Unit,
     onInvite: () -> Unit,
+    /** The invitation, which is what Copy link gives on the share card. */
+    inviteLink: String? = null,
 ) {
     val tracks = playlist.optJSONArray("tracks") ?: JSONArray()
     val rows = (0 until tracks.length()).map { tracks.getJSONObject(it) }
@@ -416,6 +420,10 @@ private fun GroupPlaylist(
         }
         IconButton(enabled = !busy, onClick = onEdit) {
             Icon(Icons.Rounded.Edit, contentDescription = stringResource(R.string.souls_edit_playlist), tint = SoulsLavender)
+        }
+        val groupLabel = stringResource(R.string.group_title)
+        IconButton(onClick = { sharePlaylistCard(playlist, groupLabel + " • " + present.map { face(it).second }.joinToString(", "), inviteLink) }) {
+            Icon(Icons.Rounded.Share, contentDescription = stringResource(R.string.share), tint = SoulsLavender)
         }
         Spacer(Modifier.weight(1f))
         IconButton(

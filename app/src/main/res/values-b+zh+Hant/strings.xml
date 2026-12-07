@@ -1623,4 +1623,6 @@
     <string name="group_leave">退出播放清單</string>
     <string name="group_leave_body">它將不再顯示在這裡。你新增的歌曲會為其他人保留。</string>
     <string name="group_error">無法連線到伺服器，請再試一次。</string>
+    <string name="playlist_copy_link">複製連結</string>
+    <string name="playlist_link_copied">已複製連結</string>
 </resources>

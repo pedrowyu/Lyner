@@ -1674,4 +1674,6 @@
     <string name="group_leave">יציאה מהפלייליסט</string>
     <string name="group_leave_body">הוא לא יופיע כאן יותר. השירים שהוספת יישארו לאחרים.</string>
     <string name="group_error">אין חיבור לשרת. נסו שוב.</string>
+    <string name="playlist_copy_link">העתקת קישור</string>
+    <string name="playlist_link_copied">הקישור הועתק</string>
 </resources>

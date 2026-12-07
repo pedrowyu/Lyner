@@ -1635,4 +1635,6 @@
     <string name="group_leave">Keluar dari playlist</string>
     <string name="group_leave_body">Playlist ini tak lagi muncul di sini. Lagu yang kamu tambahkan tetap ada untuk yang lain.</string>
     <string name="group_error">Tidak dapat menghubungi server. Coba lagi.</string>
+    <string name="playlist_copy_link">Salin link</string>
+    <string name="playlist_link_copied">Link disalin</string>
 </resources>
