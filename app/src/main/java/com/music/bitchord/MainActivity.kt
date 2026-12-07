@@ -2968,6 +2968,7 @@ private fun BitChordApp(
     // so they can never disagree about what is on top.
     val canGoBack = navigator.entries.isNotEmpty() || detailStack.isNotEmpty() ||
         selectedMoodGenre != null || selectedTab != TAB_HOME
+    val backDispatcher = androidx.activity.compose.LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
     val goBack: () -> Unit = {
         if (!navigator.pop() && !viewModel.closeMoodGenre()) selectedTab = TAB_HOME
     }
@@ -4073,6 +4074,10 @@ private fun BitChordApp(
                     // The same step the back gesture takes — see [goBack] —
                     // offered on anything pushed over a tab.
                     onBack = when {
+                        // Replay keeps its own pages (a chart opened from the
+                        // overview): the button takes the same step as the back
+                        // gesture, which Replay answers first when one is open.
+                        route == AppRoute.Replay && backDispatcher != null -> { { backDispatcher.onBackPressed() } }
                         route != null || detail != null || selectedMoodGenre != null -> goBack
                         else -> null
                     },
