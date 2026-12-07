@@ -1014,7 +1014,38 @@ private fun ReleaseHeader(
                     )
                 }
             }
-        } else Box(
+        } else Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        // Spotify's header: the sleeve over a blur of itself, run to the
+        // page's edges and up under the bar, dissolving into the page colour.
+        val topPad = topBarContentPadding()
+        if (page.thumbnailUrl != null && !artFailed && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            AsyncImage(
+                model = page.thumbnailUrl.artworkAt(HEADER_ART_PX),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .layout { measurable, constraints ->
+                        val up = topPad.roundToPx()
+                        val down = 40.dp.roundToPx()
+                        val height = sleeveSize.roundToPx() + up + down
+                        val placeable = measurable.measure(
+                            constraints.copy(minHeight = height, maxHeight = height),
+                        )
+                        layout(constraints.maxWidth, sleeveSize.roundToPx()) { placeable.place(0, -up) }
+                    }
+                    .fillMaxWidth()
+                    .graphicsLayer { alpha = 0.6f; compositingStrategy = CompositingStrategy.Offscreen }
+                    .drawWithContent {
+                        drawContent()
+                        drawRect(
+                            Brush.verticalGradient(0f to Color.Black, 0.55f to Color.Black, 1f to Color.Transparent),
+                            blendMode = BlendMode.DstIn,
+                        )
+                    }
+                    .blur(56.dp, BlurredEdgeTreatment.Rectangle),
+            )
+        }
+        Box(
             Modifier
                 .size(sleeveSize)
                 .shadow(SLEEVE_SHADOW, SLEEVE_SHAPE)
@@ -1051,6 +1082,7 @@ private fun ReleaseHeader(
                     modifier = Modifier.matchParentSize(),
                 )
             }
+        }
         }
 
         Spacer(Modifier.height(20.dp))

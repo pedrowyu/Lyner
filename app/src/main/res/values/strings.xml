@@ -1522,4 +1522,14 @@
     <string name="replay_summary_music_suffix"> in music.</string>
     <string name="lyner_video_blur">Blurred</string>
     <string name="lyner_video_sharp">Without blur</string>
+    <string name="create">Create</string>
+    <string name="create_menu_playlist">Playlist</string>
+    <string name="create_playlist_desc">Make a playlist with your songs</string>
+    <string name="create_souls_desc">See how much you match and get a playlist for two</string>
+    <string name="create_party_desc">Listen together, at the same time</string>
+    <string name="souls_add_songs">Add to this playlist</string>
+    <plurals name="souls_song_count">
+        <item quantity="one">%1$d song</item>
+        <item quantity="other">%1$d songs</item>
+    </plurals>
 </resources>

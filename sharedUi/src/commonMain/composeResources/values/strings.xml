@@ -304,4 +304,5 @@
     <string name="lyner_rated_songs">Rated songs</string>
     <string name="lyner_rated_all">All</string>
     <string name="lyner_rated_empty">Rate a song to see it here</string>
+    <string name="search_prompt">What do you want to listen to?</string>
 </resources>

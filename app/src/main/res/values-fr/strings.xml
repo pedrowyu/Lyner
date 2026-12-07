@@ -1649,4 +1649,14 @@
     <string name="replay_summary_music_suffix">" en musique."</string>
     <string name="lyner_video_blur">Flou</string>
     <string name="lyner_video_sharp">Sans flou</string>
+    <string name="create">Créer</string>
+    <string name="create_menu_playlist">Playlist</string>
+    <string name="create_playlist_desc">Crée une playlist avec tes titres</string>
+    <string name="create_souls_desc">Découvrez à quel point vous vous ressemblez et recevez une playlist à deux</string>
+    <string name="create_party_desc">Écoutez ensemble, en même temps</string>
+    <string name="souls_add_songs">Ajouter à cette playlist</string>
+    <plurals name="souls_song_count">
+        <item quantity="one">%1$d titre</item>
+        <item quantity="other">%1$d titres</item>
+    </plurals>
 </resources>

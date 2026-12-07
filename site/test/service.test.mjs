@@ -72,7 +72,9 @@ test("invite flow, single use, both members see the same result", async () => {
   const ga = await call(e, "GET", "/api/souls/" + p.id, undefined, p.ta);
   const gb = await call(e, "GET", "/api/souls/" + p.id, undefined, p.tb);
   assert.equal(ga.status, 200);
-  assert.deepEqual(ga.body, gb.body);
+  assert.equal(ga.body.you, 0);
+  assert.equal(gb.body.you, 1);
+  assert.deepEqual({ ...ga.body, you: 0 }, { ...gb.body, you: 0 });
   assert.equal((await call(e, "GET", "/api/souls/" + p.id, undefined, "f".repeat(64))).status, 404);
 });
 
@@ -129,4 +131,27 @@ test("rate limit: 90 requests a minute per address", async () => {
   e.clock.t += 60;
   const later = await call(e, "GET", "/api/souls/" + "a".repeat(64), undefined, "b".repeat(64), "9.9.9.9");
   assert.equal(later.status, 404);
+});
+
+test("photos: each member sets their own, and new songs are credited to who added them", async () => {
+  const e = env();
+  const a = await call(e, "POST", "/api/souls", { consent: true, profile: { ...profile("Ana", ["s1", "s2"]), avatar: "https://lh3.googleusercontent.com/ana" } });
+  assert.equal(a.status, 201);
+  assert.deepEqual(a.body.view.avatars, ["https://lh3.googleusercontent.com/ana"]);
+  const b = await call(e, "POST", "/api/souls/accept", { consent: true, profile: profile("Bia", ["s1", "s2"]), invite: a.body.invite });
+  assert.equal(b.status, 201);
+  const id = a.body.view.id;
+  assert.deepEqual(b.body.view.avatars, ["https://lh3.googleusercontent.com/ana", ""]);
+  assert.equal((await call(e, "PUT", `/api/souls/${id}/me`, { avatar: "http://insecure/x" }, b.body.token)).status, 422);
+  const set = await call(e, "PUT", `/api/souls/${id}/me`, { avatar: "https://lh3.googleusercontent.com/bia" }, b.body.token);
+  assert.equal(set.status, 200);
+  assert.deepEqual(set.body.avatars, ["https://lh3.googleusercontent.com/ana", "https://lh3.googleusercontent.com/bia"]);
+  const base = set.body.playlist;
+  const added = { id: "new1", title: "Nova", artist: "X" };
+  const saved = await call(e, "PUT", `/api/souls/${id}/playlist`, { ...base, tracks: [...base.tracks, added] }, b.body.token);
+  assert.equal(saved.status, 200);
+  const last = saved.body.playlist.tracks.at(-1);
+  assert.equal(last.source, "second");
+  assert.deepEqual(saved.body.playlist.tracks.slice(0, -1).map((t) => t.source), base.tracks.map((t) => t.source));
+  assert.equal(saved.body.playlist.revision, base.revision + 1);
 });

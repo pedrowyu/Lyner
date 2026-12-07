@@ -1,6 +1,8 @@
 // The Souls API on Cloudflare (Pages Functions + D1). Same routes, payloads,
 // status codes and limits as backend/souls/service.go, so the Android client
-// works against either. Storage is one D1 row per connection; tokens and the
+// works against either — except the member photos (profile.avatar, view.avatars,
+// view.you and PUT /:id/me), which only this deployment has; the client treats
+// them as optional. Storage is one D1 row per connection; tokens and the
 // invitation are stored only as SHA-256 digests.
 
 import { compare, HistoryError, MaxArtists, MaxTracks } from "./match.js";
@@ -68,8 +70,9 @@ function validTrack(t) {
 }
 
 function validProfile(p) {
-  if (!only(p, ["name", "tracks", "artists"])) return false;
+  if (!only(p, ["name", "tracks", "artists", "avatar"])) return false;
   if (typeof p.name !== "string" || p.name.trim() === "" || !clean(p.name, 120)) return false;
+  if (!httpsArtwork(p.avatar)) return false;
   if (!Array.isArray(p.tracks) || p.tracks.length === 0 || p.tracks.length > MaxTracks) return false;
   if (p.artists !== undefined && p.artists !== null && (!Array.isArray(p.artists) || p.artists.length > MaxArtists)) return false;
   for (const t of p.tracks) if (!validTrack(t) || "source" in t || !isWeight(t.weight)) return false;
@@ -161,8 +164,13 @@ async function authorized(request, env, id) {
   const hash = await digest(token);
   if (hash !== row.token0 && hash !== row.token1) return null;
   if (row.pending !== null && row.expires_at <= now(env)) return null;
+  // Which member is asking: 0 made the invitation, 1 accepted it.
+  row.slot = hash === row.token0 ? 0 : 1;
   return row;
 }
+
+/** The stored view as one member sees it: plus which of the two they are. */
+const viewFor = (view, slot) => ({ ...view, you: slot });
 
 async function create(request, env) {
   const req = await readJson(request);
@@ -172,11 +180,11 @@ async function create(request, env) {
   const count = await env.DB.prepare("SELECT COUNT(*) AS n FROM souls").first();
   if ((count?.n ?? 0) >= MAX_CONNECTIONS) return fail(503, "Souls capacity reached");
   const id = secret(), token = secret(), invite = secret();
-  const view = { id, members: [req.profile.name], expiresAt: now(env) + INVITE_TTL };
+  const view = { id, members: [req.profile.name], avatars: [req.profile.avatar ?? ""], expiresAt: now(env) + INVITE_TTL };
   await env.DB.prepare(
     "INSERT INTO souls (id, view, token0, token1, invite_hash, pending, expires_at, revision) VALUES (?1, ?2, ?3, '', ?4, ?5, ?6, 0)",
   ).bind(id, JSON.stringify(view), await digest(token), await digest(invite), JSON.stringify(req.profile), view.expiresAt).run();
-  return reply(201, { view, token, invite });
+  return reply(201, { view: viewFor(view, 0), token, invite });
 }
 
 async function accept(request, env) {
@@ -203,6 +211,7 @@ async function accept(request, env) {
   const view = {
     id: row.id,
     members: [pending.name, req.profile.name],
+    avatars: [pending.avatar ?? "", req.profile.avatar ?? ""],
     match,
     playlist: { title: pending.name + " + " + req.profile.name, description: "", tracks: match.playlist, revision: 1 },
   };
@@ -213,13 +222,13 @@ async function accept(request, env) {
       "WHERE id = ?3 AND invite_hash = ?4 AND pending IS NOT NULL",
   ).bind(JSON.stringify(view), await digest(token), row.id, hash).run();
   if ((result.meta?.changes ?? 0) !== 1) return fail(404, "Invitation expired or already used");
-  return reply(201, { view, token });
+  return reply(201, { view: viewFor(view, 1), token });
 }
 
 async function get(request, env, id) {
   const row = await authorized(request, env, id);
   if (!row) return fail(404, "Souls not found");
-  return reply(200, JSON.parse(row.view));
+  return reply(200, viewFor(JSON.parse(row.view), row.slot));
 }
 
 async function edit(request, env, id) {
@@ -233,11 +242,14 @@ async function edit(request, env, id) {
   }
   const seen = new Set();
   const tracks = [];
+  const sources = [];
   for (const t of p.tracks ?? []) {
     if (!validTrack(t) || seen.has(t.id)) return fail(422, "Invalid or duplicate track");
     seen.add(t.id);
-    const source = ["both", "first", "second"].includes(t.source) ? t.source : "added";
-    const out = { id: t.id, title: t.title, artist: t.artist ?? "", weight: 0, source };
+    // A track keeps who it came from; a new one is the saver's.
+    const source = ["both", "first", "second", "added"].includes(t.source) ? t.source : null;
+    sources.push(source);
+    const out = { id: t.id, title: t.title, artist: t.artist ?? "", weight: 0, source: source ?? "added" };
     if (t.artwork) out.artwork = t.artwork;
     tracks.push(out);
   }
@@ -246,6 +258,7 @@ async function edit(request, env, id) {
   const view = JSON.parse(row.view);
   if (!view.playlist) return fail(409, "Invitation pending");
   if (p.revision !== row.revision) return fail(409, "Playlist changed; reload and retry");
+  tracks.forEach((t, i) => { if (sources[i] === null) t.source = row.slot === 0 ? "first" : "second"; });
   const playlist = { title: p.title, description: p.description ?? "", tracks, revision: p.revision + 1 };
   if (p.artwork) playlist.artwork = p.artwork;
   view.playlist = playlist;
@@ -254,7 +267,23 @@ async function edit(request, env, id) {
   const result = await env.DB.prepare("UPDATE souls SET view = ?1, revision = ?2 WHERE id = ?3 AND revision = ?4")
     .bind(JSON.stringify(view), playlist.revision, id, p.revision).run();
   if ((result.meta?.changes ?? 0) !== 1) return fail(409, "Playlist changed; reload and retry");
-  return reply(200, view);
+  return reply(200, viewFor(view, row.slot));
+}
+
+/** PUT /api/souls/:id/me — a member's own photo, shown beside the songs they brought. */
+async function me(request, env, id) {
+  const p = await readJson(request);
+  if (!only(p, ["avatar"]) || !httpsArtwork(p.avatar)) return fail(422, "Invalid avatar");
+  const row = await authorized(request, env, id);
+  if (!row) return fail(404, "Souls not found");
+  const view = JSON.parse(row.view);
+  const avatars = Array.isArray(view.avatars) ? view.avatars.slice(0, 2) : [];
+  while (avatars.length < 2) avatars.push("");
+  avatars[row.slot] = p.avatar ?? "";
+  view.avatars = avatars;
+  // Not a playlist edit: the revision stays, so nobody's open edit conflicts.
+  await env.DB.prepare("UPDATE souls SET view = ?1 WHERE id = ?2").bind(JSON.stringify(view), id).run();
+  return reply(200, viewFor(view, row.slot));
 }
 
 async function leave(request, env, id) {
@@ -279,12 +308,13 @@ export async function handle(request, env) {
     }
     if (path === "/api/souls" && method === "POST") return await create(request, env);
     if (path === "/api/souls/accept" && method === "POST") return await accept(request, env);
-    const m = path.match(/^\/api\/souls\/([^/]+)(\/playlist)?$/);
+    const m = path.match(/^\/api\/souls\/([^/]+)(\/playlist|\/me)?$/);
     if (m) {
       const id = m[1];
       if (!m[2] && method === "GET") return await get(request, env, id);
       if (!m[2] && method === "DELETE") return await leave(request, env, id);
-      if (m[2] && method === "PUT") return await edit(request, env, id);
+      if (m[2] === "/playlist" && method === "PUT") return await edit(request, env, id);
+      if (m[2] === "/me" && method === "PUT") return await me(request, env, id);
     }
     return fail(404, "Not found");
   } catch {

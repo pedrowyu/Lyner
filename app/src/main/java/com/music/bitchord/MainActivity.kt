@@ -276,6 +276,8 @@ import com.music.bitchord.ui.components.FloatingBarsTapGuard
 import com.music.bitchord.ui.components.BottomTab
 import com.music.bitchord.ui.components.FLOATING_BAR_MAX_WIDTH
 import com.music.bitchord.ui.components.FloatingBottomBar
+import com.music.bitchord.ui.components.CreateMenu
+import com.music.bitchord.ui.components.CreateOption
 import com.music.bitchord.ui.components.GlassNavBar
 import com.music.bitchord.ui.components.floatingtabbar.rememberFloatingTabBarScrollConnection
 import com.music.bitchord.ui.components.FrostedTopBar
@@ -965,20 +967,22 @@ private fun BitChordApp(
     // An invite is navigation and an action: reveal the Jam settings page now,
     // then let that page join once an account is available. Keeping the code
     // here lets a sign-in round trip return to the invite it started from.
-    LaunchedEffect(incomingJamInvite) {
-        val invite = incomingJamInvite ?: return@LaunchedEffect
-        activeJamInviteCode = invite.code
-        activeJamInviteServer = invite.serverUrl
-        dismissPlayer()
-        replayStory = null
-        showReplayShare = false
-        webSession = null
-        navigator.reset(AppRoute.Settings, AppRoute.ListenTogether)
-        JamInviteLink.handled()
-    }
-    LaunchedEffect(signedIn, activeJamInviteCode) {
-        if (signedIn && activeJamInviteCode != null) {
-            navigator.pushAll(AppRoute.Settings, AppRoute.ListenTogether)
+    Isolated {
+        LaunchedEffect(incomingJamInvite) {
+            val invite = incomingJamInvite ?: return@LaunchedEffect
+            activeJamInviteCode = invite.code
+            activeJamInviteServer = invite.serverUrl
+            dismissPlayer()
+            replayStory = null
+            showReplayShare = false
+            webSession = null
+            navigator.reset(AppRoute.Settings, AppRoute.ListenTogether)
+            JamInviteLink.handled()
+        }
+        LaunchedEffect(signedIn, activeJamInviteCode) {
+            if (signedIn && activeJamInviteCode != null) {
+                navigator.pushAll(AppRoute.Settings, AppRoute.ListenTogether)
+            }
         }
     }
     val account by viewModel.account.collectAsStateWithLifecycle()
@@ -1084,6 +1088,8 @@ private fun BitChordApp(
     // Playlists imported without (or instead of) a YouTube Music account live
     // in the app's own store, and sit on the same shelf as the downloaded ones.
     val localPlaylists by com.music.bitchord.data.spotify.LocalPlaylistStore.playlists.collectAsStateWithLifecycle()
+    // Each Souls pair's playlist, on the Library's Playlists shelf too.
+    val soulsPlaylistItems = rememberSoulsPlaylistItems()
     val localPlaylistItems = localPlaylists.map { playlist ->
         ShelfItem(
             title = playlist.title,
@@ -1101,45 +1107,48 @@ private fun BitChordApp(
     val downloadIdFor: (String?) -> String? = { id ->
         id?.let { Downloads.recordIdOf(it) ?: it }?.takeIf { it in savedCollections }
     }
-    LaunchedEffect(savedDownloads, savedCollections, topDetail?.browseId) {
-        val openPage = topDetail ?: return@LaunchedEffect
-        val open = openPage.browseId
-        // A downloaded playlist's page is a snapshot of the same folder and goes
-        // stale for the same reasons — and it is the one page a delete can empty
-        // out entirely, which is worth saying rather than leaving rows behind
-        // that play nothing.
-        // An album or artist out of one of those folders goes stale with it.
-        val folder = LocalGroups.folderOf(open) ?: open
-        if (openPage.songs !is UiState.Loading &&
-            (folder == "local:downloads" || folder == CACHE_FOLDER_BROWSE_ID || Downloads.recordIdOf(open) != null ||
-                com.music.bitchord.data.spotify.LocalPlaylistStore.getPlaylist(open) != null)
-        ) {
-            viewModel.reloadLocalDetail(open)
+    // In a function of their own: BitChordApp is at the JVM method size limit.
+    Isolated {
+        LaunchedEffect(savedDownloads, savedCollections, topDetail?.browseId) {
+            val openPage = topDetail ?: return@LaunchedEffect
+            val open = openPage.browseId
+            // A downloaded playlist's page is a snapshot of the same folder and goes
+            // stale for the same reasons — and it is the one page a delete can empty
+            // out entirely, which is worth saying rather than leaving rows behind
+            // that play nothing.
+            // An album or artist out of one of those folders goes stale with it.
+            val folder = LocalGroups.folderOf(open) ?: open
+            if (openPage.songs !is UiState.Loading &&
+                (folder == "local:downloads" || folder == CACHE_FOLDER_BROWSE_ID || Downloads.recordIdOf(open) != null ||
+                    com.music.bitchord.data.spotify.LocalPlaylistStore.getPlaylist(open) != null)
+            ) {
+                viewModel.reloadLocalDetail(open)
+            }
         }
-    }
-    // An offline playlist's page is the store's, and follows it: a track
-    // removed from its menu, or a like from the player, leaves no stale row.
-    // Apart from the effect above so a like never re-lists the Downloads folder.
-    LaunchedEffect(topDetail?.browseId, offlinePlaylists) {
-        val openPage = topDetail ?: return@LaunchedEffect
-        if (openPage.songs !is UiState.Loading && OfflinePlaylists.isOfflinePlaylist(openPage.browseId)) {
-            viewModel.reloadLocalDetail(openPage.browseId)
+        // An offline playlist's page is the store's, and follows it: a track
+        // removed from its menu, or a like from the player, leaves no stale row.
+        // Apart from the effect above so a like never re-lists the Downloads folder.
+        LaunchedEffect(topDetail?.browseId, offlinePlaylists) {
+            val openPage = topDetail ?: return@LaunchedEffect
+            if (openPage.songs !is UiState.Loading && OfflinePlaylists.isOfflinePlaylist(openPage.browseId)) {
+                viewModel.reloadLocalDetail(openPage.browseId)
+            }
         }
-    }
-    LaunchedEffect(localMusicFolderUri, filterNonMusicAudio) {
-        val open = topDetail?.browseId
-        if (open == "local:all" || LocalGroups.folderOf(open) == "local:all") {
-            viewModel.reloadLocalDetail(open!!)
+        LaunchedEffect(localMusicFolderUri, filterNonMusicAudio) {
+            val open = topDetail?.browseId
+            if (open == "local:all" || LocalGroups.folderOf(open) == "local:all") {
+                viewModel.reloadLocalDetail(open!!)
+            }
         }
-    }
-    LaunchedEffect(webdavUrl) {
-        if (topDetail?.browseId == com.music.bitchord.data.webdav.WebDavConfig.BROWSE_ID) {
-            viewModel.reloadLocalDetail(com.music.bitchord.data.webdav.WebDavConfig.BROWSE_ID)
+        LaunchedEffect(webdavUrl) {
+            if (topDetail?.browseId == com.music.bitchord.data.webdav.WebDavConfig.BROWSE_ID) {
+                viewModel.reloadLocalDetail(com.music.bitchord.data.webdav.WebDavConfig.BROWSE_ID)
+            }
         }
-    }
-    LaunchedEffect(smbHost) {
-        if (topDetail?.browseId == com.music.bitchord.data.smb.SmbConfig.BROWSE_ID) {
-            viewModel.reloadLocalDetail(com.music.bitchord.data.smb.SmbConfig.BROWSE_ID)
+        LaunchedEffect(smbHost) {
+            if (topDetail?.browseId == com.music.bitchord.data.smb.SmbConfig.BROWSE_ID) {
+                viewModel.reloadLocalDetail(com.music.bitchord.data.smb.SmbConfig.BROWSE_ID)
+            }
         }
     }
     val controller = rememberMediaController()
@@ -1401,8 +1410,6 @@ private fun BitChordApp(
     // and every glass surface on them recompose once per frame for the length of
     // a fold. Keyed on the labels so a locale change still rebuilds it.
     val homeLabel = stringResource(R.string.home)
-    val playLabel = stringResource(R.string.play)
-    val exploreLabel = stringResource(R.string.explore)
     val libraryLabel = stringResource(R.string.library)
     val radioLabel = stringResource(R.string.radio)
     val searchLabel = stringResource(R.string.search)
@@ -1411,15 +1418,22 @@ private fun BitChordApp(
     val queueLabel = stringResource(R.string.queue)
     val sharedLinkLabel = stringResource(R.string.shared_link)
     val openedFileLabel = stringResource(R.string.opened_file)
-    val tabs = remember(homeLabel, exploreLabel, radioLabel, libraryLabel, searchLabel) {
+    // Spotify's order: Home, Search, Library and a + that makes things. The
+    // Search tab is Explore's slot (the field at its top opens the search
+    // screen), and the last slot, where the search circle was, opens the
+    // create menu instead of a page — see [createOpen].
+    val createLabel = stringResource(R.string.create)
+    var createOpen by remember { mutableStateOf(false) }
+    val tabs = remember(homeLabel, searchLabel, radioLabel, libraryLabel, createLabel, createOpen) {
         listOf(
             BottomTab(homeLabel, BitChordIcons.Home),
-            BottomTab(exploreLabel, BitChordIcons.TabExplore),
+            BottomTab(searchLabel, BitChordIcons.TabSearch),
             BottomTab(radioLabel, BitChordIcons.TabRadio),
             BottomTab(libraryLabel, BitChordIcons.TabLibrary),
-            BottomTab(searchLabel, BitChordIcons.TabSearch),
+            BottomTab(createLabel, if (createOpen) com.music.bitchord.ui.icons.SfIcons.Close else BitChordIcons.Plus),
         )
     }
+    BackHandler(enabled = createOpen) { createOpen = false }
 
     val scope = rememberCoroutineScope()
 
@@ -2147,8 +2161,10 @@ private fun BitChordApp(
      * than a running order, and "add Radiohead to the queue" has no answer that
      * isn't a guess — so holding an artist card does nothing, as it did before.
      */
-    val onBrowseLongPress: (ShelfItem) -> Unit = { item ->
+    val onBrowseLongPress: (ShelfItem) -> Unit = onBrowseLongPress@{ item ->
         val id = item.browseId
+        // A Souls card has no YouTube page to act on: it is managed in Souls.
+        if (id?.startsWith(com.music.bitchord.data.souls.SoulsClient.LIBRARY_PREFIX) == true) return@onBrowseLongPress
         val type = id?.let { viewModel.browseTypeOf(it) }
         if (id != null && type != BrowseType.ARTIST) {
             openBrowseMenu(
@@ -2309,6 +2325,11 @@ private fun BitChordApp(
     // card opens the same way from either.
     val onLibraryItemClick: (ShelfItem) -> Unit = { item ->
         item.browseId?.let { id ->
+            if (id.startsWith(com.music.bitchord.data.souls.SoulsClient.LIBRARY_PREFIX)) {
+                com.music.bitchord.data.souls.SoulsClient.openRequest.value = id
+                navigator.push(AppRoute.Souls)
+                return@let
+            }
             if (id == SPOTIFY_BROWSE_ID) {
                 navigator.push(AppRoute.Spotify)
                 return@let
@@ -3156,6 +3177,7 @@ private fun BitChordApp(
                                     } else {
                                         null
                                     },
+                                    downloadedIds = downloadedReleases.mapTo(HashSet()) { it.id },
                                     contentPadding = listPadding,
                                 )
                             }
@@ -3269,7 +3291,8 @@ private fun BitChordApp(
                             )
                         } else if (pageRoute == AppRoute.Souls) {
                             SoulsScreen(contentPadding = listPadding, initialName = ListenTogether.nickname(),
-                                incoming = incomingSoulsInvite, onInviteHandled = { SoulsLinks.pending.value = null }, onPlay = play)
+                                incoming = incomingSoulsInvite, onInviteHandled = { SoulsLinks.pending.value = null }, onPlay = play,
+                                avatar = account?.thumbnailUrl)
                         } else if (pageRoute == AppRoute.ListenTogether) {
                             ListenTogetherScreen(
                                 signedIn = signedIn,
@@ -3686,6 +3709,14 @@ private fun BitChordApp(
                                 onRefresh = { viewModel.refresh(MainViewModel.Feed.EXPLORE) },
                                 pullState = explorePull,
                                 contentPadding = listPadding,
+                                onSearchClick = {
+                                    createOpen = false
+                                    navigator.clear()
+                                    viewModel.closeMoodGenre()
+                                    selectedTab = TAB_SEARCH
+                                    viewModel.onQueryChange("")
+                                    searchFocusRequested = true
+                                },
                             )
                             TAB_SEARCH -> SearchScreen(
                                 query = query,
@@ -3931,6 +3962,8 @@ private fun BitChordApp(
                                 contentPadding = listPadding,
                                 links = libraryLinks(),
                                 deviceItems = libraryDeviceItems(downloadedReleases) + localPlaylistItems,
+                                downloadedIds = downloadedReleases.mapTo(HashSet()) { it.id },
+                                extraPlaylists = soulsPlaylistItems,
                             )
                         }
                     }
@@ -4416,7 +4449,12 @@ private fun BitChordApp(
                 // One tab handler, whichever bar is drawing it.
                 // A tab is a fresh start: everything pushed over the old one —
                 // routes and release pages alike — goes with it.
-                val onTabSelected: (Int) -> Unit = { index ->
+                val onTabSelected: (Int) -> Unit = onTabSelected@{ index ->
+                    if (index == TAB_SEARCH) {
+                        createOpen = !createOpen
+                        return@onTabSelected
+                    }
+                    createOpen = false
                     navigator.clear()
                     viewModel.closeMoodGenre()
                     selectedTab = index
@@ -4445,6 +4483,16 @@ private fun BitChordApp(
                 }
 
                 val miniArtwork = rememberMiniAutoMixArtwork(player.song, player.queue, player.queueIndex)
+                // The + menu, under the bar so its button (now an X) still
+                // closes it, over everything else.
+                MainCreateMenu(
+                    visible = createOpen,
+                    barsHeightPx = floatingBarsHeight.intValue,
+                    onDismiss = { createOpen = false },
+                    onPlaylist = { creatingPlaylist = true },
+                    onSouls = { navigator.push(AppRoute.Souls) },
+                    onParty = { navigator.push(AppRoute.ListenTogether) },
+                )
                 if (glassActive) Column(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
@@ -4459,7 +4507,7 @@ private fun BitChordApp(
                     // and the pair folds together on scroll. See [GlassNavBar].
                     GlassNavBar(
                         tabs = tabs,
-                        selectedIndex = selectedTab,
+                        selectedIndex = if (selectedTab == TAB_SEARCH) TAB_EXPLORE else selectedTab,
                         onTabSelected = onTabSelected,
                         scrollConnection = navBarScroll,
                         song = player.song,
@@ -4527,7 +4575,7 @@ private fun BitChordApp(
                     }
                     FloatingBottomBar(
                         tabs = tabs,
-                        selectedIndex = selectedTab,
+                        selectedIndex = if (selectedTab == TAB_SEARCH) TAB_EXPLORE else selectedTab,
                         hazeState = hazeState,
                         onTabSelected = onTabSelected,
                         onActiveTabTap = onActiveTabTap,
@@ -6746,3 +6794,64 @@ private suspend fun LazyListState.scrollToTopEased() {
 
 /** Safely converts a nullable Float to non-null, defaulting to 0f for null. */
 private fun Float?.orZero(): Float = this ?: 0f
+
+
+/** Each Souls pair's playlist as a Library card. Kept out of [BitChordApp], which is at the JVM's method size limit. */
+@Composable
+private fun rememberSoulsPlaylistItems(): List<ShelfItem> {
+    val context = LocalContext.current
+    val revision by com.music.bitchord.data.souls.SoulsClient.changed.collectAsStateWithLifecycle()
+    val members by produceState(emptyList<com.music.bitchord.data.souls.SoulsMember>(), revision) {
+        value = runCatching { com.music.bitchord.data.souls.SoulsClient.members(context) }.getOrDefault(emptyList())
+    }
+    return remember(members) {
+        members.map { m ->
+            ShelfItem(
+                title = m.label.ifBlank { "Souls" },
+                subtitle = "Souls",
+                thumbnailUrl = null,
+                videoId = null,
+                browseId = com.music.bitchord.data.souls.SoulsClient.libraryId(m),
+            )
+        }
+    }
+}
+
+/** The + menu's contents. Its own function for the same reason as [rememberSoulsPlaylistItems]. */
+@Composable
+private fun MainCreateMenu(
+    visible: Boolean,
+    barsHeightPx: Int,
+    onDismiss: () -> Unit,
+    onPlaylist: () -> Unit,
+    onSouls: () -> Unit,
+    onParty: () -> Unit,
+) {
+    val barsHeight = with(LocalDensity.current) { barsHeightPx.toDp() }
+    CreateMenu(
+        visible = visible,
+        bottomInset = barsHeight,
+        onDismiss = onDismiss,
+        options = listOf(
+            CreateOption(
+                title = stringResource(R.string.create_menu_playlist),
+                subtitle = stringResource(R.string.create_playlist_desc),
+                icon = com.music.bitchord.ui.icons.SfIcons.MusicNote,
+                onClick = onPlaylist,
+            ),
+            CreateOption(
+                title = "Souls",
+                subtitle = stringResource(R.string.create_souls_desc),
+                icon = null,
+                mark = "s.",
+                onClick = onSouls,
+            ),
+            CreateOption(
+                title = "Party",
+                subtitle = stringResource(R.string.create_party_desc),
+                icon = Icons.Rounded.People,
+                onClick = onParty,
+            ),
+        ),
+    )
+}

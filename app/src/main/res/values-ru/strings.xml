@@ -1687,4 +1687,14 @@
     <string name="replay_summary_music_suffix">" в музыке."</string>
     <string name="lyner_video_blur">Размыто</string>
     <string name="lyner_video_sharp">Без размытия</string>
+    <string name="create">Создать</string>
+    <string name="create_menu_playlist">Плейлист</string>
+    <string name="create_playlist_desc">Создайте плейлист из своих треков</string>
+    <string name="create_souls_desc">Узнайте, насколько совпадают ваши вкусы, и получите общий плейлист</string>
+    <string name="create_party_desc">Слушайте вместе, одновременно</string>
+    <string name="souls_add_songs">Добавить в этот плейлист</string>
+    <plurals name="souls_song_count">
+        <item quantity="one">%1$d трек</item>
+        <item quantity="other">%1$d треков</item>
+    </plurals>
 </resources>

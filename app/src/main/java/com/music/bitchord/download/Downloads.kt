@@ -1183,20 +1183,37 @@ object Downloads {
         _active.update { it + (id to DownloadState.Running(0f)) }
         DownloadSession.running(id, 0f)
 
-        try {
-            val plan = prepare(context, song)
-            // The manager is showing the row that was tapped, which for a music
-            // video is the wrong title and the wrong cover for the file actually
-            // being written. Corrected here rather than left to disagree with
-            // the notification and with the Downloads page afterwards.
-            DownloadSession.retitle(id, plan.track)
-            transfer(context, song, plan)
-        } catch (e: CancellationException) {
-            clear(id)
-            throw e
-        } catch (e: Exception) {
-            Log.w(TAG, "download failed for $id: ${e.message}", e)
-            fail(id, e.friendly())
+        // In a long batch a few tracks hit a dropped connection or a stream
+        // YouTube turns away once and serves the next time, so a failure is
+        // tried again twice, after a pause, before it is reported. A full or
+        // missing storage won't change by waiting, so that one isn't.
+        var attempt = 0
+        while (true) {
+            try {
+                val plan = prepare(context, song)
+                // The manager is showing the row that was tapped, which for a music
+                // video is the wrong title and the wrong cover for the file actually
+                // being written. Corrected here rather than left to disagree with
+                // the notification and with the Downloads page afterwards.
+                DownloadSession.retitle(id, plan.track)
+                transfer(context, song, plan)
+                break
+            } catch (e: CancellationException) {
+                clear(id)
+                throw e
+            } catch (e: Exception) {
+                attempt++
+                if (attempt <= DOWNLOAD_RETRIES && storageFailureMessage(e) == null) {
+                    Log.w(TAG, "download attempt $attempt failed for $id, retrying: ${e.message}")
+                    _active.update { it + (id to DownloadState.Running(0f)) }
+                    DownloadSession.running(id, 0f)
+                    kotlinx.coroutines.delay(attempt * 4_000L)
+                    continue
+                }
+                Log.w(TAG, "download failed for $id: ${e.message}", e)
+                fail(id, e.friendly())
+                break
+            }
         }
     }
 
@@ -1773,6 +1790,9 @@ object Downloads {
         }
         _active.update { it - videoId }
     }
+
+    /** How many more times a failed track is tried before it is reported. */
+    private const val DOWNLOAD_RETRIES = 2
 
     private fun fail(videoId: String, reason: String) {
         synchronized(lock) {

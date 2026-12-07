@@ -118,6 +118,14 @@ fun LibraryScreen(
      * whole. Left off the page entirely while there are none.
      */
     deviceItems: List<ShelfItem>,
+    /**
+     * The browse ids of playlists and albums downloaded whole. Their cards in
+     * the Library's own shelves wear a download mark, and they are left off
+     * the On device shelf, so a downloaded playlist shows up once.
+     */
+    downloadedIds: Set<String> = emptySet(),
+    /** Cards put at the front of the Playlists shelf: the Souls playlists. */
+    extraPlaylists: List<ShelfItem> = emptyList(),
     /** The big "Library" heading; the desktop's pages carry none. */
     showTitle: Boolean = true,
 ) {
@@ -210,9 +218,16 @@ fun LibraryScreen(
             if (links.isNotEmpty()) {
                 item(key = "links") { LibraryLinkList(links = links, onClick = onShelfItemClick) }
             }
-            if (deviceItems.isNotEmpty()) {
+            // Only what the Library's own shelves don't already show: offline,
+            // when they can't load, every download is still listed here.
+            val inLibrary = (state as? UiState.Success)?.data?.shelves.orEmpty()
+                .flatMap { it.items }.mapNotNull { it.browseId?.let(::releaseKey) }.toSet()
+            val deviceOnly = if (!signedIn) deviceItems
+                else deviceItems.filterNot { item -> item.browseId?.let(::releaseKey)?.let { it in inLibrary } == true }
+            val downloaded = downloadedIds.map(::releaseKey).toSet()
+            if (deviceOnly.isNotEmpty()) {
                 item(key = "shelf:$onDevice") {
-                    val onDeviceShelf = HomeShelf(title = onDevice, items = deviceItems)
+                    val onDeviceShelf = HomeShelf(title = onDevice, items = deviceOnly)
                     LibraryGridShelf(
                         shelf = onDeviceShelf,
                         onItemClick = onShelfItemClick,
@@ -223,7 +238,7 @@ fun LibraryScreen(
             }
             if (!signedIn) {
                 item(key = "shelf:$PLAYLISTS") {
-                    val emptyPlaylists = HomeShelf(PLAYLISTS, emptyList())
+                    val emptyPlaylists = HomeShelf(PLAYLISTS, extraPlaylists)
                     PlaylistShelf(
                         shelf = emptyPlaylists,
                         onItemClick = onShelfItemClick,
@@ -255,7 +270,7 @@ fun LibraryScreen(
                     val shelves = state.data.shelves
                     if (shelves.none { it.title == PLAYLISTS }) {
                         item(key = "shelf:$PLAYLISTS") {
-                            val emptyPlaylists = HomeShelf(PLAYLISTS, emptyList())
+                            val emptyPlaylists = HomeShelf(PLAYLISTS, extraPlaylists)
                             PlaylistShelf(
                                 shelf = emptyPlaylists,
                                 onItemClick = onShelfItemClick,
@@ -270,6 +285,7 @@ fun LibraryScreen(
                         item(key = "shelf:${shelf.title}") {
                             if (shelf.title == PLAYLISTS) {
                                 val pinnedFirst = shelf.pinnedFirst(pinnedPlaylists)
+                                    .let { it.copy(items = extraPlaylists + it.items) }
                                 PlaylistShelf(
                                     shelf = pinnedFirst,
                                     onItemClick = onShelfItemClick,
@@ -278,6 +294,7 @@ fun LibraryScreen(
                                     onImportSpotifyPlaylist = onImportSpotifyPlaylist,
                                     onShowAll = { onShowAll(pinnedFirst) },
                                     pinnedPlaylists = pinnedPlaylists,
+                                    downloaded = downloaded,
                                 )
                             } else {
                                 LibraryGridShelf(
@@ -285,6 +302,7 @@ fun LibraryScreen(
                                     onItemClick = onShelfItemClick,
                                     onItemLongPress = onShelfItemLongPress,
                                     onShowAll = { onShowAll(shelf) },
+                                    downloaded = downloaded,
                                 )
                             }
                         }
@@ -377,6 +395,7 @@ private fun PlaylistShelf(
     onImportSpotifyPlaylist: (() -> Unit)? = null,
     onShowAll: () -> Unit,
     pinnedPlaylists: List<String> = emptyList(),
+    downloaded: Set<String> = emptySet(),
 ) {
     val creationCards: @Composable () -> Unit = {
         Row(horizontalArrangement = Arrangement.spacedBy(LIBRARY_GRID_SPACING)) {
@@ -406,6 +425,7 @@ private fun PlaylistShelf(
         onItemLongPress = onItemLongPress,
         onShowAll = onShowAll,
         pinnedPlaylists = pinnedPlaylists,
+        downloaded = downloaded,
         leadingCard = if (!hasPlaylists) creationCards else null,
         trailingCard = if (hasPlaylists) creationCards else null,
     )
@@ -433,6 +453,7 @@ internal fun LibraryGridShelf(
     leadingCard: (@Composable () -> Unit)? = null,
     trailingCard: (@Composable () -> Unit)? = null,
     pinnedPlaylists: List<String> = emptyList(),
+    downloaded: Set<String> = emptySet(),
 ) {
     val extraCount = (if (leadingCard != null) 1 else 0) + (if (trailingCard != null) 1 else 0)
     val visibleItems = shelf.items.take((LIBRARY_ROW_MAX_ITEMS - extraCount).coerceAtLeast(0))
@@ -456,6 +477,7 @@ internal fun LibraryGridShelf(
                     onClick = { onItemClick(item) },
                     onLongPress = { onItemLongPress(item) },
                     isPinned = item.browseId != null && item.browseId in pinnedPlaylists,
+                    isDownloaded = item.browseId?.let(::releaseKey)?.let { it in downloaded } == true,
                 )
             }
             trailingCard?.let { card -> item(key = "trailing") { card() } }
@@ -492,7 +514,9 @@ fun LibraryGridPage(
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
     onNewPlaylist: (() -> Unit)? = null,
+    downloadedIds: Set<String> = emptySet(),
 ) {
+    val downloaded = remember(downloadedIds) { downloadedIds.map(::releaseKey).toSet() }
     // Re-read live rather than trusting [shelf] to already be sorted: this page
     // is opened from a snapshot (see `AppRoute.LibraryShowAll`), and a
     // pin toggled from this page's own long-press menu must move the card
@@ -531,6 +555,7 @@ fun LibraryGridPage(
                     onLongPress = { onItemLongPress(item) },
                     modifier = Modifier.fillMaxWidth(),
                     isPinned = item.browseId != null && item.browseId in pinnedPlaylists,
+                    isDownloaded = item.browseId?.let(::releaseKey)?.let { it in downloaded } == true,
                 )
             }
         }
@@ -568,3 +593,10 @@ private fun HomeShelf.sortedForLibrary(sort: LibrarySort): HomeShelf = when (sor
 
 /** The library feed whose cards are the account's own — see [PlaylistShelf]. */
 private const val PLAYLISTS = YtMusicRepository.PLAYLISTS_SHELF
+
+/**
+ * One key for a release however it is addressed: its playlist page ("VLPL…"),
+ * its bare id ("PL…") or its downloaded copy ("local:playlist:PL…").
+ */
+internal fun releaseKey(browseId: String): String =
+    browseId.removePrefix("local:playlist:").removePrefix("VL")
