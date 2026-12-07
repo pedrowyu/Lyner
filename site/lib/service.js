@@ -16,9 +16,9 @@ const RATE_PER_MINUTE = 90;
 const SECRET = /^[a-f0-9]{64}$/;
 const encoder = new TextEncoder();
 
-const now = (env) => (env.NOW ? env.NOW() : Math.floor(Date.now() / 1000));
+export const now = (env) => (env.NOW ? env.NOW() : Math.floor(Date.now() / 1000));
 
-function reply(status, value) {
+export function reply(status, value) {
   return new Response(JSON.stringify(value), {
     status,
     headers: {
@@ -28,30 +28,30 @@ function reply(status, value) {
     },
   });
 }
-const fail = (status, message) => reply(status, { message });
+export const fail = (status, message) => reply(status, { message });
 
-function secret() {
+export function secret() {
   const bytes = new Uint8Array(32);
   crypto.getRandomValues(bytes);
   return [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-async function digest(value) {
+export async function digest(value) {
   const hash = await crypto.subtle.digest("SHA-256", encoder.encode(value));
   return [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
 const bytes = (s) => encoder.encode(s).length;
-const clean = (v, n) => typeof v === "string" && bytes(v) <= n && !v.includes("\0");
+export const clean = (v, n) => typeof v === "string" && bytes(v) <= n && !v.includes("\0");
 const isWeight = (w) => Number.isSafeInteger(w) && w > 0 && w <= 315360000000;
 
 /** Exactly these keys, like Go's DisallowUnknownFields. */
-function only(obj, keys) {
+export function only(obj, keys) {
   return obj !== null && typeof obj === "object" && !Array.isArray(obj) &&
     Object.keys(obj).every((k) => keys.includes(k));
 }
 
-function httpsArtwork(v) {
+export function httpsArtwork(v) {
   if (v === undefined || v === "") return true;
   if (typeof v !== "string" || v.length > 2048) return false;
   try {
@@ -62,7 +62,7 @@ function httpsArtwork(v) {
   }
 }
 
-function validTrack(t) {
+export function validTrack(t) {
   return only(t, ["id", "title", "artist", "artwork", "weight", "source"]) &&
     typeof t.id === "string" && t.id.trim() !== "" && clean(t.id, 128) &&
     typeof t.title === "string" && t.title.trim() !== "" && clean(t.title, 500) &&
@@ -106,7 +106,7 @@ function imageSize(data, kind) {
   return null;
 }
 
-function validCover(v) {
+export function validCover(v) {
   if (v === undefined || v === "") return true;
   if (typeof v !== "string") return false;
   const comma = v.indexOf(",");
@@ -123,7 +123,7 @@ function validCover(v) {
   return !!size && size[0] > 0 && size[1] > 0 && size[0] <= 2048 && size[1] <= 2048;
 }
 
-async function readJson(request) {
+export async function readJson(request) {
   const length = Number(request.headers.get("Content-Length") ?? 0);
   if (length > MAX_BODY) return undefined;
   const text = await request.text();
@@ -136,7 +136,7 @@ async function readJson(request) {
 }
 
 /** 90 requests a minute per address; health checks are free. */
-async function limited(request, env) {
+export async function limited(request, env) {
   const ip = request.headers.get("CF-Connecting-IP") ?? "local";
   const window = Math.floor(now(env) / 60);
   const row = await env.DB.prepare(

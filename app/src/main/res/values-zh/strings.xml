@@ -1624,4 +1624,17 @@
         <item quantity="one">%1$d 首歌曲</item>
         <item quantity="other">%1$d 首歌曲</item>
     </plurals>
+    <string name="group_title">协作歌单</string>
+    <string name="group_desc">和朋友一起创建歌单：每个人都能添加歌曲，每首歌都会显示是谁添加的。</string>
+    <string name="group_create">创建歌单</string>
+    <string name="group_yours">你的协作歌单</string>
+    <string name="group_invite">邀请</string>
+    <string name="group_invite_text">来加入我在 Lyner 上的协作歌单：%1$s</string>
+    <string name="group_join">加入歌单</string>
+    <string name="group_join_prompt">你被邀请加入一个协作歌单。</string>
+    <string name="group_leave">退出歌单</string>
+    <string name="group_leave_body">它将不再显示在这里。你添加的歌曲会为其他人保留。</string>
+    <string name="group_error">无法连接服务器，请重试。</string>
+    <string name="playlist_copy_link">复制链接</string>
+    <string name="playlist_link_copied">已复制链接</string>
 </resources>

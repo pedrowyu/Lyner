@@ -1500,4 +1500,17 @@
         <item quantity="one">%1$d곡</item>
         <item quantity="other">%1$d곡</item>
     </plurals>
+    <string name="group_title">공동 플레이리스트</string>
+    <string name="group_desc">친구들과 플레이리스트를 만들어 보세요. 모두가 곡을 추가할 수 있고, 곡마다 누가 추가했는지 보여요.</string>
+    <string name="group_create">플레이리스트 만들기</string>
+    <string name="group_yours">내 공동 플레이리스트</string>
+    <string name="group_invite">초대</string>
+    <string name="group_invite_text">Lyner에서 내 공동 플레이리스트에 참여해 줘: %1$s</string>
+    <string name="group_join">플레이리스트 참여</string>
+    <string name="group_join_prompt">공동 플레이리스트에 초대받았어요.</string>
+    <string name="group_leave">플레이리스트 나가기</string>
+    <string name="group_leave_body">여기에 더 이상 표시되지 않아요. 추가한 곡은 다른 사람들에게 남아요.</string>
+    <string name="group_error">서버에 연결할 수 없어요. 다시 시도해 주세요.</string>
+    <string name="playlist_copy_link">링크 복사</string>
+    <string name="playlist_link_copied">링크를 복사했어요</string>
 </resources>

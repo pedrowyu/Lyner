@@ -239,7 +239,7 @@ internal object SoulsClient {
                 artist = t.optString("artist"), thumbnailUrl = art(t.optString("artwork")).takeIf { it.isNotEmpty() })
         }
     }
-    private suspend fun request(origin: String, path: String, method: String = "GET",
+    internal suspend fun request(origin: String, path: String, method: String = "GET",
         body: JSONObject? = null, token: String? = null): JSONObject = withContext(Dispatchers.IO) {
         require(SoulsLinks.origin(origin) == origin)
         val c = URL(origin + path).openConnection() as HttpURLConnection

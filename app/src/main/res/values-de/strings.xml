@@ -1653,4 +1653,17 @@
         <item quantity="one">%1$d Song</item>
         <item quantity="other">%1$d Songs</item>
     </plurals>
+    <string name="group_title">Gemeinsame Playlist</string>
+    <string name="group_desc">Erstelle eine Playlist mit deinen Freunden: Alle fügen Songs hinzu, und bei jedem steht, wer ihn mitgebracht hat.</string>
+    <string name="group_create">Playlist erstellen</string>
+    <string name="group_yours">Deine gemeinsamen Playlists</string>
+    <string name="group_invite">Einladen</string>
+    <string name="group_invite_text">Mach mit bei meiner gemeinsamen Playlist auf Lyner: %1$s</string>
+    <string name="group_join">Playlist beitreten</string>
+    <string name="group_join_prompt">Du wurdest zu einer gemeinsamen Playlist eingeladen.</string>
+    <string name="group_leave">Playlist verlassen</string>
+    <string name="group_leave_body">Sie wird hier nicht mehr angezeigt. Deine Songs bleiben für die anderen.</string>
+    <string name="group_error">Server nicht erreichbar. Versuch es noch einmal.</string>
+    <string name="playlist_copy_link">Link kopieren</string>
+    <string name="playlist_link_copied">Link kopiert</string>
 </resources>

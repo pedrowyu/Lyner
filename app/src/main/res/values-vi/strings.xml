@@ -1564,4 +1564,17 @@
         <item quantity="one">%1$d bài hát</item>
         <item quantity="other">%1$d bài hát</item>
     </plurals>
+    <string name="group_title">Danh sách phát cộng tác</string>
+    <string name="group_desc">Tạo danh sách phát cùng bạn bè: mọi người cùng thêm bài, và mỗi bài cho biết ai đã thêm.</string>
+    <string name="group_create">Tạo danh sách phát</string>
+    <string name="group_yours">Danh sách phát cộng tác của bạn</string>
+    <string name="group_invite">Mời</string>
+    <string name="group_invite_text">Tham gia danh sách phát cộng tác của mình trên Lyner: %1$s</string>
+    <string name="group_join">Tham gia danh sách phát</string>
+    <string name="group_join_prompt">Bạn được mời vào một danh sách phát cộng tác.</string>
+    <string name="group_leave">Rời danh sách phát</string>
+    <string name="group_leave_body">Danh sách sẽ không còn hiện ở đây. Bài bạn đã thêm vẫn còn cho người khác.</string>
+    <string name="group_error">Không kết nối được máy chủ. Hãy thử lại.</string>
+    <string name="playlist_copy_link">Sao chép liên kết</string>
+    <string name="playlist_link_copied">Đã sao chép liên kết</string>
 </resources>

@@ -112,12 +112,12 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 
-private val SoulsInk = Color(0xFF0B0612)
-private val SoulsSurface = Color(0xFF1A1027)
-private val SoulsRaised = Color(0xFF26163A)
-private val SoulsLavender = Color(0xFFD8B4FE)
-private val SoulsViolet = Color(0xFF8B5CF6)
-private val SoulsError = Color(0xFFFDA4AF)
+internal val SoulsInk = Color(0xFF0B0612)
+internal val SoulsSurface = Color(0xFF1A1027)
+internal val SoulsRaised = Color(0xFF26163A)
+internal val SoulsLavender = Color(0xFFD8B4FE)
+internal val SoulsViolet = Color(0xFF8B5CF6)
+internal val SoulsError = Color(0xFFFDA4AF)
 
 /** Where the service stands, checked when the page opens and on retry. */
 private sealed interface SoulsHealth {
@@ -577,7 +577,7 @@ internal fun SoulsScreen(
     )
 }
 
-private fun readCover(context: Context, uri: android.net.Uri): String {
+internal fun readCover(context: Context, uri: android.net.Uri): String {
     val bytes = context.contentResolver.openInputStream(uri)?.use { input ->
         val output = java.io.ByteArrayOutputStream()
         val buffer = ByteArray(8192)
@@ -598,7 +598,7 @@ private fun readCover(context: Context, uri: android.net.Uri): String {
 }
 
 @Composable
-private fun Panel(content: @Composable () -> Unit) {
+internal fun Panel(content: @Composable () -> Unit) {
     Column(
         Modifier
             .fillMaxWidth()
@@ -916,6 +916,11 @@ private fun PlaylistView(
         IconButton(enabled = !busy, onClick = onEdit) {
             Icon(Icons.Rounded.Edit, contentDescription = stringResource(R.string.souls_edit_playlist), tint = SoulsLavender)
         }
+        IconButton(onClick = {
+            sharePlaylistCard(playlist, "Souls • " + listOf(nameAt(0), nameAt(1)).filter { it.isNotBlank() }.joinToString(" & "))
+        }) {
+            Icon(Icons.Rounded.Share, contentDescription = stringResource(R.string.share), tint = SoulsLavender)
+        }
         Spacer(Modifier.weight(1f))
         IconButton(
             onClick = { onPlay(0) },
@@ -966,7 +971,7 @@ private fun PlaylistView(
 
 /** Round photos, overlapping, with the first letter of the name where there is no photo. */
 @Composable
-private fun MemberFaces(faces: List<Pair<String, String>>, size: androidx.compose.ui.unit.Dp) {
+internal fun MemberFaces(faces: List<Pair<String, String>>, size: androidx.compose.ui.unit.Dp) {
     Row(horizontalArrangement = Arrangement.spacedBy(-(size / 3))) {
         faces.forEach { (url, name) ->
             Box(
@@ -991,7 +996,7 @@ private fun MemberFaces(faces: List<Pair<String, String>>, size: androidx.compos
 }
 
 /** Runs past the page's side padding of [gutter], to the screen's edges. */
-private fun Modifier.fullBleed(gutter: androidx.compose.ui.unit.Dp) = layout { measurable, constraints ->
+internal fun Modifier.fullBleed(gutter: androidx.compose.ui.unit.Dp) = layout { measurable, constraints ->
     val extra = (gutter * 2).roundToPx()
     val width = constraints.maxWidth + extra
     val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
@@ -999,7 +1004,7 @@ private fun Modifier.fullBleed(gutter: androidx.compose.ui.unit.Dp) = layout { m
 }
 
 @Composable
-private fun PlaylistEditor(
+internal fun PlaylistEditor(
     editing: JSONObject,
     busy: Boolean,
     coverProblem: Int?,
@@ -1122,7 +1127,7 @@ private fun soulsPhrase(percent: Int): Int = when {
 }
 
 @Composable
-private fun SoulsArtwork(
+internal fun SoulsArtwork(
     value: String,
     modifier: Modifier = Modifier,
     circular: Boolean = false,
@@ -1160,4 +1165,31 @@ private fun SoulsArtwork(
             else -> Text("souls.", color = Color(0xFFE9D5FF), fontWeight = FontWeight.Bold, fontSize = 18.sp)
         }
     }
+}
+
+/** Opens the share card for a Souls or collaborative playlist. */
+internal fun sharePlaylistCard(playlist: JSONObject, subtitle: String, link: String? = null) {
+    val tracks = playlist.optJSONArray("tracks") ?: JSONArray()
+    val rows = (0 until tracks.length()).map { tracks.getJSONObject(it) }
+    val art = playlist.optString("artwork")
+    val firstArt = rows.firstNotNullOfOrNull { r -> SoulsClient.safeArtwork(r.optString("artwork")).takeIf { it.isNotBlank() } }
+    val picked = if (art.startsWith("data:image/")) runCatching {
+        val data = Base64.decode(art.substringAfter(','), Base64.DEFAULT)
+        BitmapFactory.decodeByteArray(data, 0, data.size)
+    }.getOrNull() else null
+    com.music.bitchord.ui.share.PlaylistShare.open(
+        com.music.bitchord.ui.share.PlaylistShareRequest(
+            title = playlist.optString("title"),
+            subtitle = subtitle,
+            coverUrl = SoulsClient.safeArtwork(art).takeIf { it.isNotBlank() } ?: firstArt,
+            coverBitmap = picked,
+            tracks = rows.take(4).map {
+                com.music.bitchord.ui.share.PlaylistShareTrack(
+                    it.optString("title"), it.optString("artist"),
+                    SoulsClient.safeArtwork(it.optString("artwork")).takeIf { a -> a.isNotBlank() },
+                )
+            },
+            link = link,
+        ),
+    )
 }

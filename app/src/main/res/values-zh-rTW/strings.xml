@@ -1624,4 +1624,17 @@
         <item quantity="one">%1$d 首歌曲</item>
         <item quantity="other">%1$d 首歌曲</item>
     </plurals>
+    <string name="group_title">協作播放清單</string>
+    <string name="group_desc">和朋友一起建立播放清單：每個人都能新增歌曲，每首歌都會顯示是誰新增的。</string>
+    <string name="group_create">建立播放清單</string>
+    <string name="group_yours">你的協作播放清單</string>
+    <string name="group_invite">邀請</string>
+    <string name="group_invite_text">來加入我在 Lyner 上的協作播放清單：%1$s</string>
+    <string name="group_join">加入播放清單</string>
+    <string name="group_join_prompt">你受邀加入一個協作播放清單。</string>
+    <string name="group_leave">退出播放清單</string>
+    <string name="group_leave_body">它將不再顯示在這裡。你新增的歌曲會為其他人保留。</string>
+    <string name="group_error">無法連線到伺服器，請再試一次。</string>
+    <string name="playlist_copy_link">複製連結</string>
+    <string name="playlist_link_copied">已複製連結</string>
 </resources>
