@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.player
 
+import androidx.compose.material.icons.rounded.ContentCopy
 import android.content.Intent
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
@@ -301,17 +302,22 @@ internal fun AndroidLyricsShareSheet(
                 }
             }
 
-            // Opens as a story; this switches between the two shapes.
+            // Lyner: copy the picked lines as text (in place of the story/card
+            // switch), for captions, edits and messages.
+            val clipboardContext = androidx.compose.ui.platform.LocalContext.current
             ShareAction(
-                label = stringResource(if (story) R.string.lyrics_share_story_revert else R.string.lyrics_share_story),
-                icon = if (story) Icons.Rounded.Image else ImageVector.vectorResource(R.drawable.ic_instagram),
+                label = stringResource(R.string.lyrics_copy),
+                icon = Icons.Rounded.ContentCopy,
                 accent = false,
-                enabled = image != null,
+                enabled = request.lines.isNotEmpty(),
                 plainFill = PlainFill,
                 modifier = Modifier.fillMaxWidth(),
                 onClick = {
                     haptics.play(Haptic.Tap)
-                    story = !story
+                    val text = request.lines.filterNot { it.isGap }.joinToString("\n") { it.text }
+                    clipboardContext.getSystemService(android.content.ClipboardManager::class.java)
+                        ?.setPrimaryClip(android.content.ClipData.newPlainText(request.song.title, text))
+                    android.widget.Toast.makeText(clipboardContext, clipboardContext.getString(R.string.lyrics_copied), android.widget.Toast.LENGTH_SHORT).show()
                 },
             )
 
