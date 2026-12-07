@@ -976,7 +976,10 @@ private fun BitChordApp(
         // The share card any playlist page asks for (see PlaylistShare).
         com.music.bitchord.ui.share.PlaylistShareHost()
         // Lyner profiles: loaded once, and a profile link opens the page.
-        LaunchedEffect(Unit) { runCatching { com.music.bitchord.data.profile.ProfileClient.load(context) } }
+        LaunchedEffect(Unit) {
+            runCatching { com.music.bitchord.data.profile.ProfileClient.load(context) }
+            com.music.bitchord.data.profile.ProfileClient.autoSignIn(context)
+        }
         val profileRequest by com.music.bitchord.data.profile.ProfileClient.openRequest.collectAsStateWithLifecycle()
         LaunchedEffect(profileRequest) {
             if (profileRequest != null && navigator.entries.lastOrNull()?.route != AppRoute.Profile) {
@@ -6873,6 +6876,22 @@ private fun rememberSoulsPlaylistItems(): List<ShelfItem> {
     }
     val groupLabel = stringResource(R.string.group_title)
     val covers by com.music.bitchord.data.souls.LibraryCovers.changed.collectAsStateWithLifecycle()
+    // Covers are fetched for every card as the list loads, so a fresh install
+    // (or a pair never opened on this phone) shows its picture straight away.
+    LaunchedEffect(members, groups) {
+        members.forEach { m ->
+            runCatching {
+                val view = com.music.bitchord.data.souls.SoulsClient.get(m)
+                com.music.bitchord.data.souls.LibraryCovers.remember(context, com.music.bitchord.data.souls.SoulsClient.libraryId(m), view.optJSONObject("playlist"))
+            }
+        }
+        groups.forEach { g ->
+            runCatching {
+                val view = com.music.bitchord.data.souls.GroupsClient.get(g)
+                com.music.bitchord.data.souls.LibraryCovers.remember(context, com.music.bitchord.data.souls.GroupsClient.libraryId(g), view.optJSONObject("playlist"))
+            }
+        }
+    }
     return remember(members, groups, groupLabel, covers) {
         groups.map { g ->
             ShelfItem(

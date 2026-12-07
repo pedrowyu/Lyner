@@ -96,6 +96,21 @@ internal object ProfileClient {
 
     suspend fun switchTo(context: Context, id: String) = save(context, accounts.value, id)
 
+    /**
+     * Brings the profile back on its own: the profile belongs to the Google
+     * account, so a phone that already has the Drive grant (the backup's, or
+     * one left from before a reinstall) signs in without asking. Shows nothing:
+     * when Google wants a screen, the profile page offers the button instead.
+     */
+    suspend fun autoSignIn(context: Context) {
+        if (accounts.value.isNotEmpty()) return
+        val account = com.music.bitchord.data.backup.DriveBackup.settings.value.account
+        val outcome = runCatching { com.music.bitchord.data.backup.DriveAuth.authorize(context, account) }.getOrNull()
+        if (outcome is com.music.bitchord.data.backup.DriveAuth.Outcome.Granted) {
+            runCatching { signIn(context, outcome.accessToken) }
+        }
+    }
+
     suspend fun signOut(context: Context, account: ProfileAccount) {
         runCatching { SoulsClient.request(origin(context), "/api/profiles/session", "DELETE", token = account.session) }
         val rest = accounts.value.filterNot { it.id == account.id }
