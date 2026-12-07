@@ -124,6 +124,8 @@ fun LibraryScreen(
      * the On device shelf, so a downloaded playlist shows up once.
      */
     downloadedIds: Set<String> = emptySet(),
+    /** Cards put at the front of the Playlists shelf: the Souls playlists. */
+    extraPlaylists: List<ShelfItem> = emptyList(),
     /** The big "Library" heading; the desktop's pages carry none. */
     showTitle: Boolean = true,
 ) {
@@ -236,7 +238,7 @@ fun LibraryScreen(
             }
             if (!signedIn) {
                 item(key = "shelf:$PLAYLISTS") {
-                    val emptyPlaylists = HomeShelf(PLAYLISTS, emptyList())
+                    val emptyPlaylists = HomeShelf(PLAYLISTS, extraPlaylists)
                     PlaylistShelf(
                         shelf = emptyPlaylists,
                         onItemClick = onShelfItemClick,
@@ -268,7 +270,7 @@ fun LibraryScreen(
                     val shelves = state.data.shelves
                     if (shelves.none { it.title == PLAYLISTS }) {
                         item(key = "shelf:$PLAYLISTS") {
-                            val emptyPlaylists = HomeShelf(PLAYLISTS, emptyList())
+                            val emptyPlaylists = HomeShelf(PLAYLISTS, extraPlaylists)
                             PlaylistShelf(
                                 shelf = emptyPlaylists,
                                 onItemClick = onShelfItemClick,
@@ -283,6 +285,7 @@ fun LibraryScreen(
                         item(key = "shelf:${shelf.title}") {
                             if (shelf.title == PLAYLISTS) {
                                 val pinnedFirst = shelf.pinnedFirst(pinnedPlaylists)
+                                    .let { it.copy(items = extraPlaylists + it.items) }
                                 PlaylistShelf(
                                     shelf = pinnedFirst,
                                     onItemClick = onShelfItemClick,

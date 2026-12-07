@@ -1084,6 +1084,20 @@ private fun BitChordApp(
     // Playlists imported without (or instead of) a YouTube Music account live
     // in the app's own store, and sit on the same shelf as the downloaded ones.
     val localPlaylists by com.music.bitchord.data.spotify.LocalPlaylistStore.playlists.collectAsStateWithLifecycle()
+    // Each Souls pair's playlist, on the Library's Playlists shelf too.
+    val soulsRevision by com.music.bitchord.data.souls.SoulsClient.changed.collectAsStateWithLifecycle()
+    val soulsMembers by produceState(emptyList<com.music.bitchord.data.souls.SoulsMember>(), soulsRevision) {
+        value = runCatching { com.music.bitchord.data.souls.SoulsClient.members(context) }.getOrDefault(emptyList())
+    }
+    val soulsPlaylistItems = soulsMembers.map { m ->
+        ShelfItem(
+            title = m.label.ifBlank { "Souls" },
+            subtitle = "Souls",
+            thumbnailUrl = null,
+            videoId = null,
+            browseId = com.music.bitchord.data.souls.SoulsClient.libraryId(m),
+        )
+    }
     val localPlaylistItems = localPlaylists.map { playlist ->
         ShelfItem(
             title = playlist.title,
@@ -2147,8 +2161,10 @@ private fun BitChordApp(
      * than a running order, and "add Radiohead to the queue" has no answer that
      * isn't a guess — so holding an artist card does nothing, as it did before.
      */
-    val onBrowseLongPress: (ShelfItem) -> Unit = { item ->
+    val onBrowseLongPress: (ShelfItem) -> Unit = onBrowseLongPress@{ item ->
         val id = item.browseId
+        // A Souls card has no YouTube page to act on: it is managed in Souls.
+        if (id?.startsWith(com.music.bitchord.data.souls.SoulsClient.LIBRARY_PREFIX) == true) return@onBrowseLongPress
         val type = id?.let { viewModel.browseTypeOf(it) }
         if (id != null && type != BrowseType.ARTIST) {
             openBrowseMenu(
@@ -2309,6 +2325,11 @@ private fun BitChordApp(
     // card opens the same way from either.
     val onLibraryItemClick: (ShelfItem) -> Unit = { item ->
         item.browseId?.let { id ->
+            if (id.startsWith(com.music.bitchord.data.souls.SoulsClient.LIBRARY_PREFIX)) {
+                com.music.bitchord.data.souls.SoulsClient.openRequest.value = id
+                navigator.push(AppRoute.Souls)
+                return@let
+            }
             if (id == SPOTIFY_BROWSE_ID) {
                 navigator.push(AppRoute.Spotify)
                 return@let
@@ -3933,6 +3954,7 @@ private fun BitChordApp(
                                 links = libraryLinks(),
                                 deviceItems = libraryDeviceItems(downloadedReleases) + localPlaylistItems,
                                 downloadedIds = downloadedReleases.mapTo(HashSet()) { it.id },
+                                extraPlaylists = soulsPlaylistItems,
                             )
                         }
                     }

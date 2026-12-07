@@ -113,6 +113,7 @@ internal object SoulsClient {
     }
     private suspend fun save(context: Context, list: List<SoulsMember>, notify: Boolean = true) = withContext(Dispatchers.IO) {
         check(prefs(context).edit().putString("members", membersJson(list).toString()).commit())
+        changed.value = changed.value + 1
         if (notify) onChanged?.invoke()
     }
 
@@ -166,8 +167,15 @@ internal object SoulsClient {
         changed.value = changed.value + 1
     }
 
-    /** Ticks when the account brought connections in, so an open Souls screen reloads. */
+    /** Ticks whenever the list changes, so the Souls screen and the Library reload it. */
     val changed = MutableStateFlow(0)
+
+    /** The Library's browse id for a connection's playlist card. */
+    const val LIBRARY_PREFIX = "souls:"
+    fun libraryId(m: SoulsMember) = LIBRARY_PREFIX + Snapshot.key(m)
+
+    /** A connection the Library asked the Souls screen to open, by [libraryId]. */
+    val openRequest = MutableStateFlow<String?>(null)
     suspend fun create(context: Context, origin: String, name: String, invite: SoulsInvite?): SoulsMember {
         require(SoulsLinks.origin(origin) == origin && (invite == null || invite.origin == origin))
         val before = members(context)

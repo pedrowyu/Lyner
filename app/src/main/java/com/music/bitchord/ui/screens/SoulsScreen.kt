@@ -210,6 +210,14 @@ internal fun SoulsScreen(
     }
     val fromAccount by SoulsClient.changed.collectAsState()
     LaunchedEffect(Unit) { com.music.bitchord.data.backup.DriveBackup.syncSouls(context) }
+    // Opened from a Souls card in the Library: straight to that pair's playlist.
+    val requested by SoulsClient.openRequest.collectAsState()
+    LaunchedEffect(requested, members) {
+        val wanted = requested ?: return@LaunchedEffect
+        val found = members.firstOrNull { SoulsClient.libraryId(it) == wanted } ?: return@LaunchedEffect
+        selected = found; view = null; draft = null; story = 4; problem = null; intent = null
+        SoulsClient.openRequest.value = null
+    }
     LaunchedEffect(fromAccount) {
         try {
             members = SoulsClient.members(context)

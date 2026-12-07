@@ -966,7 +966,24 @@ internal fun ShelfCard(
             .longPressMenuClickable(onClick = onClick, onLongClick = onLongPress)
             .contextClick(onLongPress),
     ) {
-        when (item.browseId) {
+        if (item.browseId?.startsWith("souls:") == true) {
+            // A Souls pair's playlist: the Souls mark rather than a cover.
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(1f)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Brush.linearGradient(listOf(Color(0xFF8B5CF6), Color(0xFF3B1E5E), Color(0xFFDB2777)))),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    "souls.",
+                    color = Color(0xFFF3E8FF),
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.Black,
+                    fontSize = androidx.compose.ui.unit.TextUnit(34f, androidx.compose.ui.unit.TextUnitType.Sp),
+                )
+            }
+        } else when (item.browseId) {
             "local:downloads" -> {
                 val palette = remember { MeshPalette(listOf(Color(0xFF1E3C72), Color(0xFF2A5298))) }
                 Box(
