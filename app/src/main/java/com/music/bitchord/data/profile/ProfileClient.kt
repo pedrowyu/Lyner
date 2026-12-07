@@ -167,7 +167,12 @@ internal object ProfileClient {
     }
 
     /** A playlist's id as the profile keeps it: YouTube's, without the page prefix. */
-    fun publicId(browseId: String) = browseId.removePrefix("VL").filter { it.isLetterOrDigit() || it == '_' || it == '-' }.take(80)
+    fun publicId(browseId: String): String = when {
+        // Souls and collaborative playlists: their server id, which is unique and short enough.
+        browseId.startsWith("souls:") -> "souls-" + browseId.substringAfterLast('|').take(48)
+        browseId.startsWith("group:") -> "group-" + browseId.substringAfterLast('|').take(48)
+        else -> browseId.removePrefix("VL").filter { it.isLetterOrDigit() || it == '_' || it == '-' }.take(80)
+    }
 
     /** Songs from a public playlist, ready to play. */
     fun songs(playlist: JSONObject): List<Song> {

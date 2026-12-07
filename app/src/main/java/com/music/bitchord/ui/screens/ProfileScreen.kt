@@ -486,7 +486,12 @@ private fun ManagePlaylists(me: ProfileAccount, playlists: List<ShelfItem>, busy
     Text(stringResource(R.string.profile_manage_title), color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 20.dp))
     Text(stringResource(R.string.profile_manage_body), color = Color.White.copy(alpha = 0.7f), modifier = Modifier.padding(horizontal = 20.dp))
     val shown = published ?: return
-    val own = playlists.filter { it.browseId != null && !it.browseId!!.startsWith("souls:") && !it.browseId!!.startsWith("group:") && !it.browseId!!.startsWith("local:") }
+    // The listener's playlists, Souls and collaborative ones included; not the
+    // automatic Liked songs, nor anything only on this phone.
+    val own = playlists.filter { item ->
+        val id = item.browseId ?: return@filter false
+        !id.startsWith("local:") && id.removePrefix("VL") != "LM"
+    }.distinctBy { it.browseId }
     if (own.isEmpty()) Text(stringResource(R.string.profile_no_playlists_mine), color = Color.White.copy(alpha = 0.6f), modifier = Modifier.padding(horizontal = 20.dp))
     own.forEach { item ->
         val id = ProfileClient.publicId(item.browseId!!)
@@ -502,8 +507,8 @@ private fun ManagePlaylists(me: ProfileAccount, playlists: List<ShelfItem>, busy
                     onCheckedChange = { want ->
                         run {
                             if (want) {
-                                val songs = YtMusicRepository.allSongs(item.browseId!!).getOrThrow()
-                                ProfileClient.publish(context, item.browseId!!, item.title, item.thumbnailUrl, songs)
+                                val (songs, cover) = playlistToPublish(context, item)
+                                ProfileClient.publish(context, item.browseId!!, item.title, cover, songs)
                                 published = shown + id
                             } else {
                                 ProfileClient.unpublish(context, item.browseId!!)
@@ -599,9 +604,31 @@ private fun PublicPlaylist(handle: String, id: String, onPlay: (List<Song>, Int)
     }
 }
 
-/** Runs [top] up past the content's top padding, to the screen's edge, without moving what follows. */
-private fun Modifier.bleedUp(top: androidx.compose.ui.unit.Dp) = layout { measurable, constraints ->
-    val up = top.roundToPx()
-    val placeable = measurable.measure(constraints)
-    layout(placeable.width, (placeable.height - up).coerceAtLeast(0)) { placeable.place(0, -up) }
+/**
+ * The songs and the cover a playlist is published with: YouTube's own for a
+ * Library playlist; for a Souls or collaborative one, what its server holds now.
+ */
+private suspend fun playlistToPublish(context: android.content.Context, item: ShelfItem): Pair<List<Song>, String?> {
+    val id = item.browseId!!
+    fun firstHttps(playlist: JSONObject?): String? {
+        val art = playlist?.optString("artwork").orEmpty()
+        if (art.startsWith("https://")) return art
+        val tracks = playlist?.optJSONArray("tracks") ?: return null
+        return (0 until tracks.length()).firstNotNullOfOrNull { i -> tracks.optJSONObject(i)?.optString("artwork")?.takeIf { it.startsWith("https://") } }
+    }
+    return when {
+        id.startsWith(com.music.bitchord.data.souls.SoulsClient.LIBRARY_PREFIX) -> {
+            val member = com.music.bitchord.data.souls.SoulsClient.members(context)
+                .first { com.music.bitchord.data.souls.SoulsClient.libraryId(it) == id }
+            val playlist = com.music.bitchord.data.souls.SoulsClient.get(member).optJSONObject("playlist")
+            (playlist?.let { com.music.bitchord.data.souls.SoulsClient.songs(it) }.orEmpty()) to firstHttps(playlist)
+        }
+        id.startsWith(com.music.bitchord.data.souls.GroupsClient.LIBRARY_PREFIX) -> {
+            val group = com.music.bitchord.data.souls.GroupsClient.list(context)
+                .first { com.music.bitchord.data.souls.GroupsClient.libraryId(it) == id }
+            val playlist = com.music.bitchord.data.souls.GroupsClient.get(group).optJSONObject("playlist")
+            (playlist?.let { com.music.bitchord.data.souls.SoulsClient.songs(it) }.orEmpty()) to firstHttps(playlist)
+        }
+        else -> YtMusicRepository.allSongs(id).getOrThrow() to item.thumbnailUrl
+    }
 }

@@ -3332,7 +3332,7 @@ private fun BitChordApp(
                         } else if (pageRoute == AppRoute.Profile) {
                             com.music.bitchord.ui.screens.ProfileScreen(
                                 contentPadding = listPadding,
-                                libraryPlaylists = (libraryState as? UiState.Success)?.data?.shelves
+                                libraryPlaylists = rememberSoulsPlaylistItems() + (libraryState as? UiState.Success)?.data?.shelves
                                     ?.firstOrNull { it.title == YtMusicRepository.PLAYLISTS_SHELF }?.items.orEmpty(),
                                 onPlay = play,
                                 onOpenSettings = { navigator.push(AppRoute.Settings) },
@@ -4156,7 +4156,10 @@ private fun BitChordApp(
                         // Replay keeps its own pages (a chart opened from the
                         // overview): the button takes the same step as the back
                         // gesture, which Replay answers first when one is open.
-                        route == AppRoute.Replay && backDispatcher != null -> { { backDispatcher.onBackPressed() } }
+                        // So do Souls, collaborative playlists and profiles: a pair's
+                        // page, a playlist or someone's profile goes back to the list.
+                        (route == AppRoute.Replay || route == AppRoute.Souls || route == AppRoute.Group || route == AppRoute.Profile) &&
+                            backDispatcher != null -> { { backDispatcher.onBackPressed() } }
                         route != null || detail != null || selectedMoodGenre != null -> goBack
                         else -> null
                     },

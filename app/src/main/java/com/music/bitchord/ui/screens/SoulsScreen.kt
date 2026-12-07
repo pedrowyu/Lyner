@@ -75,6 +75,8 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.material.icons.rounded.Edit
+import androidx.activity.compose.BackHandler
+import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.layout.layout
@@ -311,9 +313,9 @@ internal fun SoulsScreen(
             .padding(horizontal = 20.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        // The big title steps aside while a story plays, so the card and its
-        // buttons fit on one screen.
-        if (selected == null || view?.optJSONObject("match") == null || story >= 4) {
+        // The big title is the list's; a pair's page opens on its cover, as
+        // the app's own playlist pages do, and Back returns to the list.
+        if (selected == null) {
             Text("souls.", color = SoulsLavender, fontSize = 52.sp, fontWeight = FontWeight.Black)
         }
         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth(), color = SoulsViolet, trackColor = SoulsRaised)
@@ -429,10 +431,7 @@ internal fun SoulsScreen(
                 },
             )
         } else {
-            TextButton(
-                enabled = !busy,
-                onClick = { selected = null; view = null; draft = null; problem = null; refreshProblem = null },
-            ) { Text("‹ " + stringResource(R.string.souls_my_connections), color = SoulsLavender) }
+            BackHandler(enabled = !busy) { selected = null; view = null; draft = null; problem = null; refreshProblem = null }
             problem?.let { ProblemCard(it, onRetry = null) }
             refreshProblem?.let { found ->
                 if (found == SoulsProblem.GONE) {
@@ -473,9 +472,14 @@ internal fun SoulsScreen(
                             view = current,
                             playlist = playlist,
                             busy = busy,
+                            top = contentPadding.calculateTopPadding(),
                             onPlay = { index ->
                                 val songs = SoulsPlayback.tag(SoulsClient.songs(playlist), member.id, playlist.optString("title"))
                                 if (songs.isNotEmpty()) onPlay(songs, index.coerceIn(0, songs.lastIndex))
+                            },
+                            onShuffle = {
+                                val songs = SoulsPlayback.tag(SoulsClient.songs(playlist).shuffled(), member.id, playlist.optString("title"))
+                                if (songs.isNotEmpty()) onPlay(songs, 0)
                             },
                             onStories = { story = 0 },
                             onEdit = { draft = JSONObject(playlist.toString()); searchQuery = ""; searchResults = emptyList() },
@@ -861,7 +865,9 @@ private fun PlaylistView(
     view: JSONObject,
     playlist: JSONObject,
     busy: Boolean,
+    top: androidx.compose.ui.unit.Dp,
     onPlay: (Int) -> Unit,
+    onShuffle: () -> Unit,
     onStories: () -> Unit,
     onEdit: () -> Unit,
 ) {
@@ -876,42 +882,21 @@ private fun PlaylistView(
     val cover = playlist.optString("artwork").ifBlank { rows.firstNotNullOfOrNull { r -> r.optString("artwork").takeIf { it.isNotBlank() } }.orEmpty() }
     val percent = view.optJSONObject("match")?.optInt("percent")
 
-    // The cover, big, over a blur of itself that runs to the page's edges.
-    Box(
-        Modifier
-            .fullBleed(20.dp)
-            .height(264.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        SoulsArtwork(
-            cover,
-            Modifier.matchParentSize().softEdges().graphicsLayer { alpha = 0.6f }.blur(48.dp),
-            square = true,
-        )
-        Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Color.Transparent, SoulsInk.copy(alpha = 0.55f), SoulsInk))))
-        SoulsArtwork(
-            cover,
-            Modifier
-                .size(236.dp)
-                .shadow(24.dp, RoundedCornerShape(10.dp)),
-            corner = 10.dp,
-        )
-    }
-    Text(playlist.optString("title"), color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Bold, lineHeight = 34.sp)
-    if (playlist.optString("description").isNotBlank()) Text(playlist.optString("description"), color = SoulsLavender)
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        MemberFaces(listOf(avatarAt(0) to nameAt(0), avatarAt(1) to nameAt(1)), size = 26.dp)
-        Text(
-            listOf(nameAt(0), nameAt(1)).filter { it.isNotBlank() }.joinToString(" & "),
-            color = Color.White, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
-        )
-    }
-    Text(
-        listOfNotNull("Souls", percent?.let { "$it%" }, pluralStringResource(R.plurals.souls_song_count, songs.size, songs.size))
+    PlaylistHeader(
+        cover = cover,
+        top = top,
+        title = playlist.optString("title"),
+        description = playlist.optString("description"),
+        faces = listOf(avatarAt(0) to nameAt(0), avatarAt(1) to nameAt(1)),
+        names = listOf(nameAt(0), nameAt(1)).filter { it.isNotBlank() }.joinToString(" & "),
+        meta = listOfNotNull("Souls", percent?.let { "$it%" }, pluralStringResource(R.plurals.souls_song_count, songs.size, songs.size))
             .joinToString(" • "),
-        color = SoulsLavender, fontSize = 14.sp,
-    )
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        canPlay = songs.isNotEmpty(),
+        busy = busy,
+        onPlay = { onPlay(0) },
+        onShuffle = onShuffle,
+        onAdd = onEdit,
+    ) {
         OutlinedButton(onClick = onStories, shape = RoundedCornerShape(50)) {
             Text(stringResource(R.string.souls_view_stories), color = SoulsLavender)
         }
@@ -923,25 +908,6 @@ private fun PlaylistView(
         }) {
             Icon(Icons.Rounded.Share, contentDescription = stringResource(R.string.share), tint = SoulsLavender)
         }
-        Spacer(Modifier.weight(1f))
-        IconButton(
-            onClick = { onPlay(0) },
-            enabled = songs.isNotEmpty(),
-            modifier = Modifier.size(60.dp).clip(CircleShape).background(SoulsViolet),
-        ) {
-            Icon(Icons.Rounded.PlayArrow, contentDescription = stringResource(R.string.souls_play), tint = Color.White, modifier = Modifier.size(32.dp))
-        }
-    }
-    // Add songs, the way Spotify heads a playlist you can edit.
-    Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable(enabled = !busy, onClick = onEdit).padding(vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Box(Modifier.size(52.dp).clip(RoundedCornerShape(8.dp)).background(SoulsRaised), contentAlignment = Alignment.Center) {
-            Icon(Icons.Rounded.Add, contentDescription = null, tint = Color.White, modifier = Modifier.size(28.dp))
-        }
-        Text(stringResource(R.string.souls_add_songs), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
     }
     var index = 0
     rows.forEach { row ->
@@ -956,19 +922,103 @@ private fun PlaylistView(
             "both" -> listOf(avatarAt(0) to nameAt(0), avatarAt(1) to nameAt(1))
             else -> emptyList()
         }
-        Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable { onPlay(position) }.padding(vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            SoulsArtwork(song.thumbnailUrl.orEmpty(), Modifier.size(52.dp), corner = 8.dp)
-            Column(Modifier.weight(1f)) {
-                Text(song.title, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(song.artist, color = SoulsLavender, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-            if (faces.isNotEmpty()) MemberFaces(faces, size = 24.dp)
+        TrackRow(song, faces) { onPlay(position) }
+    }
+}
+
+/**
+ * The top of a Souls or collaborative playlist, laid out as the app's own
+ * playlist pages are: the cover centred under the bar over a blur of itself,
+ * the name and who it is by centred under it, then shuffle, a white Play pill
+ * and + (add songs), and a row of this playlist's own actions.
+ */
+@Composable
+internal fun PlaylistHeader(
+    cover: String,
+    top: androidx.compose.ui.unit.Dp,
+    title: String,
+    description: String,
+    faces: List<Pair<String, String>>,
+    names: String,
+    meta: String,
+    canPlay: Boolean,
+    busy: Boolean,
+    onPlay: () -> Unit,
+    onShuffle: () -> Unit,
+    onAdd: () -> Unit,
+    actions: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit,
+) {
+    Box(Modifier.fullBleed(20.dp).bleedUp(top).height(300.dp + top), contentAlignment = Alignment.BottomCenter) {
+        SoulsArtwork(
+            cover,
+            Modifier.matchParentSize().softEdges().graphicsLayer { alpha = 0.6f }.blur(48.dp),
+            square = true,
+        )
+        SoulsArtwork(
+            cover,
+            Modifier.padding(bottom = 8.dp).size(272.dp).shadow(24.dp, RoundedCornerShape(14.dp)),
+            corner = 14.dp,
+        )
+    }
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(
+            title, color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold, lineHeight = 32.sp,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
+        )
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            MemberFaces(faces.take(5), size = 24.dp)
+            Text(names, color = Color.White.copy(alpha = 0.85f), fontSize = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        Text(meta, color = SoulsLavender, fontSize = 14.sp)
+        if (description.isNotBlank()) {
+            Text(description, color = Color.White.copy(alpha = 0.7f), fontSize = 14.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
         }
     }
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        IconButton(
+            onClick = onShuffle, enabled = canPlay,
+            modifier = Modifier.size(56.dp).clip(CircleShape).background(SoulsRaised),
+        ) { Icon(Icons.Rounded.Shuffle, contentDescription = null, tint = Color.White) }
+        Button(
+            onClick = onPlay, enabled = canPlay,
+            colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color.Black),
+            shape = RoundedCornerShape(50),
+            modifier = Modifier.weight(1f).height(56.dp),
+        ) {
+            Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(26.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(stringResource(R.string.souls_play), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+        }
+        IconButton(
+            onClick = onAdd, enabled = !busy,
+            modifier = Modifier.size(56.dp).clip(CircleShape).border(1.dp, Color.White.copy(alpha = 0.18f), CircleShape),
+        ) { Icon(Icons.Rounded.Add, contentDescription = stringResource(R.string.souls_add_songs), tint = Color.White) }
+    }
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally), content = actions)
+}
+
+/** One song of a Souls or collaborative playlist, with the faces of who brought it. */
+@Composable
+internal fun TrackRow(song: Song, faces: List<Pair<String, String>>, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable(onClick = onClick).padding(vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        SoulsArtwork(song.thumbnailUrl.orEmpty(), Modifier.size(52.dp), corner = 8.dp)
+        Column(Modifier.weight(1f)) {
+            Text(song.title, color = Color.White, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(song.artist, color = Color.White.copy(alpha = 0.6f), fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        if (faces.isNotEmpty()) MemberFaces(faces, size = 24.dp)
+    }
+}
+
+/** Runs [top] up past the content's top padding, to the screen's edge, without moving what follows. */
+internal fun Modifier.bleedUp(top: androidx.compose.ui.unit.Dp) = layout { measurable, constraints ->
+    val up = top.roundToPx()
+    val placeable = measurable.measure(constraints)
+    layout(placeable.width, (placeable.height - up).coerceAtLeast(0)) { placeable.place(0, -up) }
 }
 
 /** Round photos, overlapping, with the first letter of the name where there is no photo. */
@@ -1164,6 +1214,8 @@ internal fun SoulsArtwork(
         when {
             bitmap != null -> Image(bitmap, contentDescription = description, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             url.isNotBlank() -> AsyncImage(model = url, contentDescription = description, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            // A cover kept on the phone (see LibraryCovers).
+            value.startsWith("file://") -> AsyncImage(model = value, contentDescription = description, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             else -> Text("souls.", color = Color(0xFFE9D5FF), fontWeight = FontWeight.Bold, fontSize = 18.sp)
         }
     }
