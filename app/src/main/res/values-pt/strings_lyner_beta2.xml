@@ -121,4 +121,9 @@
     <string name="lyner_connect_code_hint">Digite o código de 4 dígitos que aparece na TV.</string>
     <string name="lyner_connect_sign_in">Entrar</string>
     <string name="lyner_connect_other_account">%1$s (outra conta)</string>
+    <string name="lyner_connect_header">Conectar à TV</string>
+    <string name="lyner_connect_footer">Lyner TVs neste Wi-Fi. Uma TV nesta conta toca o que está tocando no celular; uma TV mostrando um código entra com esta conta.</string>
+    <string name="lyner_connect_searching">Procurando Lyner TVs…</string>
+    <string name="lyner_connect_searching_hint">Abra o Lyner na TV, no mesmo Wi-Fi.</string>
+    <string name="lyner_connect_play_here">Tocar aqui o que está tocando</string>
 </resources>

@@ -31,6 +31,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.R
+import androidx.compose.material.icons.rounded.Tv
+import androidx.compose.runtime.setValue
+import com.music.bitchord.playback.toSong
+import kotlinx.coroutines.launch
 import com.music.bitchord.data.model.Account
 import com.music.bitchord.data.settings.AppSettings
 import kotlin.math.roundToInt
@@ -116,6 +120,8 @@ fun AccountAndScrobblingScreen(
                 DestructiveRow(label = stringResource(R.string.sign_out), onClick = onSignOut)
             }
         }
+
+        if (signedIn) ConnectToTvSection()
 
         SettingsGroup(
             header = stringResource(R.string.spotify),
@@ -344,4 +350,126 @@ fun AccountAndScrobblingScreen(
 @Composable
 private fun FullWidthDivider() {
     HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.outline)
+}
+
+
+/**
+ * Settings → Account → Connect to TV: the Lyner TVs on this Wi-Fi, found
+ * while the page is open (see LynerConnect). A TV on this account takes what
+ * is playing; a TV showing its sign-in code is signed in with this account.
+ */
+@Composable
+private fun ConnectToTvSection() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val connect by com.music.bitchord.connect.LynerConnect.state.collectAsStateWithLifecycle()
+    val controller = com.music.bitchord.playback.rememberMediaController()
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var pairingTv by androidx.compose.runtime.remember {
+        androidx.compose.runtime.mutableStateOf<com.music.bitchord.connect.LynerConnect.Tv?>(null)
+    }
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        val stop = com.music.bitchord.connect.LynerConnect.discover(context)
+        onDispose(stop)
+    }
+    val tvIcon = androidx.compose.material.icons.Icons.Rounded.Tv
+
+    SettingsGroup(
+        header = stringResource(R.string.lyner_connect_header),
+        footer = stringResource(R.string.lyner_connect_footer),
+    ) {
+        val rows = connect.tvs.map { it to 0 } + connect.pairable.map { it to 1 } + connect.others.map { it to 2 }
+        if (rows.isEmpty()) {
+            SettingsRow(
+                icon = tvIcon,
+                title = stringResource(R.string.lyner_connect_searching),
+                subtitle = stringResource(R.string.lyner_connect_searching_hint),
+                onClick = {},
+            )
+        }
+        rows.forEachIndexed { i, (tv, kind) ->
+            if (i > 0) RowDivider()
+            SettingsRow(
+                icon = tvIcon,
+                title = when (kind) {
+                    1 -> stringResource(R.string.lyner_connect_sign_in_tv, tv.name)
+                    2 -> stringResource(R.string.lyner_connect_other_account, tv.name)
+                    else -> tv.name
+                },
+                subtitle = when {
+                    connect.sending == tv.id -> stringResource(R.string.cast_device_connecting)
+                    kind == 0 && connect.playingOn?.id == tv.id -> stringResource(R.string.cast_device_connected)
+                    kind == 0 -> stringResource(R.string.lyner_connect_play_here)
+                    kind == 1 -> stringResource(R.string.lyner_connect_code_hint)
+                    else -> null
+                },
+                onClick = {
+                    when (kind) {
+                        0 -> {
+                            val c = controller ?: return@SettingsRow
+                            if (c.mediaItemCount == 0) return@SettingsRow
+                            val start = c.currentMediaItemIndex.coerceAtLeast(0)
+                            val end = minOf(c.mediaItemCount, start + com.music.bitchord.connect.LynerConnect.MAX_SONGS)
+                            val songs = (start until end).map { c.getMediaItemAt(it).toSong() }
+                            val position = c.currentPosition
+                            scope.launch {
+                                if (com.music.bitchord.connect.LynerConnect.play(tv, songs, 0, position)) c.pause()
+                            }
+                        }
+                        1 -> pairingTv = tv
+                        else -> Unit
+                    }
+                },
+            )
+        }
+        if (connect.pairResult != null || connect.failed) {
+            RowDivider()
+            SettingsRow(
+                title = stringResource(
+                    when {
+                        connect.pairResult == true -> R.string.lyner_connect_signed_in_tv
+                        connect.pairResult == false -> R.string.lyner_connect_wrong_code
+                        else -> R.string.lyner_connect_failed
+                    },
+                ),
+                onClick = {},
+            )
+        }
+    }
+
+    pairingTv?.let { tv ->
+        var code by androidx.compose.runtime.remember(tv.id) { androidx.compose.runtime.mutableStateOf("") }
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { pairingTv = null },
+            title = { Text(stringResource(R.string.lyner_connect_sign_in_tv, tv.name)) },
+            text = {
+                Column {
+                    Text(stringResource(R.string.lyner_connect_code_hint))
+                    androidx.compose.material3.OutlinedTextField(
+                        value = code,
+                        onValueChange = { v -> code = v.filter(Char::isDigit).take(4) },
+                        singleLine = true,
+                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                            keyboardType = androidx.compose.ui.text.input.KeyboardType.NumberPassword,
+                        ),
+                        modifier = Modifier.padding(top = 12.dp),
+                    )
+                }
+            },
+            confirmButton = {
+                androidx.compose.material3.TextButton(
+                    enabled = code.length == 4,
+                    onClick = {
+                        val typed = code
+                        pairingTv = null
+                        scope.launch { com.music.bitchord.connect.LynerConnect.pair(tv, typed) }
+                    },
+                ) { Text(stringResource(R.string.lyner_connect_sign_in)) }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(onClick = { pairingTv = null }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            },
+        )
+    }
 }
