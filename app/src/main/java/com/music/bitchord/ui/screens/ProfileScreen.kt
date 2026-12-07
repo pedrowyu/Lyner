@@ -58,6 +58,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -178,6 +179,7 @@ internal fun ProfileScreen(
             }
             else -> when (page) {
                 is ProfilePage.View -> ProfileView(
+                    top = contentPadding.calculateTopPadding(),
                     handle = page.handle ?: me.handle.orEmpty(),
                     mine = page.handle == null || page.handle == me.handle,
                     accounts = accounts,
@@ -193,7 +195,7 @@ internal fun ProfileScreen(
                     onOpenSettings = onOpenSettings,
                     run = ::run,
                 )
-                ProfilePage.Edit -> EditProfile(me, busy, run = ::run, onDone = { stack = stack.dropLast(1) })
+                ProfilePage.Edit -> EditProfile(me, busy, top = contentPadding.calculateTopPadding(), run = ::run, onDone = { stack = stack.dropLast(1) })
                 ProfilePage.Manage -> ManagePlaylists(me, libraryPlaylists, busy, run = ::run)
                 ProfilePage.Find -> FindPeople(onOpen = { open(ProfilePage.View(it)) })
                 is ProfilePage.People -> PeopleList(page.handle, page.which, onOpen = { open(ProfilePage.View(it)) })
@@ -241,6 +243,8 @@ private fun ClaimHandle(me: ProfileAccount, busy: Boolean, onSave: (String, Stri
 
 @Composable
 private fun ProfileView(
+    /** How far the page starts below the screen's top, which the banner runs up into. */
+    top: androidx.compose.ui.unit.Dp,
     handle: String,
     mine: Boolean,
     accounts: List<ProfileAccount>,
@@ -273,10 +277,10 @@ private fun ProfileView(
         return
     }
     val shown = v.optString("handle")
-    // Banner, then the photo over its lower edge.
-    Box(Modifier.fullBleed(0.dp).height(236.dp)) {
+    // Banner, run up to the screen's top edge, then the photo over its lower edge.
+    Box(Modifier.fullBleed(0.dp).bleedUp(top).height(236.dp + top)) {
         Box(
-            Modifier.fillMaxWidth().height(170.dp)
+            Modifier.fillMaxWidth().height(170.dp + top)
                 .background(Brush.linearGradient(listOf(Color(0xFF2E1065), SoulsViolet, Color(0xFFDB2777)))),
         ) {
             v.optString("banner").takeIf { it.isNotBlank() }?.let {
@@ -353,23 +357,34 @@ private fun ProfileView(
 
     if (mine) {
         Spacer(Modifier.height(10.dp))
-        Text(stringResource(R.string.profile_accounts), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 20.dp))
-        accounts.forEach { account ->
-            Row(
-                Modifier.fillMaxWidth().clickable(enabled = account.id != active.id) { onSwitch(account) }.padding(horizontal = 20.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                MemberFaces(listOf(account.avatar to account.name.ifBlank { account.handle.orEmpty() }), size = 40.dp)
-                Column(Modifier.weight(1f)) {
-                    Text(account.name.ifBlank { "@" + account.handle.orEmpty() }, color = Color.White)
-                    account.handle?.let { Text("@$it", color = Color.White.copy(alpha = 0.6f), fontSize = 13.sp) }
+        // The profiles on this phone, kept small in a box of their own.
+        Column(
+            Modifier.padding(horizontal = 20.dp).fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(SoulsSurface)
+                .padding(vertical = 8.dp),
+        ) {
+            Text(
+                stringResource(R.string.profile_accounts), color = Color.White.copy(alpha = 0.7f), fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+            )
+            accounts.forEach { account ->
+                Row(
+                    Modifier.fillMaxWidth().clickable(enabled = account.id != active.id) { onSwitch(account) }.padding(horizontal = 16.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    MemberFaces(listOf(account.avatar to account.name.ifBlank { account.handle.orEmpty() }), size = 30.dp)
+                    Text(
+                        account.handle?.let { "@$it" } ?: account.name, color = Color.White, fontSize = 15.sp,
+                        modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
+                    if (account.id == active.id) Text("✓", color = SoulsLavender, fontSize = 15.sp)
                 }
-                if (account.id == active.id) Text("✓", color = SoulsLavender, fontSize = 18.sp)
+            }
+            Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                TextButton(onClick = onAddAccount) { Text(stringResource(R.string.profile_add_account), color = SoulsLavender, fontSize = 14.sp) }
+                TextButton(onClick = onSignOut) { Text(stringResource(R.string.profile_sign_out), color = SoulsError, fontSize = 14.sp) }
             }
         }
-        TextButton(onClick = onAddAccount, modifier = Modifier.padding(horizontal = 8.dp)) { Text(stringResource(R.string.profile_add_account), color = SoulsLavender) }
         TextButton(onClick = onOpenSettings, modifier = Modifier.padding(horizontal = 8.dp)) { Text(stringResource(R.string.settings), color = SoulsLavender) }
-        TextButton(onClick = onSignOut, modifier = Modifier.padding(horizontal = 8.dp)) { Text(stringResource(R.string.profile_sign_out), color = SoulsError) }
     }
 }
 
@@ -389,7 +404,7 @@ private fun PlaylistRow(cover: String, title: String, subtitle: String, trailing
 }
 
 @Composable
-private fun EditProfile(me: ProfileAccount, busy: Boolean, run: (suspend () -> Unit) -> Unit, onDone: () -> Unit) {
+private fun EditProfile(me: ProfileAccount, busy: Boolean, top: androidx.compose.ui.unit.Dp, run: (suspend () -> Unit) -> Unit, onDone: () -> Unit) {
     val context = LocalContext.current
     var view by remember { mutableStateOf<JSONObject?>(null) }
     LaunchedEffect(Unit) { view = runCatching { ProfileClient.me(context) }.getOrNull() }
@@ -403,9 +418,9 @@ private fun EditProfile(me: ProfileAccount, busy: Boolean, run: (suspend () -> U
     val bannerPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) run { view = ProfileClient.setImage(context, "banner", uri) }
     }
-    Box(Modifier.fullBleed(0.dp).height(236.dp)) {
+    Box(Modifier.fullBleed(0.dp).bleedUp(top).height(236.dp + top)) {
         Box(
-            Modifier.fillMaxWidth().height(170.dp).clickable(enabled = !busy) { bannerPicker.launch("image/*") }
+            Modifier.fillMaxWidth().height(170.dp + top).clickable(enabled = !busy) { bannerPicker.launch("image/*") }
                 .background(Brush.linearGradient(listOf(Color(0xFF2E1065), SoulsViolet, Color(0xFFDB2777)))),
             contentAlignment = Alignment.Center,
         ) {
@@ -579,4 +594,11 @@ private fun PublicPlaylist(handle: String, id: String, onPlay: (List<Song>, Int)
             }
         }
     }
+}
+
+/** Runs [top] up past the content's top padding, to the screen's edge, without moving what follows. */
+private fun Modifier.bleedUp(top: androidx.compose.ui.unit.Dp) = layout { measurable, constraints ->
+    val up = top.roundToPx()
+    val placeable = measurable.measure(constraints)
+    layout(placeable.width, (placeable.height - up).coerceAtLeast(0)) { placeable.place(0, -up) }
 }

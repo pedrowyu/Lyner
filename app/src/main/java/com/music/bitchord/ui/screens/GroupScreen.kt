@@ -152,6 +152,7 @@ internal fun GroupScreen(
                     if (selected?.id == group.id && draft == null) {
                         view = result
                         current = GroupsClient.remember(context, current, result.optJSONObject("playlist")?.optString("title").orEmpty())
+                        com.music.bitchord.data.souls.LibraryCovers.remember(context, GroupsClient.libraryId(current), result.optJSONObject("playlist"))
                         // Keep this listener's photo and name there up to date.
                         val you = result.optInt("you", -1)
                         val me = result.optJSONArray("members")?.optJSONObject(you)
@@ -395,7 +396,7 @@ private fun GroupPlaylist(
     val cover = playlist.optString("artwork").ifBlank { rows.firstNotNullOfOrNull { r -> r.optString("artwork").takeIf { it.isNotBlank() } }.orEmpty() }
 
     Box(Modifier.fullBleed(20.dp).height(340.dp), contentAlignment = Alignment.Center) {
-        SoulsArtwork(cover, Modifier.matchParentSize().blur(48.dp).graphicsLayer { alpha = 0.55f }, square = true)
+        SoulsArtwork(cover, Modifier.matchParentSize().softEdges().graphicsLayer { alpha = 0.6f }.blur(48.dp), square = true)
         Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Color.Transparent, SoulsInk.copy(alpha = 0.55f), SoulsInk))))
         SoulsArtwork(cover, Modifier.size(236.dp).shadow(24.dp, RoundedCornerShape(10.dp)), corner = 10.dp)
     }

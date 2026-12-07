@@ -982,7 +982,12 @@ internal fun ShelfCard(
                     ),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(
+                if (item.thumbnailUrl != null) AsyncImage(
+                    model = item.thumbnailUrl,
+                    contentDescription = null,
+                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                ) else Text(
                     if (soulsCard) "souls." else "juntos.",
                     color = Color(0xFFF3E8FF),
                     fontWeight = androidx.compose.ui.text.font.FontWeight.Black,

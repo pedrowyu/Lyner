@@ -81,6 +81,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -270,6 +271,7 @@ internal fun SoulsScreen(
                         result.optJSONObject("match")?.let {
                             SoulsReplayLog.recordMatch(context, member.id, it.optInt("percent"))
                         }
+                        com.music.bitchord.data.souls.LibraryCovers.remember(context, SoulsClient.libraryId(current), result.optJSONObject("playlist"))
                         // Bring the server's copy of this listener's photo up to date.
                         val mine = SoulsClient.avatarOf(avatar)
                         val slot = result.optInt("you", -1)
@@ -883,7 +885,7 @@ private fun PlaylistView(
     ) {
         SoulsArtwork(
             cover,
-            Modifier.matchParentSize().blur(48.dp).graphicsLayer { alpha = 0.55f },
+            Modifier.matchParentSize().softEdges().graphicsLayer { alpha = 0.6f }.blur(48.dp),
             square = true,
         )
         Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Color.Transparent, SoulsInk.copy(alpha = 0.55f), SoulsInk))))
@@ -1193,3 +1195,16 @@ internal fun sharePlaylistCard(playlist: JSONObject, subtitle: String, link: Str
         ),
     )
 }
+
+/**
+ * Fades a backdrop out at its top and its foot, so a blurred cover dissolves
+ * into the page instead of stopping in a straight line.
+ */
+internal fun Modifier.softEdges() = graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+    .drawWithContent {
+        drawContent()
+        drawRect(
+            Brush.verticalGradient(0f to Color.Transparent, 0.3f to Color.Black, 0.6f to Color.Black, 1f to Color.Transparent),
+            blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+        )
+    }

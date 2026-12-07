@@ -66,6 +66,8 @@ fun AccountProfileSelector(
     onDismiss: () -> Unit,
     /** The Lyner profile page; null leaves the row off. */
     onOpenProfile: (() -> Unit)? = null,
+    /** The Lyner profile's photo, drawn on that row in place of the icon. */
+    profilePhoto: String? = null,
     modifier: Modifier = Modifier,
 ) {
     var managing by remember { mutableStateOf(false) }
@@ -125,7 +127,25 @@ fun AccountProfileSelector(
             // list doesn't stop short against the card's edge.
             LazyColumn(contentPadding = PaddingValues(bottom = 14.dp)) {
                 onOpenProfile?.let { open ->
-                    item { SelectorAction(SfIcons.Person, stringResource(R.string.profile_my_profile), onClick = open) }
+                    item {
+                        val label = stringResource(R.string.profile_my_profile)
+                        if (profilePhoto.isNullOrBlank()) {
+                            SelectorAction(SfIcons.Person, label, onClick = open)
+                        } else {
+                            Row(
+                                Modifier.fillMaxWidth().heightIn(min = 60.dp).clickable(role = Role.Button, onClick = open)
+                                    .semantics { contentDescription = label }.padding(horizontal = 20.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                coil3.compose.AsyncImage(
+                                    model = profilePhoto, contentDescription = null,
+                                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                                    modifier = Modifier.size(38.dp).clip(androidx.compose.foundation.shape.CircleShape),
+                                )
+                                Spacer(Modifier.width(12.dp)); Text(label)
+                            }
+                        }
+                    }
                 }
                 item { Text(stringResource(R.string.switch_account), style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.onSurface,

@@ -4461,7 +4461,8 @@ private fun BitChordApp(
                             // three of its own controls — Apple Music leaves the
                             // profile off its album pages too.
                             if (!isReleaseDetail) TopBarAccountButton(
-                                account = account,
+                                // The Lyner profile's photo where there is one, not the Google account's.
+                                account = lynerAccount(account),
                                 onClick = {
                                     if (signedIn) {
                                         viewModel.loadChannels()
@@ -6065,6 +6066,7 @@ private fun BitChordApp(
                     showAccountSelector = false
                     navigator.push(AppRoute.Profile)
                 },
+                profilePhoto = lynerAvatar(null),
                 onDismiss = { showAccountSelector = false },
             )
         }
@@ -6867,12 +6869,13 @@ private fun rememberSoulsPlaylistItems(): List<ShelfItem> {
         value = runCatching { com.music.bitchord.data.souls.GroupsClient.list(context) }.getOrDefault(emptyList())
     }
     val groupLabel = stringResource(R.string.group_title)
-    return remember(members, groups, groupLabel) {
+    val covers by com.music.bitchord.data.souls.LibraryCovers.changed.collectAsStateWithLifecycle()
+    return remember(members, groups, groupLabel, covers) {
         groups.map { g ->
             ShelfItem(
                 title = g.title.ifBlank { groupLabel },
                 subtitle = groupLabel,
-                thumbnailUrl = null,
+                thumbnailUrl = com.music.bitchord.data.souls.LibraryCovers.get(context, com.music.bitchord.data.souls.GroupsClient.libraryId(g)),
                 videoId = null,
                 browseId = com.music.bitchord.data.souls.GroupsClient.libraryId(g),
             )
@@ -6880,7 +6883,7 @@ private fun rememberSoulsPlaylistItems(): List<ShelfItem> {
             ShelfItem(
                 title = m.label.ifBlank { "Souls" },
                 subtitle = "Souls",
-                thumbnailUrl = null,
+                thumbnailUrl = com.music.bitchord.data.souls.LibraryCovers.get(context, com.music.bitchord.data.souls.SoulsClient.libraryId(m)),
                 videoId = null,
                 browseId = com.music.bitchord.data.souls.SoulsClient.libraryId(m),
             )
@@ -6920,8 +6923,7 @@ private fun MainCreateMenu(
             CreateOption(
                 title = "Souls",
                 subtitle = stringResource(R.string.create_souls_desc),
-                icon = null,
-                mark = "s.",
+                icon = com.music.bitchord.ui.icons.SfIcons.Heart,
                 onClick = onSouls,
             ),
             CreateOption(
@@ -6953,4 +6955,13 @@ private fun consumeProfileLink(intent: android.content.Intent?) {
     }?.lowercase()?.takeIf { Regex("[a-z0-9_.]{3,20}").matches(it) } ?: return
     intent.putExtra("profileConsumed", true)
     com.music.bitchord.data.profile.ProfileClient.openRequest.value = handle
+}
+
+/** [account] wearing the Lyner profile's photo, or the profile alone when no YouTube account is signed in. */
+@Composable
+private fun lynerAccount(account: com.music.bitchord.data.model.Account?): com.music.bitchord.data.model.Account? {
+    val profile by com.music.bitchord.data.profile.ProfileClient.active.collectAsStateWithLifecycle()
+    val photo = profile?.avatar?.takeIf { it.startsWith("https://") } ?: return account
+    return account?.copy(thumbnailUrl = photo)
+        ?: com.music.bitchord.data.model.Account(name = profile?.name.orEmpty(), email = "", thumbnailUrl = photo)
 }
