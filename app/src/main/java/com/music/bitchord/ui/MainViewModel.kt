@@ -1290,27 +1290,28 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val setVideoId = song.setVideoId ?: return
         if (!requireSignIn()) return
         val playlistId = browseId.removePrefix("VL")
+        // Lyner: the row goes at once, and comes back only if YouTube refuses.
+        // Waiting for the answer left it on screen until the page was reopened.
+        val before = _detailStack.value
+        fun isTheRow(it: Song) = it.setVideoId == setVideoId || (it.setVideoId == null && it.videoId == song.videoId)
+        _detailStack.value = before.map { page ->
+            val songs = (page.songs as? UiState.Success)?.data
+            if (page.browseId != browseId || songs == null) page
+            else page.copy(songs = UiState.Success(songs.filterNot(::isTheRow)))
+        }
         viewModelScope.launch {
             YtMusicRepository.removeFromPlaylist(
                 playlistId,
                 listOf(setVideoId to song.videoId),
             ).fold(
-                onSuccess = {
-                    libraryStale = true
+                onSuccess = { libraryStale = true },
+                onFailure = {
+                    // Put back only this page's rows; other pages may have moved on.
+                    val old = before.firstOrNull { it.browseId == browseId }?.songs
                     _detailStack.value = _detailStack.value.map { page ->
-                        val songs = (page.songs as? UiState.Success)?.data
-                        if (page.browseId != browseId || songs == null) {
-                            page
-                        } else {
-                            page.copy(
-                                songs = UiState.Success(
-                                    songs.filterNot { it.setVideoId == setVideoId },
-                                ),
-                            )
-                        }
+                        if (page.browseId == browseId && old != null) page.copy(songs = old) else page
                     }
                 },
-                onFailure = {},
             )
         }
     }

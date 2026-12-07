@@ -72,6 +72,7 @@ import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.rounded.IosShare
+import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -4430,6 +4431,17 @@ fun NowPlayingScreen(
                                             },
                                         )
                                     }
+                                    // Lyner: straight to the playlist picker, without the menu.
+                                    if (signedIn) {
+                                        LynerPlainGlyph(
+                                            icon = Icons.AutoMirrored.Rounded.PlaylistAdd,
+                                            description = stringResource(Res.string.queue_add_to_playlist),
+                                            onClick = {
+                                                haptics.play(Haptic.Tap)
+                                                onQueueAddAllToPlaylist(listOf(song))
+                                            },
+                                        )
+                                    }
                                     if (lyricsShareEnabled) {
                                         LynerPlainGlyph(
                                             icon = Icons.Rounded.IosShare,
@@ -4466,6 +4478,15 @@ fun NowPlayingScreen(
                                         onClick = onToggleLike,
                                         active = liked,
                                         haptic = if (liked) Haptic.ToggleOff else Haptic.ToggleOn,
+                                    )
+                                    Spacer(Modifier.width(8.dp))
+                                }
+                                if (signedIn && !lyricsOpen && !queueOpen && !showRevertCue) {
+                                    CircleGlyph(
+                                        icon = Icons.AutoMirrored.Rounded.PlaylistAdd,
+                                        contentDescription = stringResource(Res.string.queue_add_to_playlist),
+                                        onClick = { onQueueAddAllToPlaylist(listOf(song)) },
+                                        haptic = Haptic.Tap,
                                     )
                                     Spacer(Modifier.width(8.dp))
                                 }
