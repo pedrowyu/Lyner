@@ -880,7 +880,7 @@ private fun PlaylistView(
     Box(
         Modifier
             .fullBleed(20.dp)
-            .height(340.dp),
+            .height(264.dp),
         contentAlignment = Alignment.Center,
     ) {
         SoulsArtwork(

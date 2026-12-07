@@ -278,9 +278,11 @@ private fun ProfileView(
     }
     val shown = v.optString("handle")
     // Banner, run up to the screen's top edge, then the photo over its lower edge.
-    Box(Modifier.fullBleed(0.dp).bleedUp(top).height(236.dp + top)) {
+    // 16:9, the shape the banner is stored in, so the picture is shown whole.
+    val bannerHeight = (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp * 9 / 16).dp
+    Box(Modifier.fullBleed(0.dp).bleedUp(top).height(bannerHeight + 66.dp)) {
         Box(
-            Modifier.fillMaxWidth().height(170.dp + top)
+            Modifier.fillMaxWidth().height(bannerHeight)
                 .background(Brush.linearGradient(listOf(Color(0xFF2E1065), SoulsViolet, Color(0xFFDB2777)))),
         ) {
             v.optString("banner").takeIf { it.isNotBlank() }?.let {
@@ -418,9 +420,10 @@ private fun EditProfile(me: ProfileAccount, busy: Boolean, top: androidx.compose
     val bannerPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) run { view = ProfileClient.setImage(context, "banner", uri) }
     }
-    Box(Modifier.fullBleed(0.dp).bleedUp(top).height(236.dp + top)) {
+    val bannerHeight = (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp * 9 / 16).dp
+    Box(Modifier.fullBleed(0.dp).bleedUp(top).height(bannerHeight + 66.dp)) {
         Box(
-            Modifier.fillMaxWidth().height(170.dp + top).clickable(enabled = !busy) { bannerPicker.launch("image/*") }
+            Modifier.fillMaxWidth().height(bannerHeight).clickable(enabled = !busy) { bannerPicker.launch("image/*") }
                 .background(Brush.linearGradient(listOf(Color(0xFF2E1065), SoulsViolet, Color(0xFFDB2777)))),
             contentAlignment = Alignment.Center,
         ) {

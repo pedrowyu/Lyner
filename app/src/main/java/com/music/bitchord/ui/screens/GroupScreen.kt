@@ -395,7 +395,7 @@ private fun GroupPlaylist(
     val present = (0 until members.length()).filter { members.optJSONObject(it)?.optBoolean("left") != true }
     val cover = playlist.optString("artwork").ifBlank { rows.firstNotNullOfOrNull { r -> r.optString("artwork").takeIf { it.isNotBlank() } }.orEmpty() }
 
-    Box(Modifier.fullBleed(20.dp).height(340.dp), contentAlignment = Alignment.Center) {
+    Box(Modifier.fullBleed(20.dp).height(264.dp), contentAlignment = Alignment.Center) {
         SoulsArtwork(cover, Modifier.matchParentSize().softEdges().graphicsLayer { alpha = 0.6f }.blur(48.dp), square = true)
         Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Color.Transparent, SoulsInk.copy(alpha = 0.55f), SoulsInk))))
         SoulsArtwork(cover, Modifier.size(236.dp).shadow(24.dp, RoundedCornerShape(10.dp)), corner = 10.dp)

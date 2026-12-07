@@ -128,7 +128,7 @@ internal object ProfileClient {
     /** Sets the photo or the banner from a picture on the phone, scaled and recompressed to fit. */
     suspend fun setImage(context: Context, kind: String, uri: Uri?): JSONObject {
         val account = active.value ?: error("Sem perfil")
-        val data = uri?.let { encodeImage(context, it, if (kind == "avatar") 640 to 640 else 1500 to 500) } ?: ""
+        val data = uri?.let { encodeImage(context, it, if (kind == "avatar") 640 to 640 else 1600 to 900) } ?: ""
         val view = SoulsClient.request(origin(context), "/api/profiles/me/$kind", "PUT", JSONObject().put("image", data), account.session)
         remember(context, account.session, view)
         return view
