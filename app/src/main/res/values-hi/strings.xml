@@ -1653,4 +1653,15 @@
         <item quantity="one">%1$d गाना</item>
         <item quantity="other">%1$d गाने</item>
     </plurals>
+    <string name="group_title">सहयोगी प्लेलिस्ट</string>
+    <string name="group_desc">दोस्तों के साथ प्लेलिस्ट बनाएँ: सब गाने जोड़ते हैं, और हर गाना दिखाता है कि उसे कौन लाया।</string>
+    <string name="group_create">प्लेलिस्ट बनाएँ</string>
+    <string name="group_yours">आपकी सहयोगी प्लेलिस्ट</string>
+    <string name="group_invite">आमंत्रित करें</string>
+    <string name="group_invite_text">Lyner पर मेरी सहयोगी प्लेलिस्ट में शामिल हों: %1$s</string>
+    <string name="group_join">प्लेलिस्ट में शामिल हों</string>
+    <string name="group_join_prompt">आपको एक सहयोगी प्लेलिस्ट में आमंत्रित किया गया है।</string>
+    <string name="group_leave">प्लेलिस्ट छोड़ें</string>
+    <string name="group_leave_body">यह यहाँ दिखना बंद हो जाएगी। आपके जोड़े गए गाने बाकी लोगों के लिए रहेंगे।</string>
+    <string name="group_error">सर्वर से संपर्क नहीं हो सका। फिर से कोशिश करें।</string>
 </resources>

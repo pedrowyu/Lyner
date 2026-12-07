@@ -16,3 +16,13 @@ CREATE TABLE IF NOT EXISTS rate (
   slot INTEGER NOT NULL,
   count INTEGER NOT NULL
 );
+-- Collaborative playlists (lib/groups.js). tokens is a JSON array of SHA-256
+-- digests, one per member slot, "" once that member has left.
+CREATE TABLE IF NOT EXISTS groups (
+  id TEXT PRIMARY KEY,
+  view TEXT NOT NULL,
+  tokens TEXT NOT NULL,
+  invite_hash TEXT NOT NULL,
+  revision INTEGER NOT NULL DEFAULT 1
+);
+CREATE INDEX IF NOT EXISTS groups_invite ON groups (invite_hash);

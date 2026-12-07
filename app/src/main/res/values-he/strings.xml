@@ -1663,4 +1663,15 @@
         <item quantity="one">שיר %1$d</item>
         <item quantity="other">%1$d שירים</item>
     </plurals>
+    <string name="group_title">פלייליסט שיתופי</string>
+    <string name="group_desc">צרו פלייליסט עם חברים: כולם מוסיפים שירים, וכל שיר מראה מי הביא אותו.</string>
+    <string name="group_create">יצירת פלייליסט</string>
+    <string name="group_yours">הפלייליסטים השיתופיים שלך</string>
+    <string name="group_invite">הזמנה</string>
+    <string name="group_invite_text">הצטרפו לפלייליסט השיתופי שלי ב-Lyner: %1$s</string>
+    <string name="group_join">הצטרפות לפלייליסט</string>
+    <string name="group_join_prompt">הוזמנת לפלייליסט שיתופי.</string>
+    <string name="group_leave">יציאה מהפלייליסט</string>
+    <string name="group_leave_body">הוא לא יופיע כאן יותר. השירים שהוספת יישארו לאחרים.</string>
+    <string name="group_error">אין חיבור לשרת. נסו שוב.</string>
 </resources>

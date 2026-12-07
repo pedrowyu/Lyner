@@ -966,18 +966,24 @@ internal fun ShelfCard(
             .longPressMenuClickable(onClick = onClick, onLongClick = onLongPress)
             .contextClick(onLongPress),
     ) {
-        if (item.browseId?.startsWith("souls:") == true) {
-            // A Souls pair's playlist: the Souls mark rather than a cover.
+        val soulsCard = item.browseId?.startsWith("souls:") == true
+        if (soulsCard || item.browseId?.startsWith("group:") == true) {
+            // A Souls pair's or a collaborative playlist: its mark rather than a cover.
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .aspectRatio(1f)
                     .clip(RoundedCornerShape(12.dp))
-                    .background(Brush.linearGradient(listOf(Color(0xFF8B5CF6), Color(0xFF3B1E5E), Color(0xFFDB2777)))),
+                    .background(
+                        Brush.linearGradient(
+                            if (soulsCard) listOf(Color(0xFF8B5CF6), Color(0xFF3B1E5E), Color(0xFFDB2777))
+                            else listOf(Color(0xFF8B5CF6), Color(0xFF1E2A5E), Color(0xFF0EA5E9)),
+                        ),
+                    ),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    "souls.",
+                    if (soulsCard) "souls." else "juntos.",
                     color = Color(0xFFF3E8FF),
                     fontWeight = androidx.compose.ui.text.font.FontWeight.Black,
                     fontSize = androidx.compose.ui.unit.TextUnit(34f, androidx.compose.ui.unit.TextUnitType.Sp),

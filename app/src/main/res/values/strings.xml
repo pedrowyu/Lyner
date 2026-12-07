@@ -1532,4 +1532,15 @@
         <item quantity="one">%1$d song</item>
         <item quantity="other">%1$d songs</item>
     </plurals>
+    <string name="group_title">Collaborative playlist</string>
+    <string name="group_desc">Make a playlist with your friends: everyone adds songs, and each one shows who brought it.</string>
+    <string name="group_create">Create playlist</string>
+    <string name="group_yours">Your collaborative playlists</string>
+    <string name="group_invite">Invite</string>
+    <string name="group_invite_text">Join my collaborative playlist on Lyner: %1$s</string>
+    <string name="group_join">Join the playlist</string>
+    <string name="group_join_prompt">You were invited to a collaborative playlist.</string>
+    <string name="group_leave">Leave playlist</string>
+    <string name="group_leave_body">You will stop seeing it here. The songs you added stay for the others.</string>
+    <string name="group_error">Couldn\'t reach the server. Try again.</string>
 </resources>

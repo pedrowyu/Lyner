@@ -1697,4 +1697,15 @@
         <item quantity="one">%1$d трек</item>
         <item quantity="other">%1$d треков</item>
     </plurals>
+    <string name="group_title">Совместный плейлист</string>
+    <string name="group_desc">Создайте плейлист с друзьями: каждый добавляет треки, и у каждого трека видно, кто его добавил.</string>
+    <string name="group_create">Создать плейлист</string>
+    <string name="group_yours">Ваши совместные плейлисты</string>
+    <string name="group_invite">Пригласить</string>
+    <string name="group_invite_text">Присоединяйся к моему совместному плейлисту в Lyner: %1$s</string>
+    <string name="group_join">Присоединиться</string>
+    <string name="group_join_prompt">Вас пригласили в совместный плейлист.</string>
+    <string name="group_leave">Выйти из плейлиста</string>
+    <string name="group_leave_body">Он перестанет показываться здесь. Добавленные вами треки останутся у остальных.</string>
+    <string name="group_error">Не удалось связаться с сервером. Попробуйте ещё раз.</string>
 </resources>

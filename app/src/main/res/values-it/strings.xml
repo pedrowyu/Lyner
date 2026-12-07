@@ -1597,4 +1597,15 @@
         <item quantity="one">%1$d brano</item>
         <item quantity="other">%1$d brani</item>
     </plurals>
+    <string name="group_title">Playlist collaborativa</string>
+    <string name="group_desc">Crea una playlist con i tuoi amici: tutti aggiungono brani e ognuno mostra chi l’ha portato.</string>
+    <string name="group_create">Crea playlist</string>
+    <string name="group_yours">Le tue playlist collaborative</string>
+    <string name="group_invite">Invita</string>
+    <string name="group_invite_text">Unisciti alla mia playlist collaborativa su Lyner: %1$s</string>
+    <string name="group_join">Unisciti alla playlist</string>
+    <string name="group_join_prompt">Sei stato invitato a una playlist collaborativa.</string>
+    <string name="group_leave">Esci dalla playlist</string>
+    <string name="group_leave_body">Non comparirà più qui. I brani che hai aggiunto restano per gli altri.</string>
+    <string name="group_error">Impossibile raggiungere il server. Riprova.</string>
 </resources>

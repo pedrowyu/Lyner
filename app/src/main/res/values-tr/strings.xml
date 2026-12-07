@@ -1610,4 +1610,15 @@
         <item quantity="one">%1$d şarkı</item>
         <item quantity="other">%1$d şarkı</item>
     </plurals>
+    <string name="group_title">Ortak çalma listesi</string>
+    <string name="group_desc">Arkadaşlarınla bir çalma listesi oluştur: herkes şarkı ekler ve her şarkıda onu kimin eklediği görünür.</string>
+    <string name="group_create">Çalma listesi oluştur</string>
+    <string name="group_yours">Ortak çalma listelerin</string>
+    <string name="group_invite">Davet et</string>
+    <string name="group_invite_text">Lyner\'daki ortak çalma listeme katıl: %1$s</string>
+    <string name="group_join">Listeye katıl</string>
+    <string name="group_join_prompt">Ortak bir çalma listesine davet edildin.</string>
+    <string name="group_leave">Listeden ayrıl</string>
+    <string name="group_leave_body">Artık burada görünmeyecek. Eklediğin şarkılar diğerleri için kalır.</string>
+    <string name="group_error">Sunucuya ulaşılamadı. Tekrar dene.</string>
 </resources>

@@ -8,5 +8,9 @@
   Cache-Control: no-store
   Referrer-Policy: no-referrer
 
+/grupo
+  Cache-Control: no-store
+  Referrer-Policy: no-referrer
+
 /img/*
   Cache-Control: public, max-age=604800

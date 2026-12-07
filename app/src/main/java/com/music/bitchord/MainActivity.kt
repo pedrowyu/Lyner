@@ -277,6 +277,7 @@ import com.music.bitchord.ui.components.BottomTab
 import com.music.bitchord.ui.components.FLOATING_BAR_MAX_WIDTH
 import com.music.bitchord.ui.components.FloatingBottomBar
 import com.music.bitchord.ui.components.CreateMenu
+import com.music.bitchord.ui.screens.GroupScreen
 import com.music.bitchord.ui.components.CreateOption
 import com.music.bitchord.ui.components.GlassNavBar
 import com.music.bitchord.ui.components.floatingtabbar.rememberFloatingTabBarScrollConnection
@@ -443,6 +444,7 @@ class MainActivity : AppCompatActivity() {
         JamInviteLink.consume(intent)
         com.music.bitchord.connect.LynerConnectLink.consume(this, intent)
         SoulsLinks.consume(intent)
+        com.music.bitchord.data.souls.GroupLinks.consume(intent)
         // Likewise for a link tapped or shared from another app — see [MusicLink].
         MusicLink.consume(intent)
         setContent {
@@ -553,6 +555,7 @@ class MainActivity : AppCompatActivity() {
         JamInviteLink.consume(intent)
         com.music.bitchord.connect.LynerConnectLink.consume(this, intent)
         SoulsLinks.consume(intent)
+        com.music.bitchord.data.souls.GroupLinks.consume(intent)
         MusicLink.consume(intent)
     }
 }
@@ -968,6 +971,14 @@ private fun BitChordApp(
     // then let that page join once an account is available. Keeping the code
     // here lets a sign-in round trip return to the invite it started from.
     Isolated {
+        // A collaborative playlist invitation opens its page.
+        val incomingGroup by com.music.bitchord.data.souls.GroupLinks.pending.collectAsStateWithLifecycle()
+        LaunchedEffect(incomingGroup) {
+            if (incomingGroup != null) {
+                dismissPlayer()
+                navigator.reset(AppRoute.Group)
+            }
+        }
         LaunchedEffect(incomingJamInvite) {
             val invite = incomingJamInvite ?: return@LaunchedEffect
             activeJamInviteCode = invite.code
@@ -1317,18 +1328,20 @@ private fun BitChordApp(
     }
     // The lead shelf is listening history, so opening Home after playing
     // something is exactly when it needs re-fetching.
-    LaunchedEffect(currentFeed) {
-        if (currentFeed == MainViewModel.Feed.HOME) viewModel.onHomeShown()
-        // Likewise for Library: a playlist created or a song liked since it
-        // was last fetched is a change to exactly this page.
-        if (currentFeed == MainViewModel.Feed.LIBRARY) viewModel.onLibraryShown()
-    }
-    // Keyed on the account too: the mixes are one listener's, and a sign-in
-    // or switch while the page is open is a different set of them.
-    LaunchedEffect(currentFeed, signedIn, account) {
-        if (currentFeed == MainViewModel.Feed.MIXES) viewModel.onMixesShown()
-    }
+    Isolated {
+        LaunchedEffect(currentFeed) {
+            if (currentFeed == MainViewModel.Feed.HOME) viewModel.onHomeShown()
+            // Likewise for Library: a playlist created or a song liked since it
+            // was last fetched is a change to exactly this page.
+            if (currentFeed == MainViewModel.Feed.LIBRARY) viewModel.onLibraryShown()
+        }
+        // Keyed on the account too: the mixes are one listener's, and a sign-in
+        // or switch while the page is open is a different set of them.
+        LaunchedEffect(currentFeed, signedIn, account) {
+            if (currentFeed == MainViewModel.Feed.MIXES) viewModel.onMixesShown()
+        }
 
+    }
     val currentPull = when (currentFeed) {
         MainViewModel.Feed.HOME -> homePull
         MainViewModel.Feed.EXPLORE -> explorePull
@@ -2164,7 +2177,9 @@ private fun BitChordApp(
     val onBrowseLongPress: (ShelfItem) -> Unit = onBrowseLongPress@{ item ->
         val id = item.browseId
         // A Souls card has no YouTube page to act on: it is managed in Souls.
-        if (id?.startsWith(com.music.bitchord.data.souls.SoulsClient.LIBRARY_PREFIX) == true) return@onBrowseLongPress
+        if (id?.startsWith(com.music.bitchord.data.souls.SoulsClient.LIBRARY_PREFIX) == true ||
+            id?.startsWith(com.music.bitchord.data.souls.GroupsClient.LIBRARY_PREFIX) == true
+        ) return@onBrowseLongPress
         val type = id?.let { viewModel.browseTypeOf(it) }
         if (id != null && type != BrowseType.ARTIST) {
             openBrowseMenu(
@@ -2328,6 +2343,11 @@ private fun BitChordApp(
             if (id.startsWith(com.music.bitchord.data.souls.SoulsClient.LIBRARY_PREFIX)) {
                 com.music.bitchord.data.souls.SoulsClient.openRequest.value = id
                 navigator.push(AppRoute.Souls)
+                return@let
+            }
+            if (id.startsWith(com.music.bitchord.data.souls.GroupsClient.LIBRARY_PREFIX)) {
+                com.music.bitchord.data.souls.GroupsClient.openRequest.value = id
+                navigator.push(AppRoute.Group)
                 return@let
             }
             if (id == SPOTIFY_BROWSE_ID) {
@@ -3293,6 +3313,9 @@ private fun BitChordApp(
                             SoulsScreen(contentPadding = listPadding, initialName = ListenTogether.nickname(),
                                 incoming = incomingSoulsInvite, onInviteHandled = { SoulsLinks.pending.value = null }, onPlay = play,
                                 avatar = account?.thumbnailUrl)
+                        } else if (pageRoute == AppRoute.Group) {
+                            GroupScreen(contentPadding = listPadding, initialName = ListenTogether.nickname(),
+                                avatar = account?.thumbnailUrl, onPlay = play)
                         } else if (pageRoute == AppRoute.ListenTogether) {
                             ListenTogetherScreen(
                                 signedIn = signedIn,
@@ -4064,6 +4087,7 @@ private fun BitChordApp(
                         AppRoute.Sources -> stringResource(R.string.sources)
                         AppRoute.ListenTogether -> stringResource(R.string.listen_together)
                         AppRoute.Souls -> "Souls"
+                        AppRoute.Group -> stringResource(R.string.group_title)
                         AppRoute.WearOs -> stringResource(R.string.wear_os_page_title)
                         AppRoute.DriveBackup -> stringResource(R.string.drive_backup_title)
                         AppRoute.DriveDevices -> stringResource(R.string.drive_devices_title)
@@ -4491,6 +4515,7 @@ private fun BitChordApp(
                     onDismiss = { createOpen = false },
                     onPlaylist = { creatingPlaylist = true },
                     onSouls = { navigator.push(AppRoute.Souls) },
+                    onGroup = { navigator.push(AppRoute.Group) },
                     onParty = { navigator.push(AppRoute.ListenTogether) },
                 )
                 if (glassActive) Column(
@@ -6804,8 +6829,21 @@ private fun rememberSoulsPlaylistItems(): List<ShelfItem> {
     val members by produceState(emptyList<com.music.bitchord.data.souls.SoulsMember>(), revision) {
         value = runCatching { com.music.bitchord.data.souls.SoulsClient.members(context) }.getOrDefault(emptyList())
     }
-    return remember(members) {
-        members.map { m ->
+    val groupsRevision by com.music.bitchord.data.souls.GroupsClient.changed.collectAsStateWithLifecycle()
+    val groups by produceState(emptyList<com.music.bitchord.data.souls.GroupMembership>(), groupsRevision) {
+        value = runCatching { com.music.bitchord.data.souls.GroupsClient.list(context) }.getOrDefault(emptyList())
+    }
+    val groupLabel = stringResource(R.string.group_title)
+    return remember(members, groups, groupLabel) {
+        groups.map { g ->
+            ShelfItem(
+                title = g.title.ifBlank { groupLabel },
+                subtitle = groupLabel,
+                thumbnailUrl = null,
+                videoId = null,
+                browseId = com.music.bitchord.data.souls.GroupsClient.libraryId(g),
+            )
+        } + members.map { m ->
             ShelfItem(
                 title = m.label.ifBlank { "Souls" },
                 subtitle = "Souls",
@@ -6825,6 +6863,7 @@ private fun MainCreateMenu(
     onDismiss: () -> Unit,
     onPlaylist: () -> Unit,
     onSouls: () -> Unit,
+    onGroup: () -> Unit,
     onParty: () -> Unit,
 ) {
     val barsHeight = with(LocalDensity.current) { barsHeightPx.toDp() }
@@ -6838,6 +6877,12 @@ private fun MainCreateMenu(
                 subtitle = stringResource(R.string.create_playlist_desc),
                 icon = com.music.bitchord.ui.icons.SfIcons.MusicNote,
                 onClick = onPlaylist,
+            ),
+            CreateOption(
+                title = stringResource(R.string.group_title),
+                subtitle = stringResource(R.string.group_desc),
+                icon = com.music.bitchord.ui.icons.SfIcons.Groups,
+                onClick = onGroup,
             ),
             CreateOption(
                 title = "Souls",

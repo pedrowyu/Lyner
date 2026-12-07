@@ -1624,4 +1624,15 @@
         <item quantity="one">%1$d lagu</item>
         <item quantity="other">%1$d lagu</item>
     </plurals>
+    <string name="group_title">Playlist kolaboratif</string>
+    <string name="group_desc">Buat playlist bersama teman: semua bisa menambah lagu, dan tiap lagu menunjukkan siapa yang membawanya.</string>
+    <string name="group_create">Buat playlist</string>
+    <string name="group_yours">Playlist kolaboratifmu</string>
+    <string name="group_invite">Undang</string>
+    <string name="group_invite_text">Gabung ke playlist kolaboratifku di Lyner: %1$s</string>
+    <string name="group_join">Gabung ke playlist</string>
+    <string name="group_join_prompt">Kamu diundang ke playlist kolaboratif.</string>
+    <string name="group_leave">Keluar dari playlist</string>
+    <string name="group_leave_body">Playlist ini tak lagi muncul di sini. Lagu yang kamu tambahkan tetap ada untuk yang lain.</string>
+    <string name="group_error">Tidak dapat menghubungi server. Coba lagi.</string>
 </resources>

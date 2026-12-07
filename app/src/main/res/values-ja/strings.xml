@@ -1625,4 +1625,15 @@
         <item quantity="one">%1$d曲</item>
         <item quantity="other">%1$d曲</item>
     </plurals>
+    <string name="group_title">共同プレイリスト</string>
+    <string name="group_desc">友だちとプレイリストを作成：みんなで曲を追加でき、曲ごとに誰が追加したかが表示されます。</string>
+    <string name="group_create">プレイリストを作成</string>
+    <string name="group_yours">あなたの共同プレイリスト</string>
+    <string name="group_invite">招待</string>
+    <string name="group_invite_text">Lyner の共同プレイリストに参加してね：%1$s</string>
+    <string name="group_join">プレイリストに参加</string>
+    <string name="group_join_prompt">共同プレイリストに招待されました。</string>
+    <string name="group_leave">プレイリストから退出</string>
+    <string name="group_leave_body">ここには表示されなくなります。あなたが追加した曲は他のメンバーに残ります。</string>
+    <string name="group_error">サーバーに接続できませんでした。もう一度お試しください。</string>
 </resources>

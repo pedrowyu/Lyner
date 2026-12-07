@@ -1630,4 +1630,15 @@
         <item quantity="one">%1$d เพลง</item>
         <item quantity="other">%1$d เพลง</item>
     </plurals>
+    <string name="group_title">เพลย์ลิสต์ร่วมกัน</string>
+    <string name="group_desc">สร้างเพลย์ลิสต์กับเพื่อน ทุกคนเพิ่มเพลงได้ และแต่ละเพลงจะแสดงว่าใครเป็นคนเพิ่ม</string>
+    <string name="group_create">สร้างเพลย์ลิสต์</string>
+    <string name="group_yours">เพลย์ลิสต์ร่วมกันของคุณ</string>
+    <string name="group_invite">เชิญ</string>
+    <string name="group_invite_text">มาร่วมเพลย์ลิสต์ของฉันใน Lyner: %1$s</string>
+    <string name="group_join">เข้าร่วมเพลย์ลิสต์</string>
+    <string name="group_join_prompt">คุณได้รับเชิญให้เข้าร่วมเพลย์ลิสต์ร่วมกัน</string>
+    <string name="group_leave">ออกจากเพลย์ลิสต์</string>
+    <string name="group_leave_body">จะไม่แสดงที่นี่อีก เพลงที่คุณเพิ่มจะยังอยู่สำหรับคนอื่น</string>
+    <string name="group_error">ติดต่อเซิร์ฟเวอร์ไม่ได้ ลองอีกครั้ง</string>
 </resources>

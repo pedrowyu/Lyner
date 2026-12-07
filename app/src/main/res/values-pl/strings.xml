@@ -1705,4 +1705,15 @@
         <item quantity="one">%1$d utwór</item>
         <item quantity="other">%1$d utworów</item>
     </plurals>
+    <string name="group_title">Wspólna playlista</string>
+    <string name="group_desc">Stwórz playlistę ze znajomymi: każdy dodaje utwory, a przy każdym widać, kto go dodał.</string>
+    <string name="group_create">Utwórz playlistę</string>
+    <string name="group_yours">Twoje wspólne playlisty</string>
+    <string name="group_invite">Zaproś</string>
+    <string name="group_invite_text">Dołącz do mojej wspólnej playlisty w Lyner: %1$s</string>
+    <string name="group_join">Dołącz do playlisty</string>
+    <string name="group_join_prompt">Zaproszono cię do wspólnej playlisty.</string>
+    <string name="group_leave">Opuść playlistę</string>
+    <string name="group_leave_body">Przestanie się tu wyświetlać. Dodane przez ciebie utwory zostaną dla innych.</string>
+    <string name="group_error">Nie udało się połączyć z serwerem. Spróbuj ponownie.</string>
 </resources>
