@@ -1087,19 +1087,7 @@ private fun BitChordApp(
     // in the app's own store, and sit on the same shelf as the downloaded ones.
     val localPlaylists by com.music.bitchord.data.spotify.LocalPlaylistStore.playlists.collectAsStateWithLifecycle()
     // Each Souls pair's playlist, on the Library's Playlists shelf too.
-    val soulsRevision by com.music.bitchord.data.souls.SoulsClient.changed.collectAsStateWithLifecycle()
-    val soulsMembers by produceState(emptyList<com.music.bitchord.data.souls.SoulsMember>(), soulsRevision) {
-        value = runCatching { com.music.bitchord.data.souls.SoulsClient.members(context) }.getOrDefault(emptyList())
-    }
-    val soulsPlaylistItems = soulsMembers.map { m ->
-        ShelfItem(
-            title = m.label.ifBlank { "Souls" },
-            subtitle = "Souls",
-            thumbnailUrl = null,
-            videoId = null,
-            browseId = com.music.bitchord.data.souls.SoulsClient.libraryId(m),
-        )
-    }
+    val soulsPlaylistItems = rememberSoulsPlaylistItems()
     val localPlaylistItems = localPlaylists.map { playlist ->
         ShelfItem(
             title = playlist.title,
@@ -4493,32 +4481,13 @@ private fun BitChordApp(
                 val miniArtwork = rememberMiniAutoMixArtwork(player.song, player.queue, player.queueIndex)
                 // The + menu, under the bar so its button (now an X) still
                 // closes it, over everything else.
-                val barsHeightDp = with(LocalDensity.current) { floatingBarsHeight.intValue.toDp() }
-                CreateMenu(
+                MainCreateMenu(
                     visible = createOpen,
-                    bottomInset = barsHeightDp,
+                    barsHeightPx = floatingBarsHeight.intValue,
                     onDismiss = { createOpen = false },
-                    options = listOf(
-                        CreateOption(
-                            title = stringResource(R.string.create_menu_playlist),
-                            subtitle = stringResource(R.string.create_playlist_desc),
-                            icon = com.music.bitchord.ui.icons.SfIcons.MusicNote,
-                            onClick = { creatingPlaylist = true },
-                        ),
-                        CreateOption(
-                            title = "Souls",
-                            subtitle = stringResource(R.string.create_souls_desc),
-                            icon = null,
-                            mark = "s.",
-                            onClick = { navigator.push(AppRoute.Souls) },
-                        ),
-                        CreateOption(
-                            title = "Party",
-                            subtitle = stringResource(R.string.create_party_desc),
-                            icon = Icons.Rounded.People,
-                            onClick = { navigator.push(AppRoute.ListenTogether) },
-                        ),
-                    ),
+                    onPlaylist = { creatingPlaylist = true },
+                    onSouls = { navigator.push(AppRoute.Souls) },
+                    onParty = { navigator.push(AppRoute.ListenTogether) },
                 )
                 if (glassActive) Column(
                     modifier = Modifier
@@ -6821,3 +6790,64 @@ private suspend fun LazyListState.scrollToTopEased() {
 
 /** Safely converts a nullable Float to non-null, defaulting to 0f for null. */
 private fun Float?.orZero(): Float = this ?: 0f
+
+
+/** Each Souls pair's playlist as a Library card. Kept out of [BitChordApp], which is at the JVM's method size limit. */
+@Composable
+private fun rememberSoulsPlaylistItems(): List<ShelfItem> {
+    val context = LocalContext.current
+    val revision by com.music.bitchord.data.souls.SoulsClient.changed.collectAsStateWithLifecycle()
+    val members by produceState(emptyList<com.music.bitchord.data.souls.SoulsMember>(), revision) {
+        value = runCatching { com.music.bitchord.data.souls.SoulsClient.members(context) }.getOrDefault(emptyList())
+    }
+    return remember(members) {
+        members.map { m ->
+            ShelfItem(
+                title = m.label.ifBlank { "Souls" },
+                subtitle = "Souls",
+                thumbnailUrl = null,
+                videoId = null,
+                browseId = com.music.bitchord.data.souls.SoulsClient.libraryId(m),
+            )
+        }
+    }
+}
+
+/** The + menu's contents. Its own function for the same reason as [rememberSoulsPlaylistItems]. */
+@Composable
+private fun MainCreateMenu(
+    visible: Boolean,
+    barsHeightPx: Int,
+    onDismiss: () -> Unit,
+    onPlaylist: () -> Unit,
+    onSouls: () -> Unit,
+    onParty: () -> Unit,
+) {
+    val barsHeight = with(LocalDensity.current) { barsHeightPx.toDp() }
+    CreateMenu(
+        visible = visible,
+        bottomInset = barsHeight,
+        onDismiss = onDismiss,
+        options = listOf(
+            CreateOption(
+                title = stringResource(R.string.create_menu_playlist),
+                subtitle = stringResource(R.string.create_playlist_desc),
+                icon = com.music.bitchord.ui.icons.SfIcons.MusicNote,
+                onClick = onPlaylist,
+            ),
+            CreateOption(
+                title = "Souls",
+                subtitle = stringResource(R.string.create_souls_desc),
+                icon = null,
+                mark = "s.",
+                onClick = onSouls,
+            ),
+            CreateOption(
+                title = "Party",
+                subtitle = stringResource(R.string.create_party_desc),
+                icon = Icons.Rounded.People,
+                onClick = onParty,
+            ),
+        ),
+    )
+}
