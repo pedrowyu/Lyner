@@ -1064,7 +1064,7 @@ private fun TvPhoneSignIn(viewModel: MainViewModel, onBack: () -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
-                text = L("On your phone, open Lyner, tap Connection and choose this TV. Then type:"),
+                text = L("On your phone, open Lyner: Settings, Account, Connect to TV, and pick this TV. Then type:"),
                 style = TvType.Callout,
                 color = TvGlass.TextSecondary,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
@@ -1078,7 +1078,7 @@ private fun TvPhoneSignIn(viewModel: MainViewModel, onBack: () -> Unit) {
         }
         Spacer(modifier = Modifier.height(18.dp))
         Text(
-            text = L("Or scan the code below with any phone on the same Wi-Fi."),
+            text = L("Or scan the code below with the phone camera, on the same Wi-Fi."),
             style = TvType.Caption,
             color = TvGlass.TextTertiary,
         )
@@ -1109,8 +1109,8 @@ private fun TvPhoneSignIn(viewModel: MainViewModel, onBack: () -> Unit) {
             }
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(11.dp)) {
                 TvStep(1, L("Connect your phone to the same Wi-Fi as this TV."))
-                TvStep(2, L("Scan the code, or open %1\$s.", url ?: "the address shown here"))
-                TvStep(3, L("Follow the steps on your phone. This TV signs in by itself."))
+                TvStep(2, L("Scan the code with the camera. With Lyner installed, the TV signs in by itself."))
+                TvStep(3, L("Without Lyner, follow the steps the page shows, or open %1\$s.", url ?: "the address shown here"))
             }
         }
         Spacer(modifier = Modifier.height(24.dp))
