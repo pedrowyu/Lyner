@@ -3156,6 +3156,7 @@ private fun BitChordApp(
                                     } else {
                                         null
                                     },
+                                    downloadedIds = downloadedReleases.mapTo(HashSet()) { it.id },
                                     contentPadding = listPadding,
                                 )
                             }
@@ -3931,6 +3932,7 @@ private fun BitChordApp(
                                 contentPadding = listPadding,
                                 links = libraryLinks(),
                                 deviceItems = libraryDeviceItems(downloadedReleases) + localPlaylistItems,
+                                downloadedIds = downloadedReleases.mapTo(HashSet()) { it.id },
                             )
                         }
                     }

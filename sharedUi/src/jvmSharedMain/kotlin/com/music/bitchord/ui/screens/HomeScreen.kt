@@ -956,6 +956,8 @@ internal fun ShelfCard(
     modifier: Modifier = Modifier.width(SHELF_CARD_WIDTH),
     /** Set on a Library playlist card that's in [AppSettings.pinnedPlaylists][com.music.bitchord.data.settings.AppSettings.pinnedPlaylists]. */
     isPinned: Boolean = false,
+    /** Set on a Library card whose playlist or album is downloaded whole. */
+    isDownloaded: Boolean = false,
     isCurrent: Boolean = false,
     isPlaying: Boolean = false,
 ) {
@@ -1038,6 +1040,15 @@ internal fun ShelfCard(
                     contentDescription = stringResource(Res.string.pinned),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(14.dp),
+                )
+                Spacer(Modifier.width(4.dp))
+            }
+            if (isDownloaded) {
+                Icon(
+                    imageVector = BitChordIcons.Download,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(16.dp),
                 )
                 Spacer(Modifier.width(4.dp))
             }
