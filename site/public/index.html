@@ -134,6 +134,10 @@
             <a class="pill big" id="apk" href="https://github.com/pedrowyu/Lyner/releases/latest">Baixar APK</a>
             <span class="note" id="apk-meta" style="color:var(--muted);font-size:var(--step--1)">Versão mais recente</span>
           </div>
+          <div class="actions" style="margin-top:14px;display:flex;flex-wrap:wrap;gap:14px;align-items:center">
+            <a class="pill big outline" id="apk-tv" href="https://github.com/pedrowyu/Lyner/releases/latest">Baixar para TV</a>
+            <span class="note" id="apk-tv-meta" style="color:var(--muted);font-size:var(--step--1)">Android TV e Google TV</span>
+          </div>
           <dl class="facts">
             <dt>Requisitos</dt><dd>Android 8.0 ou mais recente</dd>
             <dt>Preço</dt><dd>Grátis e de código aberto (GPLv3)</dd>
@@ -146,6 +150,12 @@
             <li>Toque em Baixar APK e abra o arquivo quando o download terminar.</li>
             <li>Se o Android pedir, permita instalar apps desta fonte (navegador ou gerenciador de arquivos).</li>
             <li>Toque em Instalar e abra o Lyner.</li>
+          </ol>
+          <h3 style="margin-top:26px">Na TV</h3>
+          <ol class="install" style="margin-top:16px">
+            <li>Baixe o arquivo da TV e passe para ela por pendrive ou pelo app Send Files to TV.</li>
+            <li>Abra o arquivo com um gerenciador de arquivos e permita instalar apps desta fonte.</li>
+            <li>Abra a Lyner TV, escolha Entrar pelo celular e, no Lyner do celular, vá em Configurações → Conta e integrações → Conectar à TV.</li>
           </ol>
           <p style="margin-top:18px;color:var(--muted);font-size:var(--step--1)">Baixe só por este site ou pela página oficial no GitHub. Se o Android disser que a assinatura não confere, não instale.</p>
         </div>
@@ -219,6 +229,13 @@
     const mb = (asset.size / 1048576).toFixed(0);
     document.getElementById("apk").href = asset.browser_download_url;
     document.getElementById("apk-meta").textContent = `Versão ${version} · ${mb} MB`;
+    // Lyner TV: the universal "LynerTV-…" APK of the same release.
+    const tvs = (release.assets || []).filter((a) => /^LynerTV-.*\.apk$/.test(a.name));
+    const tv = tvs.find((a) => !a.name.slice(8).includes("_")) || tvs[0];
+    if (tv) {
+      document.getElementById("apk-tv").href = tv.browser_download_url;
+      document.getElementById("apk-tv-meta").textContent = `Android TV · Versão ${version} · ${(tv.size / 1048576).toFixed(0)} MB`;
+    }
     const note = document.querySelector("[data-version-note]");
     if (note) note.textContent = `Versão ${version} · Grátis · Android 8.0 ou mais recente`;
   } catch {}
