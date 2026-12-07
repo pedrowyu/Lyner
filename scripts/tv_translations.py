@@ -1,6 +1,21 @@
 # English -> (Portuguese, Spanish) for the Lyner TV interface.
 # Placeholders are written %1$s here; the generator matches them to the source.
 T = {
+"Have Lyner on this phone?": ("Tem o Lyner neste celular?", "¿Tienes Lyner en este teléfono?"),
+"Tap below and the TV signs in with the account in your Lyner app.": ("Toque abaixo e a TV entra com a conta do seu Lyner.", "Toca abajo y la TV inicia sesión con la cuenta de tu Lyner."),
+"Open in Lyner": ("Abrir no Lyner", "Abrir en Lyner"),
+"Code on the TV: %1$s": ("Código na TV: %1$s", "Código en la TV: %1$s"),
+"Sign In to Lyner TV": ("Entrar na Lyner TV", "Iniciar sesión en Lyner TV"),
+"No Lyner on this phone? Sign in with a session cookie": ("Sem o Lyner no celular? Entre com o cookie da sessão", "¿Sin Lyner en el teléfono? Inicia sesión con la cookie de sesión"),
+"Open YouTube Music in this browser and sign in.": ("Abra o YouTube Music neste navegador e entre na conta.", "Abre YouTube Music en este navegador e inicia sesión."),
+"Copy the session cookie and paste it below.": ("Copie o cookie da sessão e cole abaixo.", "Copia la cookie de sesión y pégala abajo."),
+"Open YouTube Music": ("Abrir o YouTube Music", "Abrir YouTube Music"),
+"Paste the session cookie here": ("Cole o cookie da sessão aqui", "Pega la cookie de sesión aquí"),
+"Sign In on the TV": ("Entrar na TV", "Iniciar sesión en la TV"),
+"No cookie found. Copy it again and paste it here.": ("Nenhum cookie encontrado. Copie de novo e cole aqui.", "No se encontró la cookie. Cópiala de nuevo y pégala aquí."),
+"The TV is signed in": ("A TV entrou na conta", "La TV inició sesión"),
+"You can close this page, or use it as a remote for the TV.": ("Pode fechar esta página ou usá-la como controle da TV.", "Puedes cerrar esta página o usarla como control de la TV."),
+"Open the Remote": ("Abrir o controle", "Abrir el control"),
 "On your phone, open Lyner: Settings, Account, Connect to TV, and pick this TV. Then type:": ("No celular, abra o Lyner: Configurações, Conta e integrações, Conectar à TV, e escolha esta TV. Depois digite:", "En el teléfono, abre Lyner: Ajustes, Cuenta, Conectar a la TV, y elige esta TV. Después escribe:"),
 "Or scan the code below with the phone camera, on the same Wi-Fi.": ("Ou escaneie o código abaixo com a câmera do celular, no mesmo Wi-Fi.", "O escanea el código de abajo con la cámara del teléfono, en la misma Wi-Fi."),
 "Scan the code with the camera. With Lyner installed, the TV signs in by itself.": ("Escaneie o código com a câmera. Com o Lyner instalado, a TV entra sozinha.", "Escanea el código con la cámara. Con Lyner instalado, la TV inicia sesión sola."),

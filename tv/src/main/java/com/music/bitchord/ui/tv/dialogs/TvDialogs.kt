@@ -1043,6 +1043,8 @@ private fun TvPhoneSignIn(viewModel: MainViewModel, onBack: () -> Unit) {
     // Lyner Connect: the Lyner app on a signed-in phone can sign this TV in
     // with the code shown below, without the QR page.
     val code by com.music.bitchord.connect.TvConnectService.pairingCode.collectAsState()
+    val tvContext = androidx.compose.ui.platform.LocalContext.current
+    LaunchedEffect(Unit) { com.music.bitchord.connect.TvConnectService.start(tvContext) }
     DisposableEffect(Unit) {
         com.music.bitchord.connect.TvConnectService.pairingCode.value =
             com.music.bitchord.connect.TvConnectService.newPairingCode()
@@ -1094,17 +1096,9 @@ private fun TvPhoneSignIn(viewModel: MainViewModel, onBack: () -> Unit) {
                     .background(Color.White),
                 contentAlignment = Alignment.Center,
             ) {
-                // One code for both: the site page opens the Lyner app (which signs
-                // this TV in with the phone's account) and otherwise falls back to
-                // the TV's own sign-in page.
-                val connectPort by com.music.bitchord.connect.TvConnectService.listeningPort.collectAsState()
-                val link = url?.let { web ->
-                    val ip = android.net.Uri.parse(web).host
-                    val c = code
-                    if (ip != null && connectPort != null && c != null) {
-                        "https://lyner.pages.dev/connect?h=$ip&p=$connectPort&c=$c&w=" + android.net.Uri.encode(web)
-                    } else web
-                }
+                // The TV's own page: it offers "Open in Lyner" (signs this TV in with
+                // the phone's account) and the cookie route for phones without Lyner.
+                val link = url
                 if (link != null) TvQrCodeView(content = link, size = 147.dp) else TvActivityIndicator(color = Color.Black)
             }
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(11.dp)) {
