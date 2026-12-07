@@ -4500,7 +4500,7 @@ private fun BitChordApp(
                     onDismiss = { createOpen = false },
                     options = listOf(
                         CreateOption(
-                            title = stringResource(R.string.create_playlist),
+                            title = stringResource(R.string.create_menu_playlist),
                             subtitle = stringResource(R.string.create_playlist_desc),
                             icon = com.music.bitchord.ui.icons.SfIcons.MusicNote,
                             onClick = { creatingPlaylist = true },

@@ -1654,7 +1654,7 @@
     <string name="lyner_video_blur">Desfocado</string>
     <string name="lyner_video_sharp">Sem desfoque</string>
     <string name="create">Criar</string>
-    <string name="create_playlist">Playlist</string>
+    <string name="create_menu_playlist">Playlist</string>
     <string name="create_playlist_desc">Crie uma playlist com suas músicas</string>
     <string name="create_souls_desc">Descubram o quanto combinam e ganhem uma playlist a dois</string>
     <string name="create_party_desc">Ouçam juntos, ao mesmo tempo</string>
