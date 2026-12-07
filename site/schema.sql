@@ -26,3 +26,45 @@ CREATE TABLE IF NOT EXISTS groups (
   revision INTEGER NOT NULL DEFAULT 1
 );
 CREATE INDEX IF NOT EXISTS groups_invite ON groups (invite_hash);
+-- Lyner profiles (lib/profiles.js). google_id is Drive's permissionId for the
+-- account that signed in; sessions and images are keyed to the profile id.
+CREATE TABLE IF NOT EXISTS profiles (
+  id TEXT PRIMARY KEY,
+  google_id TEXT NOT NULL UNIQUE,
+  handle TEXT UNIQUE,
+  name TEXT NOT NULL DEFAULT '',
+  bio TEXT NOT NULL DEFAULT '',
+  google_photo TEXT NOT NULL DEFAULT '',
+  avatar_v INTEGER NOT NULL DEFAULT 0,
+  banner_v INTEGER NOT NULL DEFAULT 0,
+  created_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS profile_sessions (
+  token_hash TEXT PRIMARY KEY,
+  profile_id TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS profile_sessions_profile ON profile_sessions (profile_id);
+CREATE TABLE IF NOT EXISTS profile_images (
+  profile_id TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  mime TEXT NOT NULL,
+  data TEXT NOT NULL,
+  PRIMARY KEY (profile_id, kind)
+);
+CREATE TABLE IF NOT EXISTS follows (
+  follower TEXT NOT NULL,
+  followee TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  PRIMARY KEY (follower, followee)
+);
+CREATE INDEX IF NOT EXISTS follows_followee ON follows (followee);
+CREATE TABLE IF NOT EXISTS public_playlists (
+  profile_id TEXT NOT NULL,
+  playlist_id TEXT NOT NULL,
+  title TEXT NOT NULL,
+  cover TEXT NOT NULL DEFAULT '',
+  tracks TEXT NOT NULL,
+  updated_at INTEGER NOT NULL,
+  PRIMARY KEY (profile_id, playlist_id)
+);

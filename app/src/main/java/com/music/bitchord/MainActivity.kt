@@ -445,6 +445,7 @@ class MainActivity : AppCompatActivity() {
         com.music.bitchord.connect.LynerConnectLink.consume(this, intent)
         SoulsLinks.consume(intent)
         com.music.bitchord.data.souls.GroupLinks.consume(intent)
+        consumeProfileLink(intent)
         // Likewise for a link tapped or shared from another app — see [MusicLink].
         MusicLink.consume(intent)
         setContent {
@@ -556,6 +557,7 @@ class MainActivity : AppCompatActivity() {
         com.music.bitchord.connect.LynerConnectLink.consume(this, intent)
         SoulsLinks.consume(intent)
         com.music.bitchord.data.souls.GroupLinks.consume(intent)
+        consumeProfileLink(intent)
         MusicLink.consume(intent)
     }
 }
@@ -973,6 +975,15 @@ private fun BitChordApp(
     Isolated {
         // The share card any playlist page asks for (see PlaylistShare).
         com.music.bitchord.ui.share.PlaylistShareHost()
+        // Lyner profiles: loaded once, and a profile link opens the page.
+        LaunchedEffect(Unit) { runCatching { com.music.bitchord.data.profile.ProfileClient.load(context) } }
+        val profileRequest by com.music.bitchord.data.profile.ProfileClient.openRequest.collectAsStateWithLifecycle()
+        LaunchedEffect(profileRequest) {
+            if (profileRequest != null && navigator.entries.lastOrNull()?.route != AppRoute.Profile) {
+                dismissPlayer()
+                navigator.push(AppRoute.Profile)
+            }
+        }
         // A collaborative playlist invitation opens its page.
         val incomingGroup by com.music.bitchord.data.souls.GroupLinks.pending.collectAsStateWithLifecycle()
         LaunchedEffect(incomingGroup) {
@@ -3314,10 +3325,18 @@ private fun BitChordApp(
                         } else if (pageRoute == AppRoute.Souls) {
                             SoulsScreen(contentPadding = listPadding, initialName = ListenTogether.nickname(),
                                 incoming = incomingSoulsInvite, onInviteHandled = { SoulsLinks.pending.value = null }, onPlay = play,
-                                avatar = account?.thumbnailUrl)
+                                avatar = lynerAvatar(account?.thumbnailUrl))
                         } else if (pageRoute == AppRoute.Group) {
                             GroupScreen(contentPadding = listPadding, initialName = ListenTogether.nickname(),
-                                avatar = account?.thumbnailUrl, onPlay = play)
+                                avatar = lynerAvatar(account?.thumbnailUrl), onPlay = play)
+                        } else if (pageRoute == AppRoute.Profile) {
+                            com.music.bitchord.ui.screens.ProfileScreen(
+                                contentPadding = listPadding,
+                                libraryPlaylists = (libraryState as? UiState.Success)?.data?.shelves
+                                    ?.firstOrNull { it.title == YtMusicRepository.PLAYLISTS_SHELF }?.items.orEmpty(),
+                                onPlay = play,
+                                onOpenSettings = { navigator.push(AppRoute.Settings) },
+                            )
                         } else if (pageRoute == AppRoute.ListenTogether) {
                             ListenTogetherScreen(
                                 signedIn = signedIn,
@@ -4090,6 +4109,7 @@ private fun BitChordApp(
                         AppRoute.ListenTogether -> stringResource(R.string.listen_together)
                         AppRoute.Souls -> "Souls"
                         AppRoute.Group -> stringResource(R.string.group_title)
+                        AppRoute.Profile -> ""
                         AppRoute.WearOs -> stringResource(R.string.wear_os_page_title)
                         AppRoute.DriveBackup -> stringResource(R.string.drive_backup_title)
                         AppRoute.DriveDevices -> stringResource(R.string.drive_devices_title)
@@ -4446,7 +4466,7 @@ private fun BitChordApp(
                                     if (signedIn) {
                                         viewModel.loadChannels()
                                         showAccountSelector = true
-                                    } else navigator.push(AppRoute.Settings)
+                                    } else navigator.push(AppRoute.Profile)
                                 },
                                 onSwipeProfile = { forward -> viewModel.stepProfile(forward) },
                             )
@@ -6041,6 +6061,10 @@ private fun BitChordApp(
                     showAccountSelector = false
                     navigator.push(AppRoute.Settings)
                 },
+                onOpenProfile = {
+                    showAccountSelector = false
+                    navigator.push(AppRoute.Profile)
+                },
                 onDismiss = { showAccountSelector = false },
             )
         }
@@ -6908,4 +6932,25 @@ private fun MainCreateMenu(
             ),
         ),
     )
+}
+
+
+/** The photo Souls and collaborative playlists show: the Lyner profile's, else the YouTube account's. */
+@Composable
+private fun lynerAvatar(youtube: String?): String? {
+    val profile by com.music.bitchord.data.profile.ProfileClient.active.collectAsStateWithLifecycle()
+    return profile?.avatar?.takeIf { it.startsWith("https://") } ?: youtube
+}
+
+/** bitchord://profile?h=handle (from the profile web page) or https://…/@handle. */
+private fun consumeProfileLink(intent: android.content.Intent?) {
+    if (intent?.action != android.content.Intent.ACTION_VIEW || intent.getBooleanExtra("profileConsumed", false)) return
+    val uri = intent.data ?: return
+    val handle = when {
+        uri.scheme == "bitchord" && uri.host == "profile" -> uri.getQueryParameter("h")
+        uri.scheme == "https" && uri.path?.startsWith("/@") == true -> uri.path?.removePrefix("/@")
+        else -> null
+    }?.lowercase()?.takeIf { Regex("[a-z0-9_.]{3,20}").matches(it) } ?: return
+    intent.putExtra("profileConsumed", true)
+    com.music.bitchord.data.profile.ProfileClient.openRequest.value = handle
 }
