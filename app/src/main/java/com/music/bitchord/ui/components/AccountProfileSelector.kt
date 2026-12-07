@@ -64,6 +64,8 @@ fun AccountProfileSelector(
     onRemoveAccount: (GoogleAccountSession) -> Unit,
     onOpenSettings: () -> Unit,
     onDismiss: () -> Unit,
+    /** The Lyner profile page; null leaves the row off. */
+    onOpenProfile: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     var managing by remember { mutableStateOf(false) }
@@ -122,6 +124,9 @@ fun AccountProfileSelector(
             // Room under the last row to match the space between rows, so the
             // list doesn't stop short against the card's edge.
             LazyColumn(contentPadding = PaddingValues(bottom = 14.dp)) {
+                onOpenProfile?.let { open ->
+                    item { SelectorAction(SfIcons.Person, stringResource(R.string.profile_my_profile), onClick = open) }
+                }
                 item { Text(stringResource(R.string.switch_account), style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.padding(20.dp, 18.dp, 20.dp, 8.dp)) }

@@ -1,0 +1,582 @@
+package com.music.bitchord.ui.screens
+
+import android.app.Activity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.IntentSenderRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CameraAlt
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Public
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import coil3.compose.AsyncImage
+import com.music.bitchord.R
+import com.music.bitchord.data.YtMusicRepository
+import com.music.bitchord.data.backup.DriveAuth
+import com.music.bitchord.data.model.ShelfItem
+import com.music.bitchord.data.model.Song
+import com.music.bitchord.data.profile.ProfileAccount
+import com.music.bitchord.data.profile.ProfileClient
+import com.music.bitchord.data.souls.SoulsHttpException
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
+import org.json.JSONArray
+import org.json.JSONObject
+
+/** What the profile page is showing. */
+private sealed interface ProfilePage {
+    /** A profile: the signed-in one when [handle] is null. */
+    data class View(val handle: String?) : ProfilePage
+    data object Edit : ProfilePage
+    data object Manage : ProfilePage
+    data object Find : ProfilePage
+    data class People(val handle: String, val which: String) : ProfilePage
+    data class Playlist(val handle: String, val id: String) : ProfilePage
+}
+
+/**
+ * Lyner profiles, the way X and Spotify draw them: a banner, the photo over
+ * its edge, the name and @handle, a bio, followers and following, and the
+ * playlists chosen to be public. Signed in with the Google account; more than
+ * one profile can be kept on the phone.
+ */
+@Composable
+internal fun ProfileScreen(
+    contentPadding: PaddingValues,
+    /** The listener's own playlists, from the Library, for choosing which are public. */
+    libraryPlaylists: List<ShelfItem>,
+    onPlay: (List<Song>, Int) -> Unit,
+    onOpenSettings: () -> Unit,
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val active by ProfileClient.active.collectAsState()
+    val accounts by ProfileClient.accounts.collectAsState()
+    var stack by remember { mutableStateOf(listOf<ProfilePage>(ProfilePage.View(null))) }
+    val page = stack.last()
+    fun open(p: ProfilePage) { stack = stack + p }
+    BackHandler(enabled = stack.size > 1) { stack = stack.dropLast(1) }
+
+    var busy by remember { mutableStateOf(false) }
+    var problem by remember { mutableStateOf<String?>(null) }
+    val errorText = stringResource(R.string.group_error)
+    fun run(block: suspend () -> Unit) {
+        if (busy) return
+        scope.launch {
+            busy = true; problem = null
+            try { block() } catch (e: CancellationException) { throw e } catch (e: SoulsHttpException) {
+                problem = when (e.status) {
+                    409 -> context.getString(R.string.profile_handle_taken)
+                    422 -> context.getString(R.string.profile_invalid)
+                    else -> errorText
+                }
+            } catch (e: Exception) { problem = errorText } finally { busy = false }
+        }
+    }
+
+    LaunchedEffect(Unit) { runCatching { ProfileClient.load(context) } }
+    // A link or a tapped face asked for someone's profile.
+    val requested by ProfileClient.openRequest.collectAsState()
+    LaunchedEffect(requested) {
+        val handle = requested ?: return@LaunchedEffect
+        stack = listOf(ProfilePage.View(null), ProfilePage.View(handle))
+        ProfileClient.openRequest.value = null
+    }
+
+    // Google sign-in: the Drive backup's grant, or its consent sheet.
+    val consent = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { answer ->
+        if (answer.resultCode != Activity.RESULT_OK && answer.data == null) return@rememberLauncherForActivityResult
+        run {
+            when (val outcome = DriveAuth.fromIntent(context, answer.data)) {
+                is DriveAuth.Outcome.Granted -> ProfileClient.signIn(context, outcome.accessToken)
+                is DriveAuth.Outcome.NeedsConsent -> error("not granted")
+            }
+            stack = listOf(ProfilePage.View(null))
+        }
+    }
+    fun signIn(pick: Boolean) = run {
+        val account = if (pick) null else com.music.bitchord.data.backup.DriveBackup.settings.value.account
+        when (val outcome = DriveAuth.authorize(context, account)) {
+            is DriveAuth.Outcome.Granted -> { ProfileClient.signIn(context, outcome.accessToken); stack = listOf(ProfilePage.View(null)) }
+            is DriveAuth.Outcome.NeedsConsent -> consent.launch(IntentSenderRequest.Builder(outcome.intent.intentSender).build())
+        }
+    }
+
+    Column(
+        Modifier
+            .fillMaxSize()
+            .background(SoulsInk)
+            .imePadding()
+            .verticalScroll(rememberScrollState())
+            .padding(contentPadding)
+            .padding(bottom = 32.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        if (busy) LinearProgressIndicator(Modifier.fillMaxWidth(), color = SoulsViolet, trackColor = SoulsRaised)
+        problem?.let { Text(it, color = SoulsError, modifier = Modifier.padding(horizontal = 20.dp)) }
+        val me = active
+        when {
+            me == null -> SignInCard(busy) { signIn(pick = false) }
+            me.handle == null && page !is ProfilePage.Edit -> ClaimHandle(me, busy) { handle, name ->
+                run { ProfileClient.update(context, handle, name, "") }
+            }
+            else -> when (page) {
+                is ProfilePage.View -> ProfileView(
+                    handle = page.handle ?: me.handle.orEmpty(),
+                    mine = page.handle == null || page.handle == me.handle,
+                    accounts = accounts,
+                    active = me,
+                    onEdit = { open(ProfilePage.Edit) },
+                    onManage = { open(ProfilePage.Manage) },
+                    onFind = { open(ProfilePage.Find) },
+                    onPeople = { handle, which -> open(ProfilePage.People(handle, which)) },
+                    onPlaylist = { handle, id -> open(ProfilePage.Playlist(handle, id)) },
+                    onSwitch = { account -> run { ProfileClient.switchTo(context, account.id); stack = listOf(ProfilePage.View(null)) } },
+                    onAddAccount = { signIn(pick = true) },
+                    onSignOut = { run { ProfileClient.signOut(context, me); stack = listOf(ProfilePage.View(null)) } },
+                    onOpenSettings = onOpenSettings,
+                    run = ::run,
+                )
+                ProfilePage.Edit -> EditProfile(me, busy, run = ::run, onDone = { stack = stack.dropLast(1) })
+                ProfilePage.Manage -> ManagePlaylists(me, libraryPlaylists, busy, run = ::run)
+                ProfilePage.Find -> FindPeople(onOpen = { open(ProfilePage.View(it)) })
+                is ProfilePage.People -> PeopleList(page.handle, page.which, onOpen = { open(ProfilePage.View(it)) })
+                is ProfilePage.Playlist -> PublicPlaylist(page.handle, page.id, onPlay)
+            }
+        }
+    }
+}
+
+@Composable
+private fun SignInCard(busy: Boolean, onSignIn: () -> Unit) {
+    Column(Modifier.padding(horizontal = 20.dp, vertical = 24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Text("lyner.", color = SoulsLavender, fontSize = 52.sp, fontWeight = FontWeight.Black)
+        Text(stringResource(R.string.profile_signin_title), color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+        Text(stringResource(R.string.profile_signin_body), color = Color.White.copy(alpha = 0.72f), fontSize = 16.sp)
+        Button(
+            enabled = !busy && DriveAuth.available(LocalContext.current), onClick = onSignIn,
+            colors = ButtonDefaults.buttonColors(containerColor = SoulsViolet), shape = RoundedCornerShape(50),
+            modifier = Modifier.fillMaxWidth().height(56.dp),
+        ) { Text(stringResource(R.string.profile_signin_google), fontSize = 18.sp, fontWeight = FontWeight.Bold) }
+    }
+}
+
+@Composable
+private fun ClaimHandle(me: ProfileAccount, busy: Boolean, onSave: (String, String) -> Unit) {
+    var handle by remember { mutableStateOf("") }
+    var name by remember(me.id) { mutableStateOf(me.name) }
+    Column(Modifier.padding(horizontal = 20.dp, vertical = 24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Text(stringResource(R.string.profile_claim_title), color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+        Text(stringResource(R.string.profile_claim_body), color = Color.White.copy(alpha = 0.72f))
+        OutlinedTextField(
+            handle, { handle = it.lowercase().filter { c -> c.isLetterOrDigit() || c == '_' || c == '.' }.take(20) },
+            label = { Text(stringResource(R.string.profile_handle)) }, prefix = { Text("@") },
+            singleLine = true, enabled = !busy, modifier = Modifier.fillMaxWidth(),
+        )
+        OutlinedTextField(name, { name = it.take(50) }, label = { Text(stringResource(R.string.profile_name)) },
+            singleLine = true, enabled = !busy, modifier = Modifier.fillMaxWidth())
+        Button(
+            enabled = !busy && handle.length >= 3, onClick = { onSave(handle, name) },
+            colors = ButtonDefaults.buttonColors(containerColor = SoulsViolet), shape = RoundedCornerShape(50),
+            modifier = Modifier.fillMaxWidth().height(56.dp),
+        ) { Text(stringResource(R.string.profile_continue), fontSize = 18.sp, fontWeight = FontWeight.Bold) }
+    }
+}
+
+@Composable
+private fun ProfileView(
+    handle: String,
+    mine: Boolean,
+    accounts: List<ProfileAccount>,
+    active: ProfileAccount,
+    onEdit: () -> Unit,
+    onManage: () -> Unit,
+    onFind: () -> Unit,
+    onPeople: (String, String) -> Unit,
+    onPlaylist: (String, String) -> Unit,
+    onSwitch: (ProfileAccount) -> Unit,
+    onAddAccount: () -> Unit,
+    onSignOut: () -> Unit,
+    onOpenSettings: () -> Unit,
+    run: (suspend () -> Unit) -> Unit,
+) {
+    val context = LocalContext.current
+    var view by remember(handle, active.id) { mutableStateOf<JSONObject?>(null) }
+    var missing by remember(handle) { mutableStateOf(false) }
+    LaunchedEffect(handle, active.id, active.avatar, active.name) {
+        view = try {
+            if (mine) ProfileClient.me(context) else ProfileClient.profile(context, handle)
+        } catch (e: CancellationException) { throw e } catch (e: Exception) { missing = true; null }
+    }
+    val v = view
+    if (v == null) {
+        Text(
+            if (missing) stringResource(R.string.profile_not_found) else stringResource(R.string.souls_loading),
+            color = SoulsLavender, modifier = Modifier.padding(20.dp),
+        )
+        return
+    }
+    val shown = v.optString("handle")
+    // Banner, then the photo over its lower edge.
+    Box(Modifier.fullBleed(0.dp).height(236.dp)) {
+        Box(
+            Modifier.fillMaxWidth().height(170.dp)
+                .background(Brush.linearGradient(listOf(Color(0xFF2E1065), SoulsViolet, Color(0xFFDB2777)))),
+        ) {
+            v.optString("banner").takeIf { it.isNotBlank() }?.let {
+                AsyncImage(model = it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            }
+        }
+        Box(
+            Modifier.padding(start = 20.dp).align(Alignment.BottomStart).size(116.dp).clip(CircleShape)
+                .border(4.dp, SoulsInk, CircleShape)
+                .background(Brush.linearGradient(listOf(SoulsViolet, Color(0xFFDB2777)))),
+            contentAlignment = Alignment.Center,
+        ) {
+            val avatar = v.optString("avatar")
+            if (avatar.isNotBlank()) AsyncImage(model = avatar, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            else Text(v.optString("name").ifBlank { shown }.take(1).uppercase(), color = Color.White, fontSize = 44.sp, fontWeight = FontWeight.Black)
+        }
+    }
+    Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(v.optString("name").ifBlank { "@$shown" }, color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+        Text("@$shown", color = Color.White.copy(alpha = 0.6f), fontSize = 16.sp)
+        v.optString("bio").takeIf { it.isNotBlank() }?.let { Text(it, color = Color.White, fontSize = 16.sp) }
+        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            Text(
+                pluralStringResource(R.plurals.profile_followers, v.optInt("followers"), v.optInt("followers")),
+                color = Color.White, modifier = Modifier.clickable { onPeople(shown, "followers") },
+            )
+            Text(
+                stringResource(R.string.profile_following_count, v.optInt("following")),
+                color = Color.White, modifier = Modifier.clickable { onPeople(shown, "following") },
+            )
+        }
+    }
+    Row(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (mine) {
+            OutlinedButton(onClick = onEdit, shape = RoundedCornerShape(50)) { Text(stringResource(R.string.profile_edit), color = Color.White) }
+            OutlinedButton(onClick = onFind, shape = RoundedCornerShape(50)) {
+                Icon(Icons.Rounded.Search, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(stringResource(R.string.profile_find), color = Color.White)
+            }
+        } else {
+            val following = v.optBoolean("following_them")
+            Button(
+                onClick = { run { view = ProfileClient.follow(context, shown, !following) } },
+                colors = ButtonDefaults.buttonColors(containerColor = if (following) SoulsRaised else SoulsViolet),
+                shape = RoundedCornerShape(50),
+            ) { Text(stringResource(if (following) R.string.profile_following_button else R.string.profile_follow)) }
+        }
+        Spacer(Modifier.weight(1f))
+        IconButton(onClick = {
+            val send = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain")
+                .putExtra(android.content.Intent.EXTRA_TEXT, "https://lyner.pages.dev/@$shown")
+            context.startActivity(android.content.Intent.createChooser(send, null))
+        }) { Icon(Icons.Rounded.Share, contentDescription = stringResource(R.string.share), tint = SoulsLavender) }
+    }
+
+    Row(Modifier.padding(horizontal = 20.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(R.string.profile_playlists), color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+        if (mine) TextButton(onClick = onManage) { Text(stringResource(R.string.profile_manage), color = SoulsLavender) }
+    }
+    val lists = v.optJSONArray("playlists") ?: JSONArray()
+    if (lists.length() == 0) {
+        Text(
+            stringResource(if (mine) R.string.profile_no_playlists_mine else R.string.profile_no_playlists),
+            color = Color.White.copy(alpha = 0.6f), modifier = Modifier.padding(horizontal = 20.dp),
+        )
+    }
+    for (i in 0 until lists.length()) {
+        val p = lists.getJSONObject(i)
+        PlaylistRow(p.optString("cover"), p.optString("title"), pluralStringResource(R.plurals.souls_song_count, p.optInt("count"), p.optInt("count"))) {
+            onPlaylist(shown, p.optString("id"))
+        }
+    }
+
+    if (mine) {
+        Spacer(Modifier.height(10.dp))
+        Text(stringResource(R.string.profile_accounts), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 20.dp))
+        accounts.forEach { account ->
+            Row(
+                Modifier.fillMaxWidth().clickable(enabled = account.id != active.id) { onSwitch(account) }.padding(horizontal = 20.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                MemberFaces(listOf(account.avatar to account.name.ifBlank { account.handle.orEmpty() }), size = 40.dp)
+                Column(Modifier.weight(1f)) {
+                    Text(account.name.ifBlank { "@" + account.handle.orEmpty() }, color = Color.White)
+                    account.handle?.let { Text("@$it", color = Color.White.copy(alpha = 0.6f), fontSize = 13.sp) }
+                }
+                if (account.id == active.id) Text("✓", color = SoulsLavender, fontSize = 18.sp)
+            }
+        }
+        TextButton(onClick = onAddAccount, modifier = Modifier.padding(horizontal = 8.dp)) { Text(stringResource(R.string.profile_add_account), color = SoulsLavender) }
+        TextButton(onClick = onOpenSettings, modifier = Modifier.padding(horizontal = 8.dp)) { Text(stringResource(R.string.settings), color = SoulsLavender) }
+        TextButton(onClick = onSignOut, modifier = Modifier.padding(horizontal = 8.dp)) { Text(stringResource(R.string.profile_sign_out), color = SoulsError) }
+    }
+}
+
+@Composable
+private fun PlaylistRow(cover: String, title: String, subtitle: String, trailing: (@Composable () -> Unit)? = null, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        SoulsArtwork(cover, Modifier.size(64.dp), corner = 8.dp)
+        Column(Modifier.weight(1f)) {
+            Text(title, color = Color.White, fontSize = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(subtitle, color = Color.White.copy(alpha = 0.6f), fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        trailing?.invoke()
+    }
+}
+
+@Composable
+private fun EditProfile(me: ProfileAccount, busy: Boolean, run: (suspend () -> Unit) -> Unit, onDone: () -> Unit) {
+    val context = LocalContext.current
+    var view by remember { mutableStateOf<JSONObject?>(null) }
+    LaunchedEffect(Unit) { view = runCatching { ProfileClient.me(context) }.getOrNull() }
+    val v = view ?: return
+    var handle by remember { mutableStateOf(v.optString("handle")) }
+    var name by remember { mutableStateOf(v.optString("name")) }
+    var bio by remember { mutableStateOf(v.optString("bio")) }
+    val avatarPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) run { view = ProfileClient.setImage(context, "avatar", uri) }
+    }
+    val bannerPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) run { view = ProfileClient.setImage(context, "banner", uri) }
+    }
+    Box(Modifier.fullBleed(0.dp).height(236.dp)) {
+        Box(
+            Modifier.fillMaxWidth().height(170.dp).clickable(enabled = !busy) { bannerPicker.launch("image/*") }
+                .background(Brush.linearGradient(listOf(Color(0xFF2E1065), SoulsViolet, Color(0xFFDB2777)))),
+            contentAlignment = Alignment.Center,
+        ) {
+            view?.optString("banner")?.takeIf { it.isNotBlank() }?.let {
+                AsyncImage(model = it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            }
+            Icon(Icons.Rounded.CameraAlt, contentDescription = stringResource(R.string.profile_change_banner), tint = Color.White)
+        }
+        Box(
+            Modifier.padding(start = 20.dp).align(Alignment.BottomStart).size(116.dp).clip(CircleShape)
+                .border(4.dp, SoulsInk, CircleShape).background(SoulsRaised)
+                .clickable(enabled = !busy) { avatarPicker.launch("image/*") },
+            contentAlignment = Alignment.Center,
+        ) {
+            view?.optString("avatar")?.takeIf { it.isNotBlank() }?.let {
+                AsyncImage(model = it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            }
+            Icon(Icons.Rounded.CameraAlt, contentDescription = stringResource(R.string.profile_change_photo), tint = Color.White)
+        }
+    }
+    Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        OutlinedTextField(name, { name = it.take(50) }, label = { Text(stringResource(R.string.profile_name)) },
+            singleLine = true, enabled = !busy, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(
+            handle, { handle = it.lowercase().filter { c -> c.isLetterOrDigit() || c == '_' || c == '.' }.take(20) },
+            label = { Text(stringResource(R.string.profile_handle)) }, prefix = { Text("@") },
+            singleLine = true, enabled = !busy, modifier = Modifier.fillMaxWidth(),
+        )
+        OutlinedTextField(bio, { bio = it.take(160) }, label = { Text(stringResource(R.string.profile_bio)) },
+            enabled = !busy, modifier = Modifier.fillMaxWidth(), minLines = 2)
+        Button(
+            enabled = !busy && handle.length >= 3,
+            onClick = { run { ProfileClient.update(context, handle, name, bio); onDone() } },
+            colors = ButtonDefaults.buttonColors(containerColor = SoulsViolet), shape = RoundedCornerShape(50),
+            modifier = Modifier.fillMaxWidth().height(52.dp),
+        ) { Text(stringResource(R.string.souls_save), fontWeight = FontWeight.Bold) }
+        if (v.optString("avatar").contains("/api/profiles/img/")) {
+            TextButton(enabled = !busy, onClick = { run { view = ProfileClient.setImage(context, "avatar", null) } }) {
+                Text(stringResource(R.string.profile_remove_photo), color = SoulsLavender)
+            }
+        }
+        if (v.optString("banner").isNotBlank()) {
+            TextButton(enabled = !busy, onClick = { run { view = ProfileClient.setImage(context, "banner", null) } }) {
+                Text(stringResource(R.string.profile_remove_banner), color = SoulsLavender)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ManagePlaylists(me: ProfileAccount, playlists: List<ShelfItem>, busy: Boolean, run: (suspend () -> Unit) -> Unit) {
+    val context = LocalContext.current
+    var published by remember { mutableStateOf<Set<String>?>(null) }
+    LaunchedEffect(me.id) {
+        published = runCatching {
+            val lists = ProfileClient.me(context).optJSONArray("playlists") ?: JSONArray()
+            (0 until lists.length()).map { lists.getJSONObject(it).optString("id") }.toSet()
+        }.getOrNull()
+    }
+    Text(stringResource(R.string.profile_manage_title), color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 20.dp))
+    Text(stringResource(R.string.profile_manage_body), color = Color.White.copy(alpha = 0.7f), modifier = Modifier.padding(horizontal = 20.dp))
+    val shown = published ?: return
+    val own = playlists.filter { it.browseId != null && !it.browseId!!.startsWith("souls:") && !it.browseId!!.startsWith("group:") && !it.browseId!!.startsWith("local:") }
+    if (own.isEmpty()) Text(stringResource(R.string.profile_no_playlists_mine), color = Color.White.copy(alpha = 0.6f), modifier = Modifier.padding(horizontal = 20.dp))
+    own.forEach { item ->
+        val id = ProfileClient.publicId(item.browseId!!)
+        val on = id in shown
+        PlaylistRow(
+            item.thumbnailUrl.orEmpty(), item.title,
+            stringResource(if (on) R.string.profile_public else R.string.profile_private),
+            trailing = {
+                Icon(if (on) Icons.Rounded.Public else Icons.Rounded.Lock, contentDescription = null, tint = SoulsLavender, modifier = Modifier.size(18.dp))
+                Switch(
+                    checked = on, enabled = !busy,
+                    colors = SwitchDefaults.colors(checkedTrackColor = SoulsViolet),
+                    onCheckedChange = { want ->
+                        run {
+                            if (want) {
+                                val songs = YtMusicRepository.allSongs(item.browseId!!).getOrThrow()
+                                ProfileClient.publish(context, item.browseId!!, item.title, item.thumbnailUrl, songs)
+                                published = shown + id
+                            } else {
+                                ProfileClient.unpublish(context, item.browseId!!)
+                                published = shown - id
+                            }
+                        }
+                    },
+                )
+            },
+            onClick = {},
+        )
+    }
+}
+
+@Composable
+private fun FindPeople(onOpen: (String) -> Unit) {
+    val context = LocalContext.current
+    var query by remember { mutableStateOf("") }
+    var found by remember { mutableStateOf(JSONArray()) }
+    LaunchedEffect(query) {
+        if (query.trim().length < 2) { found = JSONArray(); return@LaunchedEffect }
+        kotlinx.coroutines.delay(300)
+        found = runCatching { ProfileClient.search(context, query) }.getOrDefault(JSONArray())
+    }
+    OutlinedTextField(
+        query, { query = it.take(30) }, label = { Text(stringResource(R.string.profile_find)) }, singleLine = true,
+        leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+    )
+    PeopleRows(found, onOpen)
+}
+
+@Composable
+private fun PeopleList(handle: String, which: String, onOpen: (String) -> Unit) {
+    val context = LocalContext.current
+    var people by remember { mutableStateOf<JSONArray?>(null) }
+    LaunchedEffect(handle, which) { people = runCatching { ProfileClient.people(context, handle, which) }.getOrDefault(JSONArray()) }
+    Text(
+        stringResource(if (which == "followers") R.string.profile_followers_title else R.string.profile_following_title),
+        color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 20.dp),
+    )
+    PeopleRows(people ?: return, onOpen)
+}
+
+@Composable
+private fun PeopleRows(people: JSONArray, onOpen: (String) -> Unit) {
+    for (i in 0 until people.length()) {
+        val p = people.getJSONObject(i)
+        val handle = p.optString("handle")
+        Row(
+            Modifier.fillMaxWidth().clickable { onOpen(handle) }.padding(horizontal = 20.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            MemberFaces(listOf(p.optString("avatar") to p.optString("name").ifBlank { handle }), size = 48.dp)
+            Column(Modifier.weight(1f)) {
+                Text(p.optString("name").ifBlank { "@$handle" }, color = Color.White, fontSize = 17.sp)
+                Text("@$handle", color = Color.White.copy(alpha = 0.6f), fontSize = 14.sp)
+            }
+            Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = SoulsLavender)
+        }
+    }
+}
+
+@Composable
+private fun PublicPlaylist(handle: String, id: String, onPlay: (List<Song>, Int) -> Unit) {
+    val context = LocalContext.current
+    var playlist by remember { mutableStateOf<JSONObject?>(null) }
+    LaunchedEffect(handle, id) { playlist = runCatching { ProfileClient.playlist(context, handle, id) }.getOrNull() }
+    val p = playlist ?: return
+    val songs = ProfileClient.songs(p)
+    Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Box(Modifier.fullBleed(20.dp).height(320.dp), contentAlignment = Alignment.Center) {
+            SoulsArtwork(p.optString("cover"), Modifier.size(236.dp), corner = 10.dp)
+        }
+        Text(p.optString("title"), color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+        Text("@$handle • " + pluralStringResource(R.plurals.souls_song_count, songs.size, songs.size), color = SoulsLavender)
+        Button(
+            onClick = { if (songs.isNotEmpty()) onPlay(songs, 0) }, enabled = songs.isNotEmpty(),
+            colors = ButtonDefaults.buttonColors(containerColor = SoulsViolet), shape = RoundedCornerShape(50),
+        ) { Text(stringResource(R.string.souls_play)) }
+        songs.forEachIndexed { i, song ->
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { onPlay(songs, i) }.padding(vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                SoulsArtwork(song.thumbnailUrl.orEmpty(), Modifier.size(52.dp), corner = 8.dp)
+                Column(Modifier.weight(1f)) {
+                    Text(song.title, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(song.artist, color = SoulsLavender, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+        }
+    }
+}
