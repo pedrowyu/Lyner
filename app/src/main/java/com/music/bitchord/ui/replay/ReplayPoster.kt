@@ -843,13 +843,17 @@ private fun drawLynerSummary(
     blob(540f, 760f, 700f, PLUM, 255)
     blob(960f, 900f, 420f, VIOLET, 200)
     blob(80f, 820f, 420f, 0xFFC084FC.toInt(), 160)
+    // One long, soft fade from the glows into the dark, with a faint violet
+    // glow coming back at the foot: no edge anywhere.
     glow.shader = android.graphics.LinearGradient(
-        0f, 760f, 0f, 1000f,
-        intArrayOf(ColorUtils.setAlphaComponent(base, 0), base),
-        null,
+        0f, 560f, 0f, h,
+        intArrayOf(ColorUtils.setAlphaComponent(base, 0), ColorUtils.setAlphaComponent(base, 225), base),
+        floatArrayOf(0f, 0.45f, 1f),
         Shader.TileMode.CLAMP,
     )
-    canvas.drawRect(0f, 760f, w, 1000f, glow)
+    canvas.drawRect(0f, 0f, w, h, glow)
+    glow.shader = null
+    blob(w / 2f, h + 160f, 760f, PLUM, 150)
     glow.shader = null
 
     // The number one artist, square, the way the card frames its photo.
@@ -877,35 +881,15 @@ private fun drawLynerSummary(
 
     y += 120f
     canvas.drawText(context.getString(R.string.minutes_listened), MARGIN, y, label)
-    canvas.drawText(context.getString(R.string.top_genre), right, y, label)
-    val big = type.heading(108f, ink)
-    canvas.drawText(formatMinutes(summary.totalMs), MARGIN, y + 116f, big)
-    val genre = summary.genreRows(1).firstOrNull()?.title
-    if (genre != null) {
-        val genrePaint = type.heading(86f, ink)
-        val words = genre.split(' ')
-        val lines = mutableListOf("")
-        words.forEach { word ->
-            val tryLine = (lines.last() + " " + word).trim()
-            if (genrePaint.measureText(tryLine) <= colW || lines.last().isEmpty()) lines[lines.lastIndex] = tryLine
-            else lines += word
-        }
-        lines.take(2).forEachIndexed { i, line ->
-            canvas.drawText(ellipsised(line, genrePaint, colW), right, y + 104f + i * 96f, genrePaint)
-        }
-    } else {
-        canvas.drawText(grouped(summary.distinctSongs.toLong()), right, y + 116f, big)
-    }
+    canvas.drawText(formatMinutes(summary.totalMs), MARGIN, y + 116f, type.heading(108f, ink))
 
-    // Foot: the mark in a lavender disc, the address on the right.
-    val disc = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ink }
+    // Foot: the mark on its own, in violet, and the address.
     val footY = h - 130f
-    canvas.drawCircle(MARGIN + 58f, footY, 58f, disc)
     runCatching { ResourcesCompat.getDrawable(context.resources, R.drawable.ic_logo, null) }.getOrNull()?.let { logo ->
-        logo.setTint(base)
-        val lw = 74f
+        logo.setTint(0xFFA78BFA.toInt())
+        val lw = 150f
         val lh = lw * LOGO_H / LOGO_W
-        logo.setBounds((MARGIN + 58f - lw / 2).toInt(), (footY - lh / 2).toInt(), (MARGIN + 58f + lw / 2).toInt(), (footY + lh / 2).toInt())
+        logo.setBounds(MARGIN.toInt(), (footY - lh / 2).toInt(), (MARGIN + lw).toInt(), (footY + lh / 2).toInt())
         logo.draw(canvas)
     }
     val address = type.heading(44f, ink).apply { textAlign = Paint.Align.RIGHT }

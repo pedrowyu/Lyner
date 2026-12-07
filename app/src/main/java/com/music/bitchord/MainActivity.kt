@@ -5144,7 +5144,8 @@ private fun BitChordApp(
                     start = start,
                     onClose = { replayStory = null },
                     onShare = { card ->
-                        replaySharePage = card
+                        // The last card (habits) shares the whole Replay.
+                        replaySharePage = card.takeIf { it != ReplayStoryPage.HABITS }
                         showReplayShare = true
                     },
                     paused = showReplayShare,

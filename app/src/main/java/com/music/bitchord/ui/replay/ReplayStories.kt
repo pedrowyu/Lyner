@@ -137,6 +137,9 @@ fun ReplayStories(
             when (page) {
                 ReplayStoryPage.ALBUMS -> summary.albums.isNotEmpty()
                 ReplayStoryPage.GENRES -> summary.genres.isNotEmpty()
+                // Lyner: the recap only repeated the cards before it; the last
+                // card's share button sends the whole summary instead.
+                ReplayStoryPage.SUMMARY -> false
                 else -> true
             }
         }
