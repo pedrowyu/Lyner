@@ -170,8 +170,10 @@ section { padding: 72px 0; }
 .install li::marker { color: var(--lavender); font-family: var(--display); font-weight: 700; }
 
 /* Changelog & FAQ */
-.release h3 { margin-top: 30px; }
-.release ul { margin: 12px 0 0; padding-left: 1.2em; display: grid; gap: 6px; max-width: 70ch; }
+.release details { margin-top: 6px; }
+.release details:first-of-type { margin-top: 18px; }
+.release summary { font-size: var(--step-1); }
+.release ul { margin: 14px 0 4px; padding-left: 1.2em; display: grid; gap: 6px; max-width: 70ch; }
 details { border-bottom: 1px solid var(--glass-edge); padding: 18px 0; max-width: 760px; }
 summary { cursor: pointer; font-weight: 600; list-style: none; }
 summary::-webkit-details-marker { display: none; }
