@@ -126,4 +126,5 @@
     <string name="lyner_connect_searching">Buscando Lyner TV…</string>
     <string name="lyner_connect_searching_hint">Abre Lyner en la TV, en la misma Wi-Fi.</string>
     <string name="lyner_connect_play_here">Reproducir lo que suena aquí</string>
+    <string name="replay_poster_top_artist">Tu artista número uno</string>
 </resources>
