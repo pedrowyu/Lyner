@@ -305,7 +305,8 @@ internal fun AndroidLyricsShareSheet(
             // Lyner: copy the picked lines as text (in place of the story/card
             // switch), for captions, edits and messages.
             val clipboardContext = androidx.compose.ui.platform.LocalContext.current
-            ShareAction(
+            // Only when lines were picked: a plain song card has nothing to copy.
+            if (request.lines.any { !it.isGap && it.text.isNotBlank() }) ShareAction(
                 label = stringResource(R.string.lyrics_copy),
                 icon = Icons.Rounded.ContentCopy,
                 accent = false,
