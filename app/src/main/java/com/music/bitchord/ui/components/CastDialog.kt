@@ -172,6 +172,16 @@ fun CastDialog(
                 )
                 PipelineRule(Modifier.padding(start = 56.dp))
             }
+            connect.others.forEach { tv ->
+                CastDeviceRow(
+                    name = stringResource(R.string.lyner_connect_other_account, tv.name),
+                    connecting = false,
+                    connected = false,
+                    tv = true,
+                    onClick = {},
+                )
+                PipelineRule(Modifier.padding(start = 56.dp))
+            }
             if (connect.pairResult == true) {
                 Text(
                     text = stringResource(R.string.lyner_connect_signed_in_tv),
@@ -213,7 +223,7 @@ fun CastDialog(
                     },
                 )
             }
-            if (cast.devices.isEmpty() && connect.tvs.isEmpty() && connect.pairable.isEmpty()) {
+            if (cast.devices.isEmpty() && connect.tvs.isEmpty() && connect.pairable.isEmpty() && connect.others.isEmpty()) {
                 SearchingRow()
             } else {
                 cast.devices.forEach { device ->

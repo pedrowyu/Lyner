@@ -218,7 +218,7 @@ class TvConnectService : Service() {
         }
         // Same account only: the key the phone holds must be this TV's.
         val mine = LynerConnect.activeKey()
-        if (mine == null || body.optString("key") != mine) return respond(client, 403, "{}")
+        if (!LynerConnect.sameAccount(body.optString("key"), mine)) return respond(client, 403, "{}")
 
         when (path) {
             "/connect/play" -> {

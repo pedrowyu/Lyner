@@ -51,26 +51,35 @@ object LynerConnect {
 
     // ---- Identity -------------------------------------------------------------
 
-    /** The key of the account in use here, or null when nobody is signed in. */
-    fun activeKey(): String? = runCatching {
-        val session = BitChordApplication.authStore.activeSession ?: return null
-        val profile = session.profiles.firstOrNull { it.profileId == session.activeProfileId }
-            ?: session.profiles.firstOrNull()
-        keyOf(profile?.dataSyncId ?: profile?.pageId ?: session.email.takeIf { it.isNotBlank() } ?: session.accountId)
-    }.getOrNull()
+    /**
+     * What this device advertises and sends as its identity: the keys of every
+     * account and profile signed in here, comma-joined, or null when nobody is.
+     * Two devices are on the same account when their lists share a key; a list
+     * rather than one key because phone and TV may not know the same things
+     * about an account (one has the profile id, the other only the e-mail).
+     */
+    fun activeKey(): String? = allKeys().sorted().take(MAX_KEYS).joinToString(",").takeIf { it.isNotEmpty() }
+
+    /** Whether two key lists (see [activeKey]) share an account. */
+    fun sameAccount(a: String?, b: String?): Boolean {
+        if (a.isNullOrBlank() || b.isNullOrBlank()) return false
+        return a.split(',').toSet().intersect(b.split(',').toSet()).isNotEmpty()
+    }
+
+    private const val MAX_KEYS = 12
 
     /** Keys of every account and profile signed in here: a TV on any of them is ours. */
     fun allKeys(): Set<String> = runCatching {
         BitChordApplication.authStore.sessions.flatMap { session ->
             session.profiles.flatMap { listOfNotNull(it.dataSyncId, it.pageId) } +
-                listOfNotNull(session.email.takeIf { it.isNotBlank() }, session.accountId)
-        }.map(::keyOf).toSet()
+                listOfNotNull(session.email.takeIf { it.isNotBlank() }?.lowercase(), session.accountId)
+        }.filter { it.isNotBlank() }.map(::keyOf).toSet()
     }.getOrDefault(emptySet())
 
     private fun keyOf(identity: String): String = MessageDigest.getInstance("SHA-256")
         .digest("lyner-connect:$identity".toByteArray())
         .joinToString("") { "%02x".format(it) }
-        .take(32)
+        .take(16)
 
     // ---- Wire format ----------------------------------------------------------
 
@@ -149,6 +158,8 @@ object LynerConnect {
         /** TVs showing a code to be signed in with this phone's account. */
         val pairable: List<Tv> = emptyList(),
         val pairResult: Boolean? = null,
+        /** Lyner TVs found on another account. */
+        val others: List<Tv> = emptyList(),
         val searching: Boolean = false,
         /** The TV the music was last sent to, while it is still playing there. */
         val playingOn: Tv? = null,
@@ -167,12 +178,11 @@ object LynerConnect {
     fun discover(context: Context): () -> Unit {
         val nsd = context.applicationContext.getSystemService(Context.NSD_SERVICE) as? NsdManager
             ?: return {}
-        val mine = allKeys()
-        if (mine.isEmpty()) return {}
+        val mine = activeKey() ?: return {}
         val stopped = AtomicBoolean(false)
         val pending = ConcurrentLinkedQueue<NsdServiceInfo>()
         val resolving = AtomicBoolean(false)
-        _state.update { it.copy(searching = true, tvs = emptyList(), pairable = emptyList(), failed = false, pairResult = null) }
+        _state.update { it.copy(searching = true, tvs = emptyList(), pairable = emptyList(), others = emptyList(), failed = false, pairResult = null) }
 
         fun resolveNext() {
             if (stopped.get() || !resolving.compareAndSet(false, true)) return
@@ -190,12 +200,17 @@ object LynerConnect {
                     @Suppress("DEPRECATION")
                     val host = info.host?.hostAddress
                     val pairing = info.attributes[TXT_PAIRING] != null
-                    if (key != null && key in mine && host != null && !stopped.get()) {
+                    if (sameAccount(key, mine) && host != null && !stopped.get()) {
                         val tv = Tv(info.serviceName, name, host, info.port)
                         _state.update { s -> s.copy(tvs = (s.tvs.filterNot { it.id == tv.id } + tv).sortedBy { it.name }) }
                     } else if (pairing && host != null && !stopped.get()) {
                         val tv = Tv(info.serviceName, name, host, info.port, pairing = true)
                         _state.update { s -> s.copy(pairable = (s.pairable.filterNot { it.id == tv.id } + tv).sortedBy { it.name }) }
+                    } else if (host != null && !stopped.get()) {
+                        // A Lyner TV on another account: listed, so the listener
+                        // knows it was found and why it can't be picked.
+                        val tv = Tv(info.serviceName, name, host, info.port)
+                        _state.update { s -> s.copy(others = (s.others.filterNot { it.id == tv.id } + tv).sortedBy { it.name }) }
                     }
                     resolving.set(false); resolveNext()
                 }
@@ -217,6 +232,7 @@ object LynerConnect {
                     s.copy(
                         tvs = s.tvs.filterNot { it.id == info.serviceName },
                         pairable = s.pairable.filterNot { it.id == info.serviceName },
+                        others = s.others.filterNot { it.id == info.serviceName },
                     )
                 }
             }

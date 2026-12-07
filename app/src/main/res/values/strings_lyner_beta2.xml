@@ -120,4 +120,5 @@
     <string name="lyner_connect_wrong_code">That code didn\'t match. Check the one on the TV and try again.</string>
     <string name="lyner_connect_code_hint">Type the 4-digit code shown on the TV.</string>
     <string name="lyner_connect_sign_in">Sign In</string>
+    <string name="lyner_connect_other_account">%1$s (another account)</string>
 </resources>
