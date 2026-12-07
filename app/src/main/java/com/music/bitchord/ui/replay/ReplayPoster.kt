@@ -881,7 +881,13 @@ private fun drawLynerSummary(
 
     y += 120f
     canvas.drawText(context.getString(R.string.minutes_listened), MARGIN, y, label)
-    canvas.drawText(formatMinutes(summary.totalMs), MARGIN, y + 116f, type.heading(108f, ink))
+    // A bit smaller, and smaller still if a six-figure year would not fit.
+    val minutesPaint = type.heading(92f, ink)
+    val minutesText = formatMinutes(summary.totalMs)
+    while (minutesPaint.measureText(minutesText) > CONTENT_W * 0.7f && minutesPaint.textSize > 48f) {
+        minutesPaint.textSize -= 4f
+    }
+    canvas.drawText(minutesText, MARGIN, y + 104f, minutesPaint)
 
     // Foot: the mark on its own, in violet, and the address.
     val footY = h - 130f

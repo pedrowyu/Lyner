@@ -541,7 +541,8 @@ private fun ColumnScope.Minutes(summary: ReplaySummary, headline: List<HeadlineR
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
                 formatMinutes(summary.totalMs),
-                fontSize = 78.sp,
+                // Shrinks with the number of digits so 100,000+ still fits the disc.
+                fontSize = when (formatMinutes(summary.totalMs).length) { in 0..5 -> 78.sp; 6 -> 66.sp; 7 -> 58.sp; else -> 50.sp },
                 lineHeight = 84.sp,
                 fontWeight = FontWeight.W900,
                 color = Color.White,
