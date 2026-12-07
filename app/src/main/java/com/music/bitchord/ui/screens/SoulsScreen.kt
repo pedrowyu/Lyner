@@ -274,13 +274,19 @@ internal fun SoulsScreen(
         Modifier
             .fillMaxSize()
             .background(Brush.verticalGradient(listOf(Color(0xFF241338), SoulsInk, SoulsInk)))
-            .padding(contentPadding)
             .imePadding()
             .verticalScroll(rememberScrollState())
+            // Inside the scroll, not around it: around it, the page was cut
+            // off in hard lines under the top bar and above the mini player.
+            .padding(contentPadding)
             .padding(horizontal = 20.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text("souls.", color = SoulsLavender, fontSize = 52.sp, fontWeight = FontWeight.Black)
+        // The big title steps aside while a story plays, so the card and its
+        // buttons fit on one screen.
+        if (selected == null || view?.optJSONObject("match") == null || story >= 4) {
+            Text("souls.", color = SoulsLavender, fontSize = 52.sp, fontWeight = FontWeight.Black)
+        }
         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth(), color = SoulsViolet, trackColor = SoulsRaised)
 
         val member = selected
@@ -752,7 +758,7 @@ private fun SoulsStories(match: JSONObject, members: JSONArray?, story: Int, onB
         Column(
             Modifier
                 .fillMaxWidth()
-                .heightIn(min = 440.dp)
+                .heightIn(min = 380.dp)
                 .clip(RoundedCornerShape(30.dp))
                 .background(Brush.verticalGradient(listOf(Color(0xFF3B1D5C), SoulsRaised, Color(0xFF140B20))))
                 .padding(26.dp),
