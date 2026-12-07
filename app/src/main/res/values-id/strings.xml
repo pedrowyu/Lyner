@@ -1614,4 +1614,9 @@
     <string name="replay_summary_music_suffix">" dalam musik."</string>
     <string name="lyner_video_blur">Buram</string>
     <string name="lyner_video_sharp">Tanpa buram</string>
+    <string name="create">Buat</string>
+    <string name="create_menu_playlist">Playlist</string>
+    <string name="create_playlist_desc">Buat playlist dari lagu-lagumu</string>
+    <string name="create_souls_desc">Lihat seberapa cocok kalian dan dapatkan playlist berdua</string>
+    <string name="create_party_desc">Dengarkan bersama, di waktu yang sama</string>
 </resources>

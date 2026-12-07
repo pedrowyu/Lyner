@@ -1695,4 +1695,9 @@
     <string name="replay_summary_music_suffix">" w muzyce."</string>
     <string name="lyner_video_blur">Rozmyte</string>
     <string name="lyner_video_sharp">Bez rozmycia</string>
+    <string name="create">Utwórz</string>
+    <string name="create_menu_playlist">Playlista</string>
+    <string name="create_playlist_desc">Utwórz playlistę ze swoich utworów</string>
+    <string name="create_souls_desc">Sprawdźcie, jak bardzo do siebie pasujecie, i odbierzcie wspólną playlistę</string>
+    <string name="create_party_desc">Słuchajcie razem, w tym samym czasie</string>
 </resources>

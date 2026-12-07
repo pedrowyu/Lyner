@@ -1600,4 +1600,9 @@
     <string name="replay_summary_music_suffix">" müzikle."</string>
     <string name="lyner_video_blur">Bulanık</string>
     <string name="lyner_video_sharp">Bulanıklık yok</string>
+    <string name="create">Oluştur</string>
+    <string name="create_menu_playlist">Çalma listesi</string>
+    <string name="create_playlist_desc">Şarkılarınla bir çalma listesi oluştur</string>
+    <string name="create_souls_desc">Ne kadar uyumlu olduğunuzu görün ve ikiniz için bir çalma listesi alın</string>
+    <string name="create_party_desc">Birlikte, aynı anda dinleyin</string>
 </resources>

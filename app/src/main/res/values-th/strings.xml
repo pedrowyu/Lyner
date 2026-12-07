@@ -1620,4 +1620,9 @@
     <string name="replay_summary_music_suffix">" ในเสียงเพลง"</string>
     <string name="lyner_video_blur">เบลอ</string>
     <string name="lyner_video_sharp">ไม่เบลอ</string>
+    <string name="create">สร้าง</string>
+    <string name="create_menu_playlist">เพลย์ลิสต์</string>
+    <string name="create_playlist_desc">สร้างเพลย์ลิสต์จากเพลงของคุณ</string>
+    <string name="create_souls_desc">ดูว่าคุณสองคนเข้ากันแค่ไหน แล้วรับเพลย์ลิสต์สำหรับสองคน</string>
+    <string name="create_party_desc">ฟังด้วยกัน ในเวลาเดียวกัน</string>
 </resources>

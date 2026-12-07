@@ -1643,4 +1643,9 @@
     <string name="replay_summary_music_suffix">" संगीत में।"</string>
     <string name="lyner_video_blur">धुंधला</string>
     <string name="lyner_video_sharp">बिना धुंधलेपन के</string>
+    <string name="create">बनाएँ</string>
+    <string name="create_menu_playlist">प्लेलिस्ट</string>
+    <string name="create_playlist_desc">अपने गानों से एक प्लेलिस्ट बनाएँ</string>
+    <string name="create_souls_desc">जानें कि आपकी पसंद कितनी मिलती है और दोनों के लिए एक प्लेलिस्ट पाएँ</string>
+    <string name="create_party_desc">एक साथ, एक ही समय पर सुनें</string>
 </resources>

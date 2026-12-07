@@ -1643,4 +1643,9 @@
     <string name="replay_summary_music_suffix">" in Musik."</string>
     <string name="lyner_video_blur">Unscharf</string>
     <string name="lyner_video_sharp">Ohne Unschärfe</string>
+    <string name="create">Erstellen</string>
+    <string name="create_menu_playlist">Playlist</string>
+    <string name="create_playlist_desc">Erstelle eine Playlist mit deinen Songs</string>
+    <string name="create_souls_desc">Findet heraus, wie gut ihr zusammenpasst, und bekommt eine Playlist zu zweit</string>
+    <string name="create_party_desc">Gemeinsam hören, zur gleichen Zeit</string>
 </resources>

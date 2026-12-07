@@ -1554,4 +1554,9 @@
     <string name="replay_summary_music_suffix">" trong âm nhạc."</string>
     <string name="lyner_video_blur">Làm mờ</string>
     <string name="lyner_video_sharp">Không làm mờ</string>
+    <string name="create">Tạo</string>
+    <string name="create_menu_playlist">Danh sách phát</string>
+    <string name="create_playlist_desc">Tạo danh sách phát từ bài hát của bạn</string>
+    <string name="create_souls_desc">Xem hai bạn hợp nhau đến đâu và nhận danh sách phát cho hai người</string>
+    <string name="create_party_desc">Nghe cùng nhau, cùng một lúc</string>
 </resources>

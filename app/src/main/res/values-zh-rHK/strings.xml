@@ -1602,4 +1602,9 @@
     <string name="replay_summary_music_suffix">" 的音樂記憶。"</string>
     <string name="lyner_video_blur">模糊</string>
     <string name="lyner_video_sharp">不模糊</string>
+    <string name="create">建立</string>
+    <string name="create_menu_playlist">播放清單</string>
+    <string name="create_playlist_desc">用你的歌曲建立播放清單</string>
+    <string name="create_souls_desc">看看你們有多合拍，並獲得一份雙人播放清單</string>
+    <string name="create_party_desc">一起收聽，同步播放</string>
 </resources>

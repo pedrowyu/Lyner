@@ -1614,4 +1614,9 @@
     <string name="replay_summary_music_suffix">" 的音乐记忆。"</string>
     <string name="lyner_video_blur">模糊</string>
     <string name="lyner_video_sharp">不模糊</string>
+    <string name="create">创建</string>
+    <string name="create_menu_playlist">歌单</string>
+    <string name="create_playlist_desc">用你的歌曲创建歌单</string>
+    <string name="create_souls_desc">看看你们有多合拍，并获得一份双人歌单</string>
+    <string name="create_party_desc">一起收听，同步播放</string>
 </resources>

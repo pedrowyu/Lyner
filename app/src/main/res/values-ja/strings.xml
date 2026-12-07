@@ -1615,4 +1615,9 @@
     <string name="replay_summary_music_suffix">" 音楽の記録。"</string>
     <string name="lyner_video_blur">ぼかしあり</string>
     <string name="lyner_video_sharp">ぼかしなし</string>
+    <string name="create">作成</string>
+    <string name="create_menu_playlist">プレイリスト</string>
+    <string name="create_playlist_desc">好きな曲でプレイリストを作成</string>
+    <string name="create_souls_desc">ふたりの相性を確かめて、ふたりのプレイリストを受け取ろう</string>
+    <string name="create_party_desc">一緒に、同時に聴く</string>
 </resources>
