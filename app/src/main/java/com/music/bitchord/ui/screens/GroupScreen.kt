@@ -152,6 +152,7 @@ internal fun GroupScreen(
                     if (selected?.id == group.id && draft == null) {
                         view = result
                         current = GroupsClient.remember(context, current, result.optJSONObject("playlist")?.optString("title").orEmpty())
+                        com.music.bitchord.data.souls.LibraryCovers.remember(context, GroupsClient.libraryId(current), result.optJSONObject("playlist"))
                         // Keep this listener's photo and name there up to date.
                         val you = result.optInt("you", -1)
                         val me = result.optJSONArray("members")?.optJSONObject(you)
@@ -269,9 +270,7 @@ internal fun GroupScreen(
                 }
             }
             else -> {
-                TextButton(onClick = { selected = null; view = null; draft = null }) {
-                    Text("‹ " + stringResource(R.string.group_yours), color = SoulsLavender)
-                }
+                androidx.activity.compose.BackHandler { selected = null; view = null; draft = null }
                 val playlist = current?.optJSONObject("playlist")
                 val editing = draft
                 when {
@@ -324,9 +323,14 @@ internal fun GroupScreen(
                         view = current,
                         playlist = playlist,
                         busy = busy,
+                        top = contentPadding.calculateTopPadding(),
                         onPlay = { index ->
                             val songs = SoulsClient.songs(playlist)
                             if (songs.isNotEmpty()) onPlay(songs, index.coerceIn(0, songs.lastIndex))
+                        },
+                        onShuffle = {
+                            val songs = SoulsClient.songs(playlist).shuffled()
+                            if (songs.isNotEmpty()) onPlay(songs, 0)
                         },
                         onEdit = { draft = JSONObject(playlist.toString()); searchQuery = ""; searchResults = emptyList() },
                         inviteLink = GroupLinks.url(group),
@@ -377,7 +381,9 @@ private fun GroupPlaylist(
     view: JSONObject,
     playlist: JSONObject,
     busy: Boolean,
+    top: androidx.compose.ui.unit.Dp,
     onPlay: (Int) -> Unit,
+    onShuffle: () -> Unit,
     onEdit: () -> Unit,
     onInvite: () -> Unit,
     /** The invitation, which is what Copy link gives on the share card. */
@@ -393,26 +399,23 @@ private fun GroupPlaylist(
     }
     val present = (0 until members.length()).filter { members.optJSONObject(it)?.optBoolean("left") != true }
     val cover = playlist.optString("artwork").ifBlank { rows.firstNotNullOfOrNull { r -> r.optString("artwork").takeIf { it.isNotBlank() } }.orEmpty() }
+    val groupLabel = stringResource(R.string.group_title)
+    val names = present.map { face(it).second }.filter { it.isNotBlank() }.joinToString(", ")
 
-    Box(Modifier.fullBleed(20.dp).height(340.dp), contentAlignment = Alignment.Center) {
-        SoulsArtwork(cover, Modifier.matchParentSize().blur(48.dp).graphicsLayer { alpha = 0.55f }, square = true)
-        Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Color.Transparent, SoulsInk.copy(alpha = 0.55f), SoulsInk))))
-        SoulsArtwork(cover, Modifier.size(236.dp).shadow(24.dp, RoundedCornerShape(10.dp)), corner = 10.dp)
-    }
-    Text(playlist.optString("title"), color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Bold, lineHeight = 34.sp)
-    if (playlist.optString("description").isNotBlank()) Text(playlist.optString("description"), color = SoulsLavender)
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        MemberFaces(present.take(5).map(::face), size = 26.dp)
-        Text(
-            present.map { face(it).second }.filter { it.isNotBlank() }.joinToString(", "),
-            color = Color.White, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
-        )
-    }
-    Text(
-        stringResource(R.string.group_title) + " • " + pluralStringResource(R.plurals.souls_song_count, songs.size, songs.size),
-        color = SoulsLavender, fontSize = 14.sp,
-    )
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    PlaylistHeader(
+        cover = cover,
+        top = top,
+        title = playlist.optString("title"),
+        description = playlist.optString("description"),
+        faces = present.map(::face),
+        names = names,
+        meta = groupLabel + " • " + pluralStringResource(R.plurals.souls_song_count, songs.size, songs.size),
+        canPlay = songs.isNotEmpty(),
+        busy = busy,
+        onPlay = { onPlay(0) },
+        onShuffle = onShuffle,
+        onAdd = onEdit,
+    ) {
         OutlinedButton(onClick = onInvite, shape = RoundedCornerShape(50)) {
             Icon(Icons.Rounded.PersonAdd, contentDescription = null, tint = SoulsLavender, modifier = Modifier.size(18.dp))
             Spacer(Modifier.size(6.dp))
@@ -421,44 +424,15 @@ private fun GroupPlaylist(
         IconButton(enabled = !busy, onClick = onEdit) {
             Icon(Icons.Rounded.Edit, contentDescription = stringResource(R.string.souls_edit_playlist), tint = SoulsLavender)
         }
-        val groupLabel = stringResource(R.string.group_title)
-        IconButton(onClick = { sharePlaylistCard(playlist, groupLabel + " • " + present.map { face(it).second }.joinToString(", "), inviteLink) }) {
+        IconButton(onClick = { sharePlaylistCard(playlist, "$groupLabel • $names", inviteLink) }) {
             Icon(Icons.Rounded.Share, contentDescription = stringResource(R.string.share), tint = SoulsLavender)
         }
-        Spacer(Modifier.weight(1f))
-        IconButton(
-            onClick = { onPlay(0) }, enabled = songs.isNotEmpty(),
-            modifier = Modifier.size(60.dp).clip(CircleShape).background(SoulsViolet),
-        ) {
-            Icon(Icons.Rounded.PlayArrow, contentDescription = stringResource(R.string.souls_play), tint = Color.White, modifier = Modifier.size(32.dp))
-        }
-    }
-    Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable(enabled = !busy, onClick = onEdit).padding(vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Box(Modifier.size(52.dp).clip(RoundedCornerShape(8.dp)).background(SoulsRaised), contentAlignment = Alignment.Center) {
-            Icon(Icons.Rounded.Add, contentDescription = null, tint = Color.White, modifier = Modifier.size(28.dp))
-        }
-        Text(stringResource(R.string.souls_add_songs), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
     }
     var index = 0
     rows.forEach { row ->
         val song = songs.getOrNull(index)?.takeIf { it.videoId == row.optString("id") } ?: return@forEach
         val position = index
         index++
-        Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable { onPlay(position) }.padding(vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            SoulsArtwork(song.thumbnailUrl.orEmpty(), Modifier.size(52.dp), corner = 8.dp)
-            Column(Modifier.weight(1f)) {
-                Text(song.title, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(song.artist, color = SoulsLavender, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-            if (row.has("by")) MemberFaces(listOf(face(row.optInt("by"))), size = 24.dp)
-        }
+        TrackRow(song, if (row.has("by")) listOf(face(row.optInt("by"))) else emptyList()) { onPlay(position) }
     }
 }

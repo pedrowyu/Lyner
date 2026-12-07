@@ -447,7 +447,7 @@ private fun StoryPage(
                     ReplayStoryPage.SONGS ->
                         Leaderboard(headline, summary.songRows(STORY_ROWS), circular = false)
                     ReplayStoryPage.ARTISTS ->
-                        Leaderboard(headline, summary.artistRows(STORY_ROWS), circular = true)
+                        Leaderboard(headline, summary.artistRows(STORY_ROWS), circular = false)
                     ReplayStoryPage.ALBUMS ->
                         Leaderboard(headline, summary.albumRows(STORY_ROWS), circular = false)
                     ReplayStoryPage.GENRES -> Genres(summary, headline)

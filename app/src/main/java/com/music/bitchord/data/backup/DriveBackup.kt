@@ -275,6 +275,9 @@ object DriveBackup {
         }
         refreshDevices(context)
         syncSouls(context)
+        // The Lyner profile is the same Google account's: it comes along.
+        val app = context.applicationContext
+        scope.launch { com.music.bitchord.data.profile.ProfileClient.autoSignIn(app) }
         val found = (_devices.value as? Devices.Loaded)?.list.orEmpty()
         if (_settings.value.needsDevice && found.isEmpty()) chooseNewDevice(context)
     }
