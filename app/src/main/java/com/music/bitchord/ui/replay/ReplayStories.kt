@@ -398,20 +398,6 @@ private fun StoryChrome(
                 color = Color.White,
                 modifier = Modifier.weight(1f),
             )
-            // The mark and the word together, the way the card carries it.
-            Icon(
-                painter = painterResource(R.drawable.ic_logo),
-                contentDescription = null,
-                tint = Color.White.copy(alpha = 0.9f),
-                modifier = Modifier.size(width = 26.dp, height = 17.dp),
-            )
-            Spacer(Modifier.width(7.dp))
-            Text(
-                text = "Lyner",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.W700,
-                color = Color.White.copy(alpha = 0.9f),
-            )
         }
     }
 }
@@ -616,20 +602,20 @@ private fun ColumnScope.Leaderboard(
     val lead = rows.firstOrNull() ?: return
     val shape = if (circular) CircleShape else RoundedCornerShape(10.dp)
     Headline(headline)
-    Spacer(Modifier.weight(0.6f))
+    Spacer(Modifier.weight(0.5f))
     // The number one, big and centred (Apple Music Replay), with the rest as a
     // numbered list underneath (the old Spotify Wrapped).
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Cover(lead.artworkUrl, lead.title, 176.dp, shape, HEADER_ART_PX, elevated = true)
-        Spacer(Modifier.height(14.dp))
+        Cover(lead.artworkUrl, lead.title, 136.dp, shape, HEADER_ART_PX, elevated = true)
+        Spacer(Modifier.height(10.dp))
         Text(
             text = lead.title,
-            fontSize = 28.sp,
-            lineHeight = 32.sp,
+            fontSize = 24.sp,
+            lineHeight = 28.sp,
             fontWeight = FontWeight.W900,
             color = Color.White,
             textAlign = TextAlign.Center,
-            maxLines = 2,
+            maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
         lead.subtitle?.let {
@@ -645,10 +631,10 @@ private fun ColumnScope.Leaderboard(
             color = Color.White.copy(alpha = 0.6f),
         )
     }
-    Spacer(Modifier.weight(1f))
+    Spacer(Modifier.weight(0.5f))
     rows.drop(1).forEach { row ->
         Row(
-            Modifier.fillMaxWidth().padding(vertical = 5.dp),
+            Modifier.fillMaxWidth().padding(vertical = 3.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
@@ -658,7 +644,7 @@ private fun ColumnScope.Leaderboard(
                 color = ReplayLavender,
                 modifier = Modifier.width(36.dp),
             )
-            Cover(row.artworkUrl, row.title, 40.dp, shape, ROW_ART_PX)
+            Cover(row.artworkUrl, row.title, 36.dp, shape, ROW_ART_PX)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(
@@ -731,7 +717,7 @@ private fun ColumnScope.Genres(summary: ReplaySummary, headline: List<HeadlineRu
 private fun ColumnScope.Habits(summary: ReplaySummary, headline: List<HeadlineRun>) {
     val context = LocalContext.current
     Headline(headline)
-    Spacer(Modifier.weight(1f))
+    Spacer(Modifier.height(36.dp))
     if (summary.distinctAlbums > 0) {
         BigStat(grouped(summary.distinctAlbums.toLong()), stringResource(R.string.different_albums))
     }
@@ -744,7 +730,7 @@ private fun ColumnScope.Habits(summary: ReplaySummary, headline: List<HeadlineRu
     summary.peakHour?.let {
         BigStat(formatHour(context, it), stringResource(R.string.when_you_listen_the_most))
     }
-    Spacer(Modifier.height(8.dp))
+    Spacer(Modifier.weight(1f))
 }
 
 @Composable

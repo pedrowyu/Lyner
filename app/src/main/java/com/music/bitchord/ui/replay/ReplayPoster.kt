@@ -416,16 +416,9 @@ private fun drawHeader(
     } else {
         "Replay · $label"
     }
+    // Just "Replay": the brand is in the corner mark, not spelt out beside it.
     canvas.drawText(title, MARGIN, 132f, type.heading(46f, 0xFFFFFFFF.toInt()))
-    val brand = type.heading(46f, 0xE6FFFFFF.toInt()).apply {
-        textAlign = Paint.Align.RIGHT
-    }
-    canvas.drawText("Lyner", POSTER_W - MARGIN, 132f, brand)
-    // The mark, to the left of the word, exactly as the story header and the
-    // card carry it. Without it the one artefact of this app that ends up in
-    // somebody else's chat was the only place the logo didn't appear.
-    val wordWidth = brand.measureText("Lyner")
-    drawLogo(canvas, context, POSTER_W - MARGIN - wordWidth - LOGO_GAP, 132f)
+    drawLogo(canvas, context, POSTER_W - MARGIN, 132f)
 
     val credit = listOfNotNull(
         holder.ifBlank { context.getString(R.string.default_replay_holder) },
@@ -813,9 +806,10 @@ private const val POSTER_GENRES = 4
 // ── The whole Replay, Lyner style ──────────────────────────────────────────
 
 /**
- * The shared summary: the number one artist's photo in a big circle (Apple
- * Music Replay), the minutes, and the top five songs and artists as plain
- * numbered lists on flat violet shapes (the early Spotify Wrapped).
+ * The shared summary, laid out like the classic Spotify Wrapped card in
+ * Lyner's violet and black: the number one artist's photo on an abstract
+ * violet backdrop, the top five artists and songs as numbered columns, the
+ * minutes and the top genre in big type, and the address at the foot.
  */
 private fun drawLynerSummary(
     canvas: Canvas,
@@ -829,72 +823,108 @@ private fun drawLynerSummary(
     hero: Bitmap?,
 ) {
     val w = POSTER_W.toFloat()
-    canvas.drawColor(INK)
-    val shape = Paint(Paint.ANTI_ALIAS_FLAG)
-    shape.color = ColorUtils.setAlphaComponent(VIOLET, 150)
-    canvas.drawCircle(w * 0.98f, 300f, 430f, shape)
-    shape.color = ColorUtils.setAlphaComponent(PLUM, 210)
-    canvas.save()
-    canvas.rotate(-16f, 120f, 1180f)
-    canvas.drawRoundRect(RectF(-240f, 1110f, 620f, 1290f), 80f, 80f, shape)
-    canvas.restore()
-    shape.color = ColorUtils.setAlphaComponent(0xFFF0ABFC.toInt(), 50)
-    canvas.drawCircle(60f, 1840f, 300f, shape)
+    val h = POSTER_H.toFloat()
+    val base = 0xFF110B18.toInt()
+    canvas.drawColor(base)
 
-    // Header: logo, "Replay 26", who it belongs to.
-    val label = summary.localizedLabel(context)
-    val title = if (label.length == 4 && label.all { it.isDigit() }) "Replay ${label.takeLast(2)}" else "Replay · $label"
-    drawLogo(canvas, context, MARGIN + LOGO_W, 128f)
-    canvas.drawText("Lyner $title", MARGIN + LOGO_W + LOGO_GAP, 128f, type.heading(46f, Color.WHITE))
-    canvas.drawText(
-        holder.ifBlank { context.getString(R.string.default_replay_holder) },
-        MARGIN,
-        178f,
-        type.body(28f, 0xB3FFFFFF.toInt()),
+    // The abstract top: overlapping glows in violet, plum and rose.
+    val glow = Paint(Paint.ANTI_ALIAS_FLAG)
+    fun blob(cx: Float, cy: Float, r: Float, color: Int, alpha: Int) {
+        glow.shader = RadialGradient(
+            cx, cy, r,
+            intArrayOf(ColorUtils.setAlphaComponent(color, alpha), ColorUtils.setAlphaComponent(color, 0)),
+            floatArrayOf(0f, 1f),
+            Shader.TileMode.CLAMP,
+        )
+        canvas.drawCircle(cx, cy, r, glow)
+    }
+    blob(120f, 120f, 640f, VIOLET, 235)
+    blob(980f, 260f, 620f, 0xFFF0ABFC.toInt(), 170)
+    blob(540f, 760f, 700f, PLUM, 255)
+    blob(960f, 900f, 420f, VIOLET, 200)
+    blob(80f, 820f, 420f, 0xFFC084FC.toInt(), 160)
+    glow.shader = android.graphics.LinearGradient(
+        0f, 760f, 0f, 1000f,
+        intArrayOf(ColorUtils.setAlphaComponent(base, 0), base),
+        null,
+        Shader.TileMode.CLAMP,
     )
+    canvas.drawRect(0f, 760f, w, 1000f, glow)
+    glow.shader = null
 
-    // The number one artist, big.
+    // The number one artist, square, the way the card frames its photo.
     val lead = artists.firstOrNull()
-    val d = 540f
-    val cx = w / 2f
-    val top = 250f
-    shape.color = LAVENDER
-    canvas.drawCircle(cx, top + d / 2f, d / 2f + 10f, shape)
-    drawArtwork(canvas, hero ?: lead?.artworkUrl?.let { covers[it] }, lead?.title ?: "Lyner", cx - d / 2f, top, d, true)
-    val centred = type.label(30f, LAVENDER, tracking = 0.06f).apply { textAlign = Paint.Align.CENTER }
-    canvas.drawText(context.getString(R.string.replay_poster_top_artist), cx, top + d + 84f, centred)
-    val name = type.heading(80f, Color.WHITE).apply { textAlign = Paint.Align.CENTER }
-    canvas.drawText(ellipsised(lead?.title.orEmpty(), name, CONTENT_W), cx, top + d + 172f, name)
+    val side = 760f
+    val left = (w - side) / 2f
+    val photo = hero ?: lead?.artworkUrl?.let { covers[it] }
+    val frame = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x66000000 }
+    canvas.drawRect(left + 14f, 114f, left + side + 14f, 114f + side, frame)
+    drawSquare(canvas, photo, lead?.title ?: "Lyner", left, 100f, side)
 
-    // Minutes.
-    val minutesTop = top + d + 290f
-    canvas.drawText(formatMinutes(summary.totalMs), MARGIN, minutesTop, type.heading(128f, Color.WHITE))
-    canvas.drawText(
-        context.getString(R.string.minutes_listened),
-        MARGIN,
-        minutesTop + 56f,
-        type.body(34f, LAVENDER, bold = true),
-    )
-
-    // Top 5 songs and artists, numbered.
-    val listTop = minutesTop + 150f
-    val colW = (POSTER_W - MARGIN * 2 - COLUMN_GAP) / 2f
+    val ink = LAVENDER
+    val colW = (w - MARGIN * 2 - COLUMN_GAP) / 2f
     val right = MARGIN + colW + COLUMN_GAP
-    canvas.drawText(context.getString(R.string.top_songs), MARGIN, listTop, type.heading(36f, LAVENDER))
-    canvas.drawText(context.getString(R.string.top_artists), right, listTop, type.heading(36f, LAVENDER))
-    val rank = type.heading(38f, LAVENDER)
-    val item = type.body(31f, Color.WHITE, bold = true)
+    val label = type.body(36f, ink)
+    val item = type.heading(46f, ink)
+    var y = 1010f
+    canvas.drawText(context.getString(R.string.top_artists), MARGIN, y, label)
+    canvas.drawText(context.getString(R.string.top_songs), right, y, label)
     repeat(POSTER_ROWS) { i ->
-        val y = listTop + 70f + i * 66f
-        songs.getOrNull(i)?.let {
-            canvas.drawText("${i + 1}", MARGIN, y, rank)
-            canvas.drawText(ellipsised(it.title, item, colW - 52f), MARGIN + 52f, y, item)
-        }
-        artists.getOrNull(i)?.let {
-            canvas.drawText("${i + 1}", right, y, rank)
-            canvas.drawText(ellipsised(it.title, item, colW - 52f), right + 52f, y, item)
-        }
+        y += 64f
+        artists.getOrNull(i)?.let { canvas.drawText(ellipsised("${i + 1} ${it.title}", item, colW), MARGIN, y, item) }
+        songs.getOrNull(i)?.let { canvas.drawText(ellipsised("${i + 1} ${it.title}", item, colW), right, y, item) }
     }
 
-    canvas.drawText("lyner.pages.dev", MARGIN, POSTER_H - 72f, type.label(26f, 0x99FFFFFF.toInt(), tracking = 0.04f))
+    y += 120f
+    canvas.drawText(context.getString(R.string.minutes_listened), MARGIN, y, label)
+    canvas.drawText(context.getString(R.string.top_genre), right, y, label)
+    val big = type.heading(108f, ink)
+    canvas.drawText(formatMinutes(summary.totalMs), MARGIN, y + 116f, big)
+    val genre = summary.genreRows(1).firstOrNull()?.title
+    if (genre != null) {
+        val genrePaint = type.heading(86f, ink)
+        val words = genre.split(' ')
+        val lines = mutableListOf("")
+        words.forEach { word ->
+            val tryLine = (lines.last() + " " + word).trim()
+            if (genrePaint.measureText(tryLine) <= colW || lines.last().isEmpty()) lines[lines.lastIndex] = tryLine
+            else lines += word
+        }
+        lines.take(2).forEachIndexed { i, line ->
+            canvas.drawText(ellipsised(line, genrePaint, colW), right, y + 104f + i * 96f, genrePaint)
+        }
+    } else {
+        canvas.drawText(grouped(summary.distinctSongs.toLong()), right, y + 116f, big)
+    }
+
+    // Foot: the mark in a lavender disc, the address on the right.
+    val disc = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ink }
+    val footY = h - 130f
+    canvas.drawCircle(MARGIN + 58f, footY, 58f, disc)
+    runCatching { ResourcesCompat.getDrawable(context.resources, R.drawable.ic_logo, null) }.getOrNull()?.let { logo ->
+        logo.setTint(base)
+        val lw = 74f
+        val lh = lw * LOGO_H / LOGO_W
+        logo.setBounds((MARGIN + 58f - lw / 2).toInt(), (footY - lh / 2).toInt(), (MARGIN + 58f + lw / 2).toInt(), (footY + lh / 2).toInt())
+        logo.draw(canvas)
+    }
+    val address = type.heading(44f, ink).apply { textAlign = Paint.Align.RIGHT }
+    canvas.drawText("LYNER.PAGES.DEV", w - MARGIN, footY + 16f, address)
+}
+
+/** A photo cropped square with sharp corners, or a plain tile when it never loaded. */
+private fun drawSquare(canvas: Canvas, bitmap: Bitmap?, fallback: String, x: Float, y: Float, size: Float) {
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    if (bitmap == null) {
+        paint.color = PLUM
+        canvas.drawRect(x, y, x + size, y + size, paint)
+        return
+    }
+    val scale = size / minOf(bitmap.width, bitmap.height).toFloat()
+    val matrix = Matrix().apply {
+        setScale(scale, scale)
+        postTranslate(x - (bitmap.width * scale - size) / 2f, y - (bitmap.height * scale - size) / 2f)
+    }
+    paint.shader = BitmapShader(bitmap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply { setLocalMatrix(matrix) }
+    canvas.drawRect(x, y, x + size, y + size, paint)
 }
