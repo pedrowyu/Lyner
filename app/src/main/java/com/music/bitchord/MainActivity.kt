@@ -67,6 +67,8 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.LocalOverscrollFactory
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Notifications as BellFilled
+import androidx.compose.material.icons.outlined.Notifications as BellOutlined
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
@@ -4268,7 +4270,12 @@ private fun BitChordApp(
                         // Home, at rest: updates, then Party, then the account photo.
                         // Compact 40dp targets so the row still fits small phones.
                         if (route == null && detail == null && selectedTab == TAB_HOME) {
-                            IconButton(
+                            // Notifications: follows, invitations to Souls and
+                            // collaborative playlists, messages. The update button
+                            // only shows while there is one to install; Settings ›
+                            // Updates checks by hand.
+                            LynerNotificationBell()
+                            if (updateNotice != null) IconButton(
                                 onClick = { showUpdateCenter = true },
                                 modifier = Modifier.size(40.dp),
                             ) {
@@ -4558,6 +4565,7 @@ private fun BitChordApp(
                         .onSizeChanged { floatingBarsHeight.intValue = it.height },
                 ) {
                     QueueActionNoticeHost(queueNotice)
+                    com.music.bitchord.ui.screens.LynerNowPlayingReporter(player.song, player.isPlaying)
                     // Liquid glass replaces the two stacked bars with the single
                     // component they are stacked to imitate: the now playing
                     // controls dock into the tab bar rather than riding above it,
@@ -4604,6 +4612,7 @@ private fun BitChordApp(
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     QueueActionNoticeHost(queueNotice)
+                    com.music.bitchord.ui.screens.LynerNowPlayingReporter(player.song, player.isPlaying)
                     val connectRemote = com.music.bitchord.connect.LynerConnect.state
                         .collectAsStateWithLifecycle().value.playingOn != null
                     if (connectRemote) {
@@ -7014,3 +7023,32 @@ private suspend fun queueOnConnectedTv(songs: List<Song>, next: Boolean): Boolea
     com.music.bitchord.connect.LynerConnect.state.value.playingOn != null &&
         !ListenTogether.state.value.inParty &&
         com.music.bitchord.connect.LynerConnect.queueOnTv(songs, next)
+
+
+/** The bell on Home: opens the profile's notifications, with a dot for anything unread. */
+@Composable
+private fun LynerNotificationBell() {
+    val context = LocalContext.current
+    val active by com.music.bitchord.data.profile.ProfileClient.active.collectAsStateWithLifecycle()
+    val unread by com.music.bitchord.data.profile.ProfileClient.unread.collectAsStateWithLifecycle()
+    LaunchedEffect(active?.session) {
+        if (active?.handle == null) return@LaunchedEffect
+        while (true) {
+            runCatching { com.music.bitchord.data.profile.ProfileClient.notifications(context) }
+            kotlinx.coroutines.delay(60_000)
+        }
+    }
+    val any = unread.first + unread.second > 0
+    IconButton(
+        onClick = { com.music.bitchord.data.profile.ProfileClient.openRequest.value = "#notifications" },
+        modifier = Modifier.size(40.dp),
+    ) {
+        androidx.compose.material3.BadgedBox(badge = { if (any) androidx.compose.material3.Badge() }) {
+            Icon(
+                if (any) Icons.Rounded.BellFilled else Icons.Outlined.BellOutlined,
+                contentDescription = stringResource(R.string.notifications_title),
+                tint = if (any) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+            )
+        }
+    }
+}

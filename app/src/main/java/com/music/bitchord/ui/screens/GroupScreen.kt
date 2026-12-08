@@ -344,6 +344,7 @@ internal fun GroupScreen(
                         },
                     )
                 }
+                InviteByHandle(GroupLinks.url(group), playlist?.optString("title").orEmpty())
                 TextButton(enabled = !busy, onClick = { confirmLeave = true }) {
                     Text(stringResource(R.string.group_leave), color = SoulsError)
                 }

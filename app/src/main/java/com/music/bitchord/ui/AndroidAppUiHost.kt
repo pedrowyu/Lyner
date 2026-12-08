@@ -41,4 +41,10 @@ object AndroidAppUiHost : AppUiHost {
         }
         return art?.videoUrl?.let { CanvasArtwork(url = it) }
     }
+
+    @Composable
+    override fun peopleSearchLabel(): String? = androidx.compose.ui.res.stringResource(com.music.bitchord.R.string.search_people)
+
+    @Composable
+    override fun PeopleResults(query: String) = com.music.bitchord.ui.screens.PeopleSearchResults(query)
 }

@@ -772,6 +772,7 @@ private fun WaitingCard(member: SoulsMember, expiresAt: Long) {
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.souls_share_invite))
             }
+            InviteByHandle(SoulsLinks.url(member), "Souls")
         }
     }
 }
