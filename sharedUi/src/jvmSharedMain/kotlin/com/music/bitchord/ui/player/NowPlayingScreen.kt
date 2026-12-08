@@ -4661,10 +4661,10 @@ fun NowPlayingScreen(
                                 Box(
                                     modifier = Modifier
                                         .align(Alignment.BottomEnd)
-                                        .padding(end = 4.dp, bottom = 4.dp)
-                                        .size(44.dp)
+                                        // The translate button's size, so the two corners match.
+                                        .size(34.dp)
                                         .clip(androidx.compose.foundation.shape.CircleShape)
-                                        .background(Color.White.copy(alpha = 0.16f))
+                                        .background(Color.White.copy(alpha = 0.18f))
                                         .clickable { lyricsControlsOpen = !lyricsControlsOpen },
                                     contentAlignment = Alignment.Center,
                                 ) {
@@ -4672,7 +4672,7 @@ fun NowPlayingScreen(
                                         if (lyricsControlsOpen) Icons.Rounded.OpenInFull else Icons.Rounded.CloseFullscreen,
                                         contentDescription = null,
                                         tint = Color.White,
-                                        modifier = Modifier.size(20.dp),
+                                        modifier = Modifier.size(16.dp),
                                     )
                                 }
                             }
