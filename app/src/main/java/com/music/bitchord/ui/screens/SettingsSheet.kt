@@ -17,6 +17,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
+import androidx.core.graphics.drawable.toBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -3179,7 +3180,7 @@ private fun AppIconPicker(modifier: Modifier = Modifier) {
             val icon = com.music.bitchord.AppIcon.entries[i]
             val bitmap = remember(icon) {
                 androidx.core.content.ContextCompat.getDrawable(context, icon.iconRes)
-                    ?.let { androidx.core.graphics.drawable.toBitmap(it, 160, 160).asImageBitmap() }
+                    ?.toBitmap(160, 160)?.asImageBitmap()
             }
             val selected = icon == current
             Column(
