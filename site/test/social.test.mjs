@@ -132,3 +132,22 @@ test("messages between people who follow each other one way or the other", async
   assert.equal((await call(e, "DELETE", "/api/profiles/me", undefined, s.bia)).status, 200);
   assert.deepEqual((await call(e, "GET", "/api/profiles/me/chats", undefined, s.ana)).body.chats, []);
 });
+
+test("a playlist's gallery picture is served from the profile", async () => {
+  const e = env();
+  const s = await people(e);
+  const png = "data:image/png;base64," + Buffer.from(
+    "89504e470d0a1a0a0000000d4948445200000001000000010806000000" + "1f15c4890000000d49444154789c6360000002000154a24f5d0000000049454e44ae426082", "hex",
+  ).toString("base64");
+  const r = await call(e, "PUT", "/api/profiles/me/playlists/souls-abc", { title: "Nós", tracks: [SONG], image: png }, s.ana);
+  assert.equal(r.status, 200);
+  const view = (await call(e, "GET", "/api/profiles/@ana")).body;
+  const cover = view.playlists[0].cover;
+  assert.match(cover, /\/api\/profiles\/img\/[a-f0-9]{24}\/pl\/souls-abc\?v=/);
+  const res = await handleProfiles(new Request(cover), e);
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get("Content-Type"), "image/png");
+  // Published again without it: back to the first song's artwork.
+  await call(e, "PUT", "/api/profiles/me/playlists/souls-abc", { title: "Nós", tracks: [SONG] }, s.ana);
+  assert.equal((await call(e, "GET", "/api/profiles/@ana")).body.playlists[0].cover, SONG.artwork);
+});

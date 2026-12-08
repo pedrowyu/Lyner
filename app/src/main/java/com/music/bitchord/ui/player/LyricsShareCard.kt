@@ -208,7 +208,10 @@ private fun layoutStory(
     if (!transparent) drawPlayerBackdrop(canvas, card.backdrop, height)
     val left = (CARD_W - STORY_PANEL_W) / 2f
     val contentW = STORY_PANEL_W - STORY_PAD * 2
-    val thumb = if (card.lines.isEmpty()) { if (background == LynerCardBackground.COVER) 112f else 144f } else STORY_THUMB
+    // A song card with no cover behind it (plain or gradient) had its cover and
+    // words sized as if the cover still filled the card, and read small; they
+    // grow there now. Over the cover they stay as they were.
+    val thumb = if (card.lines.isEmpty()) { if (background == LynerCardBackground.COVER) 112f else 200f } else STORY_THUMB
     val headerH = thumb + 42f
     val footerH = if (showLogo) 76f else 0f
     val plan = fittestPlan(type, card.lines, STORY_PANEL_MAX_H - STORY_PAD * 2 - headerH - footerH, contentW, STORY_LADDER)
@@ -233,12 +236,12 @@ private fun layoutStory(
     val x = left + STORY_PAD
     val thumbY = top + STORY_PAD
     val drawCredit: (Canvas, Float) -> Unit = { target, compactness ->
-        val size = if (card.lines.isEmpty()) 144f - 32f * compactness else STORY_THUMB
+        val size = if (card.lines.isEmpty()) 200f - 88f * compactness else STORY_THUMB
         drawArtwork(target, cover, card.song.title, x, thumbY, size, false)
         val textX = x + size + 28f
         val room = panel.right - STORY_PAD - textX
-        val title = type.body(if (card.lines.isEmpty()) 48f - 10f * compactness else 36f, Color.WHITE, bold = true)
-        val artist = type.body(if (card.lines.isEmpty()) 40f - 8f * compactness else 32f, 0xE6FFFFFF.toInt())
+        val title = type.body(if (card.lines.isEmpty()) 60f - 22f * compactness else 36f, Color.WHITE, bold = true)
+        val artist = type.body(if (card.lines.isEmpty()) 50f - 18f * compactness else 32f, 0xE6FFFFFF.toInt())
         target.drawText(ellipsised(card.song.title, title, room), textX, thumbY + size * 0.43f, title)
         target.drawText(ellipsised(card.song.artist, artist, room), textX, thumbY + size * 0.80f, artist)
     }
