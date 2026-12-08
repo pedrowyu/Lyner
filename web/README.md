@@ -59,7 +59,7 @@ Then open `http://localhost:5173/extension`. It shows "Installed", with the vers
 
 | Variable | Where | Default |
 |---|---|---|
-| `LYNER_SITE_ORIGINS` | extension build | `https://lyner.pages.dev,http://localhost:5173` (store builds leave out localhost). Comma-separated origins the extension serves; replaces the default. `lyner.pages.dev` is the Lyner site's origin and a placeholder until the player has its own Pages project — see Deploy below |
+| `LYNER_SITE_ORIGINS` | extension build | `https://lyner-web.pages.dev,http://localhost:5173` (store builds leave out localhost). Comma-separated origins the extension serves; replaces the default. The player lives at `https://lyner-web.pages.dev` (Cloudflare Pages project `lyner-web`) |
 | `LYNER_STORE_BUILD=1` | extension build | Leaves out the dev `key` for a Chrome Web Store upload |
 | `VITE_EXTENSION_ID_CHROMIUM` | app (`app/.env.local`) | The pinned dev id. Set it for a store-built extension |
 | `VITE_ANDROID_APP_URL` | app | The Lyner site (https://lyner.pages.dev/) |
@@ -67,9 +67,9 @@ Then open `http://localhost:5173/extension`. It shows "Installed", with the vers
 
 ## Deploy (Cloudflare Pages)
 
-> Not live yet: the Pages project for the player does not exist. Create it
-> (same Cloudflare account as the `lyner` site project), set the values below,
-> and point `web/extension/site.config.ts` at the player's real origin
+> Live at https://lyner-web.pages.dev (Cloudflare Pages project `lyner-web`,
+> same Cloudflare account as the `lyner` site project). If the player ever
+> moves, point `web/extension/site.config.ts` at its new origin
 > (or set `LYNER_SITE_ORIGINS` at extension build time).
 
 | Setting | Value |
