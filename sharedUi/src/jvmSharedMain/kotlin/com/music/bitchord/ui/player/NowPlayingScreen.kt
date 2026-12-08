@@ -5125,7 +5125,7 @@ private fun LynerRatingDialog(
                     val scale by animateFloatAsState(if (value == rating) 1.22f else 1f, tween(240), label = "ratingStar")
                     Box(Modifier.weight(1f).height(52.dp).clip(RoundedCornerShape(15.dp))
                         .background(if (filled) gold.copy(alpha = 0.12f) else Color.Transparent)
-                        .clickable(role = androidx.compose.ui.semantics.Role.Button) { onRate(value) }
+                        .clickable(role = androidx.compose.ui.semantics.Role.Button) { onRate(if (value == rating) 0 else value) }
                         .semantics { contentDescription = "$value/5" }, contentAlignment = Alignment.Center) {
                         Text(if (filled) "★" else "☆", color = if (filled) gold else muted, fontSize = 29.sp, modifier = Modifier.scale(scale))
                     }
