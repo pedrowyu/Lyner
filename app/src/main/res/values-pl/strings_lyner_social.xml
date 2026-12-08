@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_icon_inverted">Odwrócona</string>
+    <string name="app_icon_mono">Monochromatyczna</string>
+    <string name="app_icon_glass">Liquid glass</string>
+    <string name="app_icon_colorful">Kolorowa</string>
+    <string name="app_icon_disco">Disco</string>
+    <string name="followed_playlists">Obserwowane playlisty</string>
+    <string name="friends_empty">Obserwuj ludzi, aby widzieć, czego słuchają.</string>
+    <string name="friends_listening_now">Słucha teraz</string>
+    <string name="friends_share_listening">Pokazuj, czego słucham</string>
+    <string name="friends_title">Znajomi</string>
+    <string name="invite_by_handle">Zaproś przez @</string>
+    <string name="invite_handle_hint">\@użytkownik</string>
+    <string name="invite_sent">Zaproszenie wysłane</string>
+    <string name="messages_attach">Udostępnij</string>
+    <string name="messages_cant_send">Możecie pisać, gdy jedno z was obserwuje drugie.</string>
+    <string name="messages_empty">Brak rozmów. Zacznij z kimś znajomym.</string>
+    <string name="messages_hint">Wiadomość</string>
+    <string name="messages_new">Nowa rozmowa</string>
+    <string name="messages_nothing_to_share">Na razie nie ma czego udostępnić</string>
+    <string name="messages_send">Wyślij</string>
+    <string name="messages_send_message">Wiadomość</string>
+    <string name="messages_share_song">Wyślij „%1$s”</string>
+    <string name="messages_title">Wiadomości</string>
+    <string name="messages_you">Ty: %1$s</string>
+    <string name="notif_accept">Dołącz</string>
+    <string name="notif_follow">%1$s zaczyna cię obserwować</string>
+    <string name="notif_group_invite">%1$s zaprasza cię do wspólnej playlisty %2$s</string>
+    <string name="notif_playlist_follow">%1$s obserwuje twoją playlistę %2$s</string>
+    <string name="notif_souls_invite">%1$s zaprasza cię do Souls</string>
+    <string name="notifications_empty">Na razie nic tu nie ma.</string>
+    <string name="notifications_title">Powiadomienia</string>
+    <string name="notifications_unread_messages">Nieprzeczytane wiadomości: %1$d</string>
+    <string name="playlist_follow">Obserwuj playlistę</string>
+    <string name="playlist_following">Obserwujesz</string>
+    <string name="search_people">Ludzie</string>
+    <string name="search_people_none">Nikogo nie znaleziono.</string>
+    <string name="settings_updates">Aktualizacje</string>
+    <string name="settings_updates_desc">Zainstalowana wersja i sprawdzanie aktualizacji</string>
+</resources>

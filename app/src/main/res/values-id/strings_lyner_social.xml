@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_icon_inverted">Terbalik</string>
+    <string name="app_icon_mono">Monokrom</string>
+    <string name="app_icon_glass">Liquid glass</string>
+    <string name="app_icon_colorful">Berwarna</string>
+    <string name="app_icon_disco">Disko</string>
+    <string name="followed_playlists">Playlist yang kamu ikuti</string>
+    <string name="friends_empty">Ikuti orang untuk melihat apa yang mereka dengarkan.</string>
+    <string name="friends_listening_now">Sedang mendengarkan</string>
+    <string name="friends_share_listening">Tampilkan yang sedang saya dengarkan</string>
+    <string name="friends_title">Teman</string>
+    <string name="invite_by_handle">Undang lewat @</string>
+    <string name="invite_handle_hint">\@pengguna</string>
+    <string name="invite_sent">Undangan terkirim</string>
+    <string name="messages_attach">Bagikan</string>
+    <string name="messages_cant_send">Kalian bisa mengobrol setelah salah satu mengikuti yang lain.</string>
+    <string name="messages_empty">Belum ada percakapan. Mulai dengan seorang teman.</string>
+    <string name="messages_hint">Pesan</string>
+    <string name="messages_new">Percakapan baru</string>
+    <string name="messages_nothing_to_share">Belum ada yang bisa dibagikan</string>
+    <string name="messages_send">Kirim</string>
+    <string name="messages_send_message">Pesan</string>
+    <string name="messages_share_song">Kirim “%1$s”</string>
+    <string name="messages_title">Pesan</string>
+    <string name="messages_you">Kamu: %1$s</string>
+    <string name="notif_accept">Gabung</string>
+    <string name="notif_follow">%1$s mulai mengikuti kamu</string>
+    <string name="notif_group_invite">%1$s mengundangmu ke playlist kolaboratif %2$s</string>
+    <string name="notif_playlist_follow">%1$s mengikuti playlist-mu %2$s</string>
+    <string name="notif_souls_invite">%1$s mengundangmu ke Souls</string>
+    <string name="notifications_empty">Belum ada apa-apa di sini.</string>
+    <string name="notifications_title">Notifikasi</string>
+    <string name="notifications_unread_messages">Pesan belum dibaca: %1$d</string>
+    <string name="playlist_follow">Ikuti playlist</string>
+    <string name="playlist_following">Mengikuti</string>
+    <string name="search_people">Orang</string>
+    <string name="search_people_none">Tidak ada yang ditemukan.</string>
+    <string name="settings_updates">Pembaruan</string>
+    <string name="settings_updates_desc">Versi terpasang dan periksa pembaruan</string>
+</resources>

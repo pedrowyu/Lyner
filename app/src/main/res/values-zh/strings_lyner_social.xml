@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_icon_inverted">反色</string>
+    <string name="app_icon_mono">单色</string>
+    <string name="app_icon_glass">Liquid glass</string>
+    <string name="app_icon_colorful">多彩</string>
+    <string name="app_icon_disco">迪斯科</string>
+    <string name="followed_playlists">你关注的歌单</string>
+    <string name="friends_empty">关注他人即可看到对方正在听什么。</string>
+    <string name="friends_listening_now">正在收听</string>
+    <string name="friends_share_listening">显示我正在听的内容</string>
+    <string name="friends_title">好友</string>
+    <string name="invite_by_handle">通过 @ 邀请</string>
+    <string name="invite_handle_hint">\@用户名</string>
+    <string name="invite_sent">邀请已发送</string>
+    <string name="messages_attach">分享</string>
+    <string name="messages_cant_send">只要一方关注了另一方，就可以聊天。</string>
+    <string name="messages_empty">还没有对话。和好友开始聊吧。</string>
+    <string name="messages_hint">消息</string>
+    <string name="messages_new">新对话</string>
+    <string name="messages_nothing_to_share">暂无可分享的内容</string>
+    <string name="messages_send">发送</string>
+    <string name="messages_send_message">发消息</string>
+    <string name="messages_share_song">发送“%1$s”</string>
+    <string name="messages_title">消息</string>
+    <string name="messages_you">你：%1$s</string>
+    <string name="notif_accept">加入</string>
+    <string name="notif_follow">%1$s 关注了你</string>
+    <string name="notif_group_invite">%1$s 邀请你加入协作歌单 %2$s</string>
+    <string name="notif_playlist_follow">%1$s 关注了你的歌单 %2$s</string>
+    <string name="notif_souls_invite">%1$s 邀请你加入 Souls</string>
+    <string name="notifications_empty">这里还没有内容。</string>
+    <string name="notifications_title">通知</string>
+    <string name="notifications_unread_messages">未读消息：%1$d</string>
+    <string name="playlist_follow">关注歌单</string>
+    <string name="playlist_following">已关注</string>
+    <string name="search_people">用户</string>
+    <string name="search_people_none">未找到任何人。</string>
+    <string name="settings_updates">更新</string>
+    <string name="settings_updates_desc">已安装版本与检查更新</string>
+</resources>

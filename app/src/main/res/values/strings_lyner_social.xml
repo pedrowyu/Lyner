@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_icon_inverted">Inverted</string>
+    <string name="app_icon_mono">Monochrome</string>
+    <string name="app_icon_glass">Liquid glass</string>
+    <string name="app_icon_colorful">Colorful</string>
+    <string name="app_icon_disco">Disco</string>
+    <string name="followed_playlists">Playlists you follow</string>
+    <string name="friends_empty">Follow people to see what they\'re listening to.</string>
+    <string name="friends_listening_now">Listening now</string>
+    <string name="friends_share_listening">Show what I\'m listening to</string>
+    <string name="friends_title">Friends</string>
+    <string name="invite_by_handle">Invite by @</string>
+    <string name="invite_handle_hint">\@username</string>
+    <string name="invite_sent">Invitation sent</string>
+    <string name="messages_attach">Share</string>
+    <string name="messages_cant_send">You can chat once one of you follows the other.</string>
+    <string name="messages_empty">No conversations yet. Start one with a friend.</string>
+    <string name="messages_hint">Message</string>
+    <string name="messages_new">New conversation</string>
+    <string name="messages_nothing_to_share">Nothing to share yet</string>
+    <string name="messages_send">Send</string>
+    <string name="messages_send_message">Message</string>
+    <string name="messages_share_song">Send “%1$s”</string>
+    <string name="messages_title">Messages</string>
+    <string name="messages_you">You: %1$s</string>
+    <string name="notif_accept">Join</string>
+    <string name="notif_follow">%1$s started following you</string>
+    <string name="notif_group_invite">%1$s invited you to the collaborative playlist %2$s</string>
+    <string name="notif_playlist_follow">%1$s followed your playlist %2$s</string>
+    <string name="notif_souls_invite">%1$s invited you to a Souls</string>
+    <string name="notifications_empty">Nothing here yet.</string>
+    <string name="notifications_title">Notifications</string>
+    <string name="notifications_unread_messages">Unread messages: %1$d</string>
+    <string name="playlist_follow">Follow playlist</string>
+    <string name="playlist_following">Following</string>
+    <string name="search_people">People</string>
+    <string name="search_people_none">No one found.</string>
+    <string name="settings_updates">Updates</string>
+    <string name="settings_updates_desc">Installed version and check for updates</string>
+</resources>

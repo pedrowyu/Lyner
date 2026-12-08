@@ -5959,16 +5959,24 @@ private fun BitChordApp(
         }
 
         // ---- Update centre (from the Home header) ----
-        if (showUpdateCenter) {
-            com.music.bitchord.ui.components.UpdateCenterDialog(
-                available = updateNotice,
-                hazeState = hazeState,
-                onDismiss = { showUpdateCenter = false },
-                onOpenUpdate = {
-                    showUpdateCenter = false
-                    showUpdateDialog = true
-                },
-            )
+        Isolated {
+            // Home's button while an update waits, or Settings › Updates any time.
+            val fromSettings by com.music.bitchord.ui.components.UpdateCenterRequest.open.collectAsStateWithLifecycle()
+            if (showUpdateCenter || fromSettings) {
+                com.music.bitchord.ui.components.UpdateCenterDialog(
+                    available = updateNotice,
+                    hazeState = hazeState,
+                    onDismiss = {
+                        showUpdateCenter = false
+                        com.music.bitchord.ui.components.UpdateCenterRequest.open.value = false
+                    },
+                    onOpenUpdate = {
+                        showUpdateCenter = false
+                        com.music.bitchord.ui.components.UpdateCenterRequest.open.value = false
+                        showUpdateDialog = true
+                    },
+                )
+            }
         }
         // ---- Update available (once per launch; held until the welcome is done) ----
         if (showUpdateDialog && onboardingComplete) {
