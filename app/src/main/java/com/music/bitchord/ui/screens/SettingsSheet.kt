@@ -1788,7 +1788,7 @@ fun SettingsScreen(
         }
 
         // About: its own group under Language — the version and the update check.
-        if (shows(SettingsCategory.LANGUAGE)) SearchableSettingsGroup(search, header = stringResource(R.string.settings_updates)) {
+        if (shows(SettingsCategory.ABOUT)) SearchableSettingsGroup(search, header = stringResource(R.string.settings_updates)) {
             val updatesTitle = stringResource(R.string.settings_updates)
             row(updatesTitle, "update", "version", "atualização", "about", "sobre") {
                 SettingsRow(
@@ -2914,6 +2914,8 @@ enum class SettingsCategory(@param:StringRes val title: Int) {
     YOUR_DATA(R.string.your_data),
     MISCELLANEOUS(R.string.miscellaneous),
     LANGUAGE(R.string.language),
+    /** The app's version and the update check: its own page, under Language. */
+    ABOUT(R.string.settings_updates),
     ;
 
     val icon: ImageVector
@@ -2928,6 +2930,7 @@ enum class SettingsCategory(@param:StringRes val title: Int) {
             YOUR_DATA -> SfIcons.YourData
             MISCELLANEOUS -> SfIcons.Miscellaneous
             LANGUAGE -> SfIcons.Language
+            ABOUT -> SfIcons.Upgrade
         }
 }
 
@@ -2949,6 +2952,7 @@ private fun SettingsCategoryList(onOpen: (SettingsCategory) -> Unit) {
             // "Avançado" (PERFORMANCE) is no longer listed for Lyner 1.0; its
             // settings keep their defaults and stay reachable from search.
             SettingsCategory.DOWNLOADS, SettingsCategory.YOUR_DATA, SettingsCategory.LANGUAGE,
+            SettingsCategory.ABOUT,
             ).forEachIndexed { index, category ->
             if (index > 0) RowDivider()
             SettingsRow(
@@ -2969,6 +2973,7 @@ private fun SettingsCategoryList(onOpen: (SettingsCategory) -> Unit) {
                     SettingsCategory.YOUR_DATA -> R.string.lyner_category_your_data_hint
                     SettingsCategory.MISCELLANEOUS -> R.string.lyner_category_miscellaneous_hint
                     SettingsCategory.LANGUAGE -> R.string.lyner_category_language_hint
+                    SettingsCategory.ABOUT -> R.string.settings_updates_desc
                 }),
                 onClick = { onOpen(category) },
             )
