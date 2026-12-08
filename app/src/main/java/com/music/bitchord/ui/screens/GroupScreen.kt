@@ -318,6 +318,7 @@ internal fun GroupScreen(
                             }
                         },
                         onCancel = { draft = null },
+                        onPreview = { onPlay(listOf(it), 0) },
                     )
                     else -> GroupPlaylist(
                         view = current,

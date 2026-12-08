@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.screens
 
+import androidx.compose.material.icons.rounded.Share
 import com.music.bitchord.sharedui.resources.*
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
@@ -236,8 +237,12 @@ fun LibraryScreen(
                         }
                     }
                     shelves.forEach { shelf ->
-                        if (shelf.title == "Artists" && ratingHost.supportsSongRatings && ratedSongs.isNotEmpty()) {
-                            item(key = "lyner-rated") { RatedSongsShelf(ratedSongs, onShelfItemClick) }
+                        // Rated songs take the place of the Artists shelf, which is left out.
+                        if (shelf.title == "Artists") {
+                            if (ratingHost.supportsSongRatings && ratedSongs.isNotEmpty()) {
+                                item(key = "lyner-rated") { RatedSongsShelf(ratedSongs, onShelfItemClick) }
+                            }
+                            return@forEach
                         }
                         item(key = "shelf:${shelf.title}") {
                             if (shelf.title == PLAYLISTS) {
@@ -286,12 +291,23 @@ private fun RatedSongsShelf(
     var stars by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableIntStateOf(best) }
     val shown = rated.filter { it.rating == stars }
     Column(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 18.dp)) {
-        Text(
-            stringResource(Res.string.lyner_rated_songs),
-            style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.padding(horizontal = PAGE_GUTTER),
-        )
+        Row(Modifier.fillMaxWidth().padding(start = PAGE_GUTTER, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                stringResource(Res.string.lyner_rated_songs),
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.weight(1f),
+            )
+            // A story card of the songs with this many stars.
+            if (shown.isNotEmpty()) androidx.compose.material3.IconButton(
+                onClick = { AppUi.host.shareRatedSongs(stars, shown.map { it.item }) },
+            ) {
+                androidx.compose.material3.Icon(
+                    androidx.compose.material.icons.Icons.Rounded.Share, contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onBackground,
+                )
+            }
+        }
         androidx.compose.foundation.lazy.LazyRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = PAGE_GUTTER),
@@ -321,7 +337,7 @@ private fun RatedSongsShelf(
                     Column(
                         Modifier.width(132.dp)
                             .clip(RoundedCornerShape(12.dp))
-                            .clickable(enabled = song.playable) { onClick(song.item) },
+                            .clickable { onClick(song.item) },
                     ) {
                         coil3.compose.AsyncImage(
                             model = song.item.thumbnailUrl,
@@ -339,10 +355,31 @@ private fun RatedSongsShelf(
                             song.item.subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant,
                             style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
                         )
-                        Text(
-                            "★".repeat(song.rating) + "☆".repeat(5 - song.rating),
-                            color = Color(0xFFFFC857), style = MaterialTheme.typography.bodyMedium,
-                        )
+                        // The stars change the rating right here: tap the one it should be.
+                        Row {
+                            for (value in 1..5) {
+                                Text(
+                                    if (value <= song.rating) "★" else "☆",
+                                    color = Color(0xFFFFC857),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(6.dp))
+                                        .clickable {
+                                            val item = song.item
+                                            com.music.bitchord.ui.player.PlayerPlatform.host.setSongRating(
+                                                com.music.bitchord.data.model.Song(
+                                                    videoId = item.videoId ?: return@clickable,
+                                                    title = item.title,
+                                                    artist = item.subtitle,
+                                                    thumbnailUrl = item.thumbnailUrl,
+                                                ),
+                                                value,
+                                            )
+                                        }
+                                        .padding(horizontal = 2.dp, vertical = 4.dp),
+                                )
+                            }
+                        }
                     }
                 }
             }

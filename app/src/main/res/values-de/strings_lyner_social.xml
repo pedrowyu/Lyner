@@ -36,6 +36,15 @@
     <string name="playlist_following">Folge ich</string>
     <string name="search_people">Personen</string>
     <string name="search_people_none">Niemand gefunden.</string>
-    <string name="settings_updates">Updates</string>
-    <string name="settings_updates_desc">Installierte Version und nach Updates suchen</string>
+    <string name="settings_updates">Über</string>
+    <string name="settings_updates_desc">App-Version und Updates</string>
+    <string name="messages_share_playlist">Playlist senden</string>
+    <string name="song_search_add">Hinzufügen</string>
+    <string name="song_search_kind_song">Song</string>
+    <string name="rated_card_subtitle">Bewertete Songs • Lyner</string>
+    <string name="app_icon_applies_on_leave">Das neue Symbol erscheint, wenn du die App verlässt</string>
+    <string name="messages_delete_title">Nachricht löschen?</string>
+    <string name="messages_delete_body">Sie wird für euch beide gelöscht.</string>
+    <string name="messages_delete">Löschen</string>
+    <string name="song_search_recent">Zuletzt gehört</string>
 </resources>

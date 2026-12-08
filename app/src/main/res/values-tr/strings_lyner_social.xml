@@ -36,6 +36,15 @@
     <string name="playlist_following">Takip ediliyor</string>
     <string name="search_people">Kişiler</string>
     <string name="search_people_none">Kimse bulunamadı.</string>
-    <string name="settings_updates">Güncellemeler</string>
-    <string name="settings_updates_desc">Yüklü sürüm ve güncelleme denetimi</string>
+    <string name="settings_updates">Hakkında</string>
+    <string name="settings_updates_desc">Uygulama sürümü ve güncellemeler</string>
+    <string name="messages_share_playlist">Çalma listesi gönder</string>
+    <string name="song_search_add">Ekle</string>
+    <string name="song_search_kind_song">Şarkı</string>
+    <string name="rated_card_subtitle">Puanlanan şarkılar • Lyner</string>
+    <string name="app_icon_applies_on_leave">Yeni simge uygulamadan çıkınca görünür</string>
+    <string name="messages_delete_title">Mesaj silinsin mi?</string>
+    <string name="messages_delete_body">İkiniz için de silinecek.</string>
+    <string name="messages_delete">Sil</string>
+    <string name="song_search_recent">Son çalınanlar</string>
 </resources>

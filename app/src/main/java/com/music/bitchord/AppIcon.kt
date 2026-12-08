@@ -21,7 +21,35 @@ enum class AppIcon(val alias: String, val iconRes: Int, val labelRes: Int) {
         ComponentName(context.packageName, "com.music.bitchord.$alias")
 
     companion object {
+        private const val PREFS = "lyner_app_icon"
+
+        /**
+         * Picks [icon] for the home screen. The switch itself waits until the
+         * app leaves the screen: changing launcher entries while the app is in
+         * front makes some phones (MIUI/HyperOS among them) close it, and the
+         * close can land between enabling the new icon and disabling the old.
+         */
+        fun choose(context: Context, icon: AppIcon) {
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("pending", icon.name).apply()
+        }
+
+        /** Applies a pending choice each time the app goes to the background. */
+        fun install(app: android.app.Application) {
+            androidx.lifecycle.ProcessLifecycleOwner.get().lifecycle.addObserver(
+                object : androidx.lifecycle.DefaultLifecycleObserver {
+                    override fun onStop(owner: androidx.lifecycle.LifecycleOwner) {
+                        val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                        val pending = prefs.getString("pending", null)?.let { n -> entries.firstOrNull { it.name == n } } ?: return
+                        prefs.edit().remove("pending").commit()
+                        runCatching { apply(app, pending) }
+                    }
+                },
+            )
+        }
+
         fun current(context: Context): AppIcon {
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("pending", null)
+                ?.let { n -> entries.firstOrNull { it.name == n } }?.let { return it }
             val pm = context.packageManager
             return entries.firstOrNull {
                 pm.getComponentEnabledSetting(it.component(context)) ==

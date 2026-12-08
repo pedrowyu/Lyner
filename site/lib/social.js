@@ -151,7 +151,7 @@ export async function handleSocial({ request, env, url, path, method, me, summar
     ).bind(me.id, PAGE).all();
     return reply(200, {
       playlists: (rows.results ?? []).map((r) => ({
-        id: r.playlist_id, title: r.title, cover: r.cover, count: JSON.parse(r.tracks).length,
+        id: r.playlist_id, title: r.title, cover: r.cover || (JSON.parse(r.tracks).find((t) => t.artwork)?.artwork ?? ""), count: JSON.parse(r.tracks).length,
         owner: summary({ ...r, id: r.pid }),
       })),
     });
@@ -204,6 +204,15 @@ export async function handleSocial({ request, env, url, path, method, me, summar
       ).bind(me.id, peer.id, text, req.song ? JSON.stringify(req.song) : null, req.playlist ? JSON.stringify(req.playlist) : null, now(env)).first();
       return reply(200, messageView(res, me));
     }
+  }
+
+  // Deleting a message takes it away for both people: only its sender can.
+  m = path.match(/^\/api\/profiles\/me\/chats\/@([^/]+)\/(\d+)$/);
+  if (m && method === "DELETE") {
+    if (!me) return fail(401, "Sign in");
+    const res = await env.DB.prepare("DELETE FROM messages WHERE id = ?1 AND sender = ?2").bind(Number(m[2]), me.id).run();
+    if ((res?.meta?.changes ?? 0) === 0) return fail(404, "Message not found");
+    return reply(200, { ok: true });
   }
 
   m = path.match(/^\/api\/profiles\/@([^/]+)\/invite$/);

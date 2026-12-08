@@ -173,7 +173,12 @@ internal object ProfileClient {
                     .put("artwork", SoulsClient.safeArtwork(it.thumbnailUrl)))
             }
         }
-        val body = JSONObject().put("title", title.take(150)).put("cover", SoulsClient.safeArtwork(cover)).put("tracks", tracks)
+        // A cover kept only on this phone (a picked image) can't be shown to
+        // others; the first song's artwork stands in, as the server does too.
+        val shown = SoulsClient.safeArtwork(cover).ifEmpty {
+            songs.firstNotNullOfOrNull { SoulsClient.safeArtwork(it.thumbnailUrl).ifEmpty { null } }.orEmpty()
+        }
+        val body = JSONObject().put("title", title.take(150)).put("cover", shown).put("tracks", tracks)
         SoulsClient.request(origin(context), "/api/profiles/me/playlists/" + Uri.encode(publicId(id)), "PUT", body, token())
     }
 
@@ -245,6 +250,11 @@ internal object ProfileClient {
         }
         playlist?.let { body.put("playlist", it) }
         return SoulsClient.request(origin(context), "/api/profiles/me/chats/@" + Uri.encode(handle), "POST", body, token())
+    }
+
+    /** Deletes one of your own messages, for both people in the conversation. */
+    suspend fun deleteMessage(context: Context, handle: String, id: Long) {
+        SoulsClient.request(origin(context), "/api/profiles/me/chats/@" + Uri.encode(handle) + "/" + id, "DELETE", token = token())
     }
 
     fun songOf(o: JSONObject?): Song? = o?.let {
