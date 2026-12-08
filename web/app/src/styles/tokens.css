@@ -81,12 +81,14 @@
   --systemSecondary-onDark: #ffffffa3;
   --systemTertiary-onDark: #ffffff66;
 
-  --keyColor: #d60017;
-  --keyColor-rgb: 214, 0, 23;
-  --keyColor-rollover: #a20000;
-  --keyColor-pressed: #bb0000;
-  --keyColorBG: #d60017;
-  --selectionColor: #d60017;
+  /* Lyner's key colour: vibrant monochromatic purple — #6d28d9 main accent,
+     #2e1065 deep, #d8b4fe lavender highlight (dark), #100a18 page tint. */
+  --keyColor: #6d28d9;
+  --keyColor-rgb: 109, 40, 217;
+  --keyColor-rollover: #5b21b6;
+  --keyColor-pressed: #4c1d95;
+  --keyColorBG: #6d28d9;
+  --selectionColor: #6d28d9;
   --keyColor-focus-color: rgba(var(--keyColor-rgb), 0.6);
 
   --systemRed: #ff3b30;
@@ -164,12 +166,12 @@
     --systemQuaternary: #ffffff1a;
     --systemQuinary: #ffffff0d;
 
-    --keyColor: #fa586a;
-    --keyColor-rgb: 250, 88, 106;
-    --keyColor-rollover: #ff5f7a;
-    --keyColor-pressed: #ff4661;
-    --keyColorBG: #fa233b;
-    --selectionColor: #c11b2e;
+    --keyColor: #d8b4fe;
+    --keyColor-rgb: 216, 180, 254;
+    --keyColor-rollover: #e9d5ff;
+    --keyColor-pressed: #a78bfa;
+    --keyColorBG: #6d28d9;
+    --selectionColor: #6d28d9;
 
     --systemRed: #ff453a;
     --systemGreen: #32d74b;
