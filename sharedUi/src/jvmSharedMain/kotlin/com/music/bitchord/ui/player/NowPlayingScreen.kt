@@ -4637,21 +4637,12 @@ fun NowPlayingScreen(
                                 label = "translateFade",
                             )
                             if (translateFade > 0.01f && !lyricPicker.picking) {
+                                // Translation on the left, where romanization used to
+                                // be (that button is gone); the right corner is the
+                                // expand button's.
                                 Box(
                                     modifier = Modifier
                                         .align(Alignment.BottomStart)
-                                        .graphicsLayer { alpha = translateFade },
-                                ) {
-                                    RomanizationToggleButton(
-                                        state = lyricsTranslation.romanizationState,
-                                        showingRomanization = lyricsTranslation.showingRomanization,
-                                        enabled = translateShown && !lyrics.isNullOrEmpty(),
-                                        onClick = lyricsTranslation.toggleRomanization,
-                                    )
-                                }
-                                Box(
-                                    modifier = Modifier
-                                        .align(Alignment.BottomEnd)
                                         .graphicsLayer { alpha = translateFade },
                                 ) {
                                     TranslationToggleButton(
@@ -4669,9 +4660,9 @@ fun NowPlayingScreen(
                             if (lyricsPanelVisible && !lyricPicker.picking) {
                                 Box(
                                     modifier = Modifier
-                                        .align(if (lyricsControlsOpen) Alignment.BottomCenter else Alignment.BottomEnd)
-                                        .padding(bottom = 10.dp, end = if (lyricsControlsOpen) 0.dp else 4.dp)
-                                        .size(40.dp)
+                                        .align(Alignment.BottomEnd)
+                                        .padding(end = 4.dp, bottom = 4.dp)
+                                        .size(44.dp)
                                         .clip(androidx.compose.foundation.shape.CircleShape)
                                         .background(Color.White.copy(alpha = 0.16f))
                                         .clickable { lyricsControlsOpen = !lyricsControlsOpen },
