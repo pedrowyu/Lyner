@@ -62,7 +62,7 @@ Then open `http://localhost:5173/extension`. It shows "Installed", with the vers
 | `LYNER_SITE_ORIGINS` | extension build | `https://lyner.pages.dev,http://localhost:5173` (store builds leave out localhost). Comma-separated origins the extension serves; replaces the default. `lyner.pages.dev` is the Lyner site's origin and a placeholder until the player has its own Pages project — see Deploy below |
 | `LYNER_STORE_BUILD=1` | extension build | Leaves out the dev `key` for a Chrome Web Store upload |
 | `VITE_EXTENSION_ID_CHROMIUM` | app (`app/.env.local`) | The pinned dev id. Set it for a store-built extension |
-| `VITE_ANDROID_APP_URL` | app | The GitHub releases page |
+| `VITE_ANDROID_APP_URL` | app | The Lyner site (https://lyner.pages.dev/) |
 | `VITE_PARTY_SERVER_URL` | app (`app/.env.local`, Pages env) | None. The Listen Together server; `vite build` fails without it. Lyner has no Party server of its own yet — use the same one the Android app ships with, `https://bitchord-listen-together.onrender.com`, until a Lyner-owned server exists |
 
 ## Deploy (Cloudflare Pages)
