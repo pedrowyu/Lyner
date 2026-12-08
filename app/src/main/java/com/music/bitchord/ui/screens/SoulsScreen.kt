@@ -478,8 +478,12 @@ internal fun SoulsScreen(
                                 if (songs.isNotEmpty()) onPlay(songs, index.coerceIn(0, songs.lastIndex))
                             },
                             onShuffle = {
-                                val songs = SoulsPlayback.tag(SoulsClient.songs(playlist).shuffled(), member.id, playlist.optString("title"))
-                                if (songs.isNotEmpty()) onPlay(songs, 0)
+                                val songs = SoulsPlayback.tag(SoulsClient.songs(playlist), member.id, playlist.optString("title"))
+                                if (songs.isNotEmpty()) {
+                                    // Shuffle on before the queue is built, as on album pages.
+                                    com.music.bitchord.playback.QueueShuffle.enableForNextQueue()
+                                    onPlay(songs, songs.indices.random())
+                                }
                             },
                             onStories = { story = 0 },
                             onEdit = { draft = JSONObject(playlist.toString()); searchQuery = ""; searchResults = emptyList() },
@@ -893,7 +897,9 @@ private fun PlaylistView(
             .joinToString(" • "),
         canPlay = songs.isNotEmpty(),
         busy = busy,
-        onPlay = { onPlay(0) },
+        // Play is the playlist in order: a shuffle left on from the last
+        // queue goes off first, or the songs after the first came out random.
+        onPlay = { com.music.bitchord.playback.QueueShuffle.disableForNextQueue(); onPlay(0) },
         onShuffle = onShuffle,
         onAdd = onEdit,
     ) {

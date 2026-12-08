@@ -586,7 +586,12 @@ private fun PublicPlaylist(handle: String, id: String, onPlay: (List<Song>, Int)
         Text(p.optString("title"), color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold)
         Text("@$handle • " + pluralStringResource(R.plurals.souls_song_count, songs.size, songs.size), color = SoulsLavender)
         Button(
-            onClick = { if (songs.isNotEmpty()) onPlay(songs, 0) }, enabled = songs.isNotEmpty(),
+            onClick = {
+                if (songs.isNotEmpty()) {
+                    com.music.bitchord.playback.QueueShuffle.disableForNextQueue()
+                    onPlay(songs, 0)
+                }
+            }, enabled = songs.isNotEmpty(),
             colors = ButtonDefaults.buttonColors(containerColor = SoulsViolet), shape = RoundedCornerShape(50),
         ) { Text(stringResource(R.string.souls_play)) }
         songs.forEachIndexed { i, song ->
