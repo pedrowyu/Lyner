@@ -74,6 +74,7 @@ import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.rounded.IosShare
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.material.icons.rounded.OpenInFull
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -132,6 +133,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.input.pointer.util.addPointerInputChange
@@ -3370,9 +3372,26 @@ fun NowPlayingScreen(
                         LaunchedEffect(detailsEnabled) {
                             if (!detailsEnabled) detailsScroll.scrollTo(0)
                         }
+                        // Scrolling back up from the lyrics card and the details
+                        // stops at the player, as Spotify's does: a drag or fling
+                        // that started below the top keeps what is left of it
+                        // instead of handing it to the sheet, which used to close
+                        // the whole player under someone who was only scrolling up.
+                        // A drag that starts at the top still closes it.
+                        val detailsKeep = remember(detailsScroll) { DetailsScrollKeep(detailsScroll) }
                         Column(
                             Modifier.fillMaxSize().then(
-                                if (detailsEnabled) Modifier.verticalScroll(detailsScroll) else Modifier,
+                                if (detailsEnabled) {
+                                    Modifier
+                                        .pointerInput(detailsKeep) {
+                                            awaitEachGesture {
+                                                awaitFirstDown(requireUnconsumed = false, pass = androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                                                detailsKeep.startedScrolled = detailsScroll.value > 0
+                                            }
+                                        }
+                                        .nestedScroll(detailsKeep)
+                                        .verticalScroll(detailsScroll)
+                                } else Modifier,
                             ),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
@@ -4894,7 +4913,12 @@ fun NowPlayingScreen(
                                                     fontWeight = FontWeight.SemiBold,
                                                     color = Color.White,
                                                 )
-                                                Text("↗", color = Color.White, fontSize = 20.sp)
+                                                Icon(
+                                                    Icons.Rounded.OpenInFull,
+                                                    contentDescription = null,
+                                                    tint = Color.White,
+                                                    modifier = Modifier.size(20.dp),
+                                                )
                                             }
                                             Spacer(Modifier.height(10.dp))
                                             CurrentLyricStrip(
@@ -5209,4 +5233,28 @@ private fun LynerArtistDetail(
             )
         }
     }
+}
+
+/**
+ * Holds on to the part of an upward scroll of the player's details that the
+ * details could not use, when the gesture began below the top — so reaching
+ * the top on the way back up does not go on to close the player.
+ */
+private class DetailsScrollKeep(private val scroll: androidx.compose.foundation.ScrollState) :
+    androidx.compose.ui.input.nestedscroll.NestedScrollConnection {
+    /** Whether the current gesture began with the details scrolled down. */
+    var startedScrolled = false
+
+    override fun onPostScroll(
+        consumed: Offset,
+        available: Offset,
+        source: androidx.compose.ui.input.nestedscroll.NestedScrollSource,
+    ): Offset = if (startedScrolled && available.y > 0f) Offset(0f, available.y) else Offset.Zero
+
+    override suspend fun onPostFling(
+        consumed: androidx.compose.ui.unit.Velocity,
+        available: androidx.compose.ui.unit.Velocity,
+    ): androidx.compose.ui.unit.Velocity =
+        if (startedScrolled && available.y > 0f) available.also { startedScrolled = scroll.value > 0 }
+        else androidx.compose.ui.unit.Velocity.Zero
 }
