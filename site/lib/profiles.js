@@ -8,6 +8,7 @@
 // hands back a session token of its own. Only the session's SHA-256 is kept,
 // as Souls keeps its tokens. Google's token is never stored.
 
+import { SOCIAL_CLEANUP, followed, handleSocial } from "./social.js";
 import { clean, digest, fail, limited, now, only, readJson, reply, secret, validCover } from "./service.js";
 
 const HANDLE = /^[a-z0-9_.]{3,20}$/;
@@ -67,6 +68,8 @@ async function publicView(env, origin, row, viewer) {
       id: p.playlist_id, title: p.title, cover: p.cover, count: JSON.parse(p.tracks).length,
     })),
   };
+  const np = await env.DB.prepare("SELECT track, updated_at FROM now_playing WHERE profile_id = ?1").bind(row.id).first();
+  if (np && now(env) - np.updated_at <= 15 * 60) view.now_playing = JSON.parse(np.track);
   if (viewer) {
     view.you = viewer.id === row.id;
     const f = await env.DB.prepare("SELECT 1 AS x FROM follows WHERE follower = ?1 AND followee = ?2").bind(viewer.id, row.id).first();
@@ -207,6 +210,10 @@ export async function handleProfiles(request, env) {
     }
     if (path === "/api/profiles/session" && method === "POST") return await signIn(request, env, origin);
     const me = await session(request, env);
+    const social = await handleSocial({
+      request, env, url, path, method, me, byHandle, summary: (row) => summary(origin, row),
+    });
+    if (social) return social;
 
     if (path === "/api/profiles/search" && method === "GET") {
       const q = (url.searchParams.get("q") ?? "").trim().toLowerCase().replace(/^@/, "").slice(0, 30);
@@ -226,7 +233,7 @@ export async function handleProfiles(request, env) {
         for (const sql of [
           "DELETE FROM profile_sessions WHERE profile_id = ?1", "DELETE FROM profile_images WHERE profile_id = ?1",
           "DELETE FROM public_playlists WHERE profile_id = ?1", "DELETE FROM follows WHERE follower = ?1 OR followee = ?1",
-          "DELETE FROM profiles WHERE id = ?1",
+          ...SOCIAL_CLEANUP, "DELETE FROM profiles WHERE id = ?1",
         ]) await env.DB.prepare(sql).bind(me.id).run();
         return reply(200, { ok: true });
       }
@@ -258,8 +265,9 @@ export async function handleProfiles(request, env) {
         if (!me) return fail(401, "Sign in");
         if (me.id === row.id) return fail(422, "That's you");
         if (method === "POST") {
-          await env.DB.prepare("INSERT OR IGNORE INTO follows (follower, followee, created_at) VALUES (?1, ?2, ?3)")
+          const r = await env.DB.prepare("INSERT OR IGNORE INTO follows (follower, followee, created_at) VALUES (?1, ?2, ?3)")
             .bind(me.id, row.id, now(env)).run();
+          if ((r?.meta?.changes ?? 0) > 0) await followed(env, me.id, row.id);
         } else if (method === "DELETE") {
           await env.DB.prepare("DELETE FROM follows WHERE follower = ?1 AND followee = ?2").bind(me.id, row.id).run();
         } else return fail(404, "Not found");

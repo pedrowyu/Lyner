@@ -163,6 +163,8 @@ object LynerConnect {
         val searching: Boolean = false,
         /** The TV the music was last sent to, while it is still playing there. */
         val playingOn: Tv? = null,
+        /** What that TV is playing, while the phone acts as its remote. */
+        val remote: Remote? = null,
         val sending: String? = null,
         val failed: Boolean = false,
     )
@@ -266,7 +268,9 @@ object LynerConnect {
     suspend fun control(action: String): Boolean {
         val tv = _state.value.playingOn ?: return false
         val key = activeKey() ?: return false
-        return request(tv.host, tv.port, "POST", "/connect/control", JSONObject().put("key", key).put("action", action)) != null
+        val ok = request(tv.host, tv.port, "POST", "/connect/control", JSONObject().put("key", key).put("action", action)) != null
+        if (ok) refresh()
+        return ok
     }
 
     /** Where the TV is in the current song, so the phone can pick up from there. */
@@ -280,7 +284,76 @@ object LynerConnect {
         }.getOrNull()
     }
 
-    fun forget() = _state.update { it.copy(playingOn = null) }
+    fun forget() = _state.update { it.copy(playingOn = null, remote = null) }
+
+    /** What the TV is playing, as the phone's remote shows it. */
+    data class Remote(
+        val song: Song,
+        val playing: Boolean,
+        val positionMs: Long,
+        val durationMs: Long,
+    )
+
+    /** Songs picked on the phone while it is the TV's remote: [index] on, in place of the TV's queue. */
+    suspend fun playOnTv(songs: List<Song>, index: Int): Boolean {
+        val tv = _state.value.playingOn ?: return false
+        // The TV takes [MAX_SONGS]; keep the picked song inside that window.
+        val from = (index - MAX_SONGS / 2).coerceIn(0, (songs.size - MAX_SONGS).coerceAtLeast(0))
+        val window = songs.drop(from).take(MAX_SONGS)
+        val ok = play(tv, window, index - from, 0L)
+        if (ok) refresh()
+        return ok
+    }
+
+    /** Adds [songs] to the TV's queue, after the current song when [next]. */
+    suspend fun queueOnTv(songs: List<Song>, next: Boolean): Boolean {
+        val tv = _state.value.playingOn ?: return false
+        val key = activeKey() ?: return false
+        val body = JSONObject().put("key", key).put("next", next).put("songs", songsToJson(songs.take(MAX_SONGS)))
+        return request(tv.host, tv.port, "POST", "/connect/queue", body) != null
+    }
+
+    suspend fun seek(positionMs: Long): Boolean {
+        val tv = _state.value.playingOn ?: return false
+        val key = activeKey() ?: return false
+        val body = JSONObject().put("key", key).put("action", "seek").put("positionMs", positionMs)
+        return request(tv.host, tv.port, "POST", "/connect/control", body) != null
+    }
+
+    /**
+     * Asks the TV what it is playing and keeps it in [State.remote]. A TV that
+     * no longer answers (switched off, or off the Wi-Fi) stops being the
+     * target, so songs go back to playing on the phone.
+     */
+    suspend fun refresh() {
+        val tv = _state.value.playingOn ?: return
+        val key = activeKey() ?: return
+        val text = request(tv.host, tv.port, "POST", "/connect/state", JSONObject().put("key", key))
+        if (text == null) {
+            missed++
+            if (missed >= 3) forget()
+            return
+        }
+        missed = 0
+        val remote = runCatching {
+            val o = JSONObject(text)
+            val id = o.optString("videoId")
+            if (id.isEmpty()) null else Remote(
+                song = Song(
+                    videoId = id,
+                    title = o.optString("title"),
+                    artist = o.optString("artist"),
+                    thumbnailUrl = o.optString("artwork").ifEmpty { null },
+                ),
+                playing = o.optBoolean("playing"),
+                positionMs = o.optLong("positionMs"),
+                durationMs = o.optLong("durationMs"),
+            )
+        }.getOrNull()
+        _state.update { if (it.playingOn == tv) it.copy(remote = remote) else it }
+    }
+
+    @Volatile private var missed = 0
 
     /**
      * Signs [tv] in with this phone's account, after the listener typed the

@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_icon_inverted">उलटा</string>
+    <string name="app_icon_mono">मोनोक्रोम</string>
+    <string name="app_icon_glass">Liquid glass</string>
+    <string name="app_icon_colorful">रंगीन</string>
+    <string name="app_icon_disco">डिस्को</string>
+    <string name="followed_playlists">आपकी फ़ॉलो की गई प्लेलिस्ट</string>
+    <string name="friends_empty">लोगों को फ़ॉलो करें और देखें कि वे क्या सुन रहे हैं।</string>
+    <string name="friends_listening_now">अभी सुन रहे हैं</string>
+    <string name="friends_share_listening">दिखाएँ कि मैं क्या सुन रहा हूँ</string>
+    <string name="friends_title">दोस्त</string>
+    <string name="invite_by_handle">\@ से आमंत्रित करें</string>
+    <string name="invite_handle_hint">\@उपयोगकर्ता</string>
+    <string name="invite_sent">आमंत्रण भेजा गया</string>
+    <string name="messages_attach">शेयर करें</string>
+    <string name="messages_cant_send">जब आप में से कोई एक दूसरे को फ़ॉलो करे, तब चैट कर सकते हैं।</string>
+    <string name="messages_empty">अभी कोई बातचीत नहीं। किसी दोस्त के साथ शुरू करें।</string>
+    <string name="messages_hint">संदेश</string>
+    <string name="messages_new">नई बातचीत</string>
+    <string name="messages_nothing_to_share">अभी शेयर करने को कुछ नहीं</string>
+    <string name="messages_send">भेजें</string>
+    <string name="messages_send_message">संदेश</string>
+    <string name="messages_share_song">“%1$s” भेजें</string>
+    <string name="messages_title">संदेश</string>
+    <string name="messages_you">आप: %1$s</string>
+    <string name="notif_accept">जुड़ें</string>
+    <string name="notif_follow">%1$s ने आपको फ़ॉलो करना शुरू किया</string>
+    <string name="notif_group_invite">%1$s ने आपको सहयोगी प्लेलिस्ट %2$s में आमंत्रित किया</string>
+    <string name="notif_playlist_follow">%1$s ने आपकी प्लेलिस्ट %2$s फ़ॉलो की</string>
+    <string name="notif_souls_invite">%1$s ने आपको एक Souls में आमंत्रित किया</string>
+    <string name="notifications_empty">यहाँ अभी कुछ नहीं है।</string>
+    <string name="notifications_title">सूचनाएँ</string>
+    <string name="notifications_unread_messages">अपठित संदेश: %1$d</string>
+    <string name="playlist_follow">प्लेलिस्ट फ़ॉलो करें</string>
+    <string name="playlist_following">फ़ॉलो कर रहे हैं</string>
+    <string name="search_people">लोग</string>
+    <string name="search_people_none">कोई नहीं मिला।</string>
+    <string name="settings_updates">अपडेट</string>
+    <string name="settings_updates_desc">इंस्टॉल किया गया संस्करण और अपडेट जाँचें</string>
+</resources>

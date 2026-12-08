@@ -181,6 +181,81 @@ internal object ProfileClient {
         SoulsClient.request(origin(context), "/api/profiles/me/playlists/" + Uri.encode(publicId(id)), "DELETE", token = token())
     }
 
+    // ---- Social (site/lib/social.js) ------------------------------------------
+
+    /** Unread notifications and unread messages, for the bell's dot. */
+    val unread = MutableStateFlow(0 to 0)
+
+    /** Tells friends what is playing; an empty [song] clears it. */
+    suspend fun nowPlaying(context: Context, song: Song?) {
+        val t = token() ?: return
+        val body = if (song == null || !Regex("[A-Za-z0-9_-]{11}").matches(song.videoId)) JSONObject()
+        else JSONObject().put("id", song.videoId).put("title", song.title.take(200).ifBlank { "?" })
+            .put("artist", song.artist.take(200)).put("artwork", SoulsClient.safeArtwork(song.thumbnailUrl))
+        SoulsClient.request(origin(context), "/api/profiles/me/now-playing", "PUT", body, t)
+    }
+
+    suspend fun friends(context: Context): JSONArray =
+        SoulsClient.request(origin(context), "/api/profiles/me/friends", token = token()).optJSONArray("friends") ?: JSONArray()
+
+    suspend fun notifications(context: Context): JSONObject {
+        val o = SoulsClient.request(origin(context), "/api/profiles/me/notifications", token = token())
+        unread.value = o.optInt("unread") to o.optInt("unread_messages")
+        return o
+    }
+
+    suspend fun markNotificationsRead(context: Context) {
+        SoulsClient.request(origin(context), "/api/profiles/me/notifications", "POST", JSONObject(), token())
+        unread.value = 0 to unread.value.second
+    }
+
+    suspend fun followPlaylist(context: Context, owner: String, id: String, on: Boolean): Boolean =
+        SoulsClient.request(
+            origin(context), "/api/profiles/@" + Uri.encode(owner) + "/playlists/" + Uri.encode(id) + "/follow",
+            if (on) "POST" else "DELETE", if (on) JSONObject() else null, token(),
+        ).optBoolean("following")
+
+    suspend fun followsPlaylist(context: Context, owner: String, id: String): Boolean =
+        SoulsClient.request(
+            origin(context), "/api/profiles/@" + Uri.encode(owner) + "/playlists/" + Uri.encode(id) + "/follow", token = token(),
+        ).optBoolean("following")
+
+    suspend fun followedPlaylists(context: Context): JSONArray =
+        SoulsClient.request(origin(context), "/api/profiles/me/followed-playlists", token = token()).optJSONArray("playlists") ?: JSONArray()
+
+    /** Sends a Souls or collaborative-playlist invitation [link] to @[handle]'s notifications. */
+    suspend fun invite(context: Context, handle: String, link: String, title: String) {
+        SoulsClient.request(
+            origin(context), "/api/profiles/@" + Uri.encode(handle.removePrefix("@")) + "/invite", "POST",
+            JSONObject().put("link", link).put("title", title.take(150)), token(),
+        )
+    }
+
+    suspend fun chats(context: Context): JSONArray =
+        SoulsClient.request(origin(context), "/api/profiles/me/chats", token = token()).optJSONArray("chats") ?: JSONArray()
+
+    suspend fun thread(context: Context, handle: String, after: Long = 0): JSONObject =
+        SoulsClient.request(origin(context), "/api/profiles/me/chats/@" + Uri.encode(handle) + "?after=" + after, token = token())
+
+    suspend fun send(context: Context, handle: String, text: String, song: Song? = null, playlist: JSONObject? = null): JSONObject {
+        val body = JSONObject().put("text", text.take(1000))
+        song?.takeIf { Regex("[A-Za-z0-9_-]{11}").matches(it.videoId) }?.let {
+            body.put("song", JSONObject().put("id", it.videoId).put("title", it.title.take(200).ifBlank { "?" })
+                .put("artist", it.artist.take(200)).put("artwork", SoulsClient.safeArtwork(it.thumbnailUrl)))
+        }
+        playlist?.let { body.put("playlist", it) }
+        return SoulsClient.request(origin(context), "/api/profiles/me/chats/@" + Uri.encode(handle), "POST", body, token())
+    }
+
+    fun songOf(o: JSONObject?): Song? = o?.let {
+        Song(
+            videoId = it.optString("id"),
+            title = it.optString("title"),
+            artist = it.optString("artist"),
+            thumbnailUrl = it.optString("artwork").takeIf { a -> a.startsWith("https://") },
+        ).takeIf { s -> s.videoId.isNotEmpty() }
+    }
+
     /** A playlist's id as the profile keeps it: YouTube's, without the page prefix. */
     fun publicId(browseId: String): String = when {
         // Souls and collaborative playlists: their server id, which is unique and short enough.

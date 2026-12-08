@@ -24,6 +24,7 @@ import com.music.bitchord.R
 import com.music.bitchord.TvActivity
 import com.music.bitchord.playback.PlaybackService
 import com.music.bitchord.playback.playSongs
+import com.music.bitchord.playback.toMediaItem
 import com.music.bitchord.playback.toSong
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -253,9 +254,27 @@ class TvConnectService : Service() {
                         "pause" -> c?.pause()
                         "next" -> c?.seekToNextMediaItem()
                         "previous" -> c?.seekToPreviousMediaItem()
+                        // The phone's remote: a drag on its progress bar.
+                        "seek" -> c?.seekTo(body.optLong("positionMs").coerceAtLeast(0L))
                     }
                 }
                 respond(client, 200, "{}")
+            }
+            // Songs picked on the phone while the TV plays: next, or at the end.
+            "/connect/queue" -> {
+                val songs = LynerConnect.songsFromJson(body.optJSONArray("songs")).take(LynerConnect.MAX_SONGS)
+                if (songs.isEmpty()) return respond(client, 400, "{}")
+                val next = body.optBoolean("next")
+                val ok = withContext(Dispatchers.Main) {
+                    runCatching {
+                        val c = controller() ?: return@runCatching false
+                        val items = songs.map { it.toMediaItem() }
+                        if (next && c.mediaItemCount > 0) c.addMediaItems(c.currentMediaItemIndex + 1, items)
+                        else c.addMediaItems(items)
+                        true
+                    }.getOrDefault(false)
+                }
+                respond(client, if (ok) 200 else 500, "{}")
             }
             "/connect/state" -> {
                 val json = withContext(Dispatchers.Main) {
@@ -267,6 +286,9 @@ class TvConnectService : Service() {
                         .put("artist", song?.artist ?: "")
                         .put("playing", c?.isPlaying == true)
                         .put("positionMs", c?.currentPosition ?: 0L)
+                        .put("durationMs", c?.duration?.takeIf { it > 0 } ?: 0L)
+                        .put("artwork", song?.thumbnailUrl ?: "")
+                        .put("hasNext", c?.hasNextMediaItem() == true)
                 }
                 respond(client, 200, json.toString())
             }

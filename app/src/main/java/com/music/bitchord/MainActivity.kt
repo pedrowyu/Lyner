@@ -67,6 +67,8 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.LocalOverscrollFactory
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Notifications as BellFilled
+import androidx.compose.material.icons.outlined.Notifications as BellOutlined
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
@@ -1652,6 +1654,7 @@ private fun BitChordApp(
         activeRadioSeed = null
         scope.launch {
             if (refusedByHost()) return@launch
+            if (playOnConnectedTv(songs, index)) return@launch
             val c = controller ?: return@launch
             val currentTimeline = player.queue.takeIf { it.size == c.mediaItemCount }
                 ?: (0 until c.mediaItemCount).map { c.getMediaItemAt(it).toSong() }
@@ -1744,6 +1747,7 @@ private fun BitChordApp(
         activeRadioSeed = null
         scope.launch {
             if (refusedByHost()) return@launch
+            if (playOnConnectedTv(listOf(song), 0)) return@launch
             val c = controller ?: return@launch
             val currentTimeline = player.queue.takeIf { it.size == c.mediaItemCount }
                 ?: (0 until c.mediaItemCount).map { c.getMediaItemAt(it).toSong() }
@@ -2042,6 +2046,7 @@ private fun BitChordApp(
         if (songs.isNotEmpty()) {
             scope.launch {
                 if (refusedByHost()) return@launch
+                if (queueOnConnectedTv(songs, next)) return@launch
                 val c = controller
                 if (c == null || c.mediaItemCount == 0) {
                     // Nothing to queue behind. "Add to queue" on a silent
@@ -4265,7 +4270,12 @@ private fun BitChordApp(
                         // Home, at rest: updates, then Party, then the account photo.
                         // Compact 40dp targets so the row still fits small phones.
                         if (route == null && detail == null && selectedTab == TAB_HOME) {
-                            IconButton(
+                            // Notifications: follows, invitations to Souls and
+                            // collaborative playlists, messages. The update button
+                            // only shows while there is one to install; Settings ›
+                            // Updates checks by hand.
+                            LynerNotificationBell()
+                            if (updateNotice != null) IconButton(
                                 onClick = { showUpdateCenter = true },
                                 modifier = Modifier.size(40.dp),
                             ) {
@@ -4555,6 +4565,7 @@ private fun BitChordApp(
                         .onSizeChanged { floatingBarsHeight.intValue = it.height },
                 ) {
                     QueueActionNoticeHost(queueNotice)
+                    com.music.bitchord.ui.screens.LynerNowPlayingReporter(player.song, player.isPlaying)
                     // Liquid glass replaces the two stacked bars with the single
                     // component they are stacked to imitate: the now playing
                     // controls dock into the tab bar rather than riding above it,
@@ -4601,7 +4612,17 @@ private fun BitChordApp(
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     QueueActionNoticeHost(queueNotice)
-                    player.song?.let { song ->
+                    com.music.bitchord.ui.screens.LynerNowPlayingReporter(player.song, player.isPlaying)
+                    val connectRemote = com.music.bitchord.connect.LynerConnect.state
+                        .collectAsStateWithLifecycle().value.playingOn != null
+                    if (connectRemote) {
+                        com.music.bitchord.ui.components.ConnectRemoteBar(
+                            hazeState = hazeState,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        Spacer(Modifier.height(8.dp))
+                    }
+                    player.song?.takeIf { !connectRemote }?.let { song ->
                         MiniPlayer(
                             song = song,
                             isPlaying = player.isPlaying,
@@ -5938,16 +5959,24 @@ private fun BitChordApp(
         }
 
         // ---- Update centre (from the Home header) ----
-        if (showUpdateCenter) {
-            com.music.bitchord.ui.components.UpdateCenterDialog(
-                available = updateNotice,
-                hazeState = hazeState,
-                onDismiss = { showUpdateCenter = false },
-                onOpenUpdate = {
-                    showUpdateCenter = false
-                    showUpdateDialog = true
-                },
-            )
+        Isolated {
+            // Home's button while an update waits, or Settings › Updates any time.
+            val fromSettings by com.music.bitchord.ui.components.UpdateCenterRequest.open.collectAsStateWithLifecycle()
+            if (showUpdateCenter || fromSettings) {
+                com.music.bitchord.ui.components.UpdateCenterDialog(
+                    available = updateNotice,
+                    hazeState = hazeState,
+                    onDismiss = {
+                        showUpdateCenter = false
+                        com.music.bitchord.ui.components.UpdateCenterRequest.open.value = false
+                    },
+                    onOpenUpdate = {
+                        showUpdateCenter = false
+                        com.music.bitchord.ui.components.UpdateCenterRequest.open.value = false
+                        showUpdateDialog = true
+                    },
+                )
+            }
         }
         // ---- Update available (once per launch; held until the welcome is done) ----
         if (showUpdateDialog && onboardingComplete) {
@@ -6986,4 +7015,48 @@ private fun lynerAccount(account: com.music.bitchord.data.model.Account?): com.m
     val photo = profile?.avatar?.takeIf { it.startsWith("https://") } ?: return account
     return account?.copy(thumbnailUrl = photo)
         ?: com.music.bitchord.data.model.Account(name = profile?.name.orEmpty(), email = "", thumbnailUrl = photo)
+}
+
+
+/**
+ * While the phone is the remote of a Lyner TV, a song picked here plays there.
+ * False when no TV is the target, or it did not answer: then it plays here.
+ */
+private suspend fun playOnConnectedTv(songs: List<Song>, index: Int): Boolean =
+    com.music.bitchord.connect.LynerConnect.state.value.playingOn != null &&
+        !ListenTogether.state.value.inParty &&
+        com.music.bitchord.connect.LynerConnect.playOnTv(songs, index)
+
+private suspend fun queueOnConnectedTv(songs: List<Song>, next: Boolean): Boolean =
+    com.music.bitchord.connect.LynerConnect.state.value.playingOn != null &&
+        !ListenTogether.state.value.inParty &&
+        com.music.bitchord.connect.LynerConnect.queueOnTv(songs, next)
+
+
+/** The bell on Home: opens the profile's notifications, with a dot for anything unread. */
+@Composable
+private fun LynerNotificationBell() {
+    val context = LocalContext.current
+    val active by com.music.bitchord.data.profile.ProfileClient.active.collectAsStateWithLifecycle()
+    val unread by com.music.bitchord.data.profile.ProfileClient.unread.collectAsStateWithLifecycle()
+    LaunchedEffect(active?.session) {
+        if (active?.handle == null) return@LaunchedEffect
+        while (true) {
+            runCatching { com.music.bitchord.data.profile.ProfileClient.notifications(context) }
+            kotlinx.coroutines.delay(60_000)
+        }
+    }
+    val any = unread.first + unread.second > 0
+    IconButton(
+        onClick = { com.music.bitchord.data.profile.ProfileClient.openRequest.value = "#notifications" },
+        modifier = Modifier.size(40.dp),
+    ) {
+        androidx.compose.material3.BadgedBox(badge = { if (any) androidx.compose.material3.Badge() }) {
+            Icon(
+                if (any) Icons.Rounded.BellFilled else Icons.Outlined.BellOutlined,
+                contentDescription = stringResource(R.string.notifications_title),
+                tint = if (any) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+            )
+        }
+    }
 }

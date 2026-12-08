@@ -411,7 +411,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         // dropped as a duplicate, and leave the track marked as being looked up
         // by nobody — which is what left a paused track loading for ever, since
         // pausing is when the duration is most likely to arrive a frame late.
-        if (localUri == null && durationMs <= 0L) return
+        val offline = com.music.bitchord.data.lyrics.OfflineLyrics.has(videoId)
+        if (localUri == null && durationMs <= 0L && !offline) return
         lyricsFor = key
         lyricsGeneration += 1
         val generation = lyricsGeneration
@@ -455,6 +456,20 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     embeddedPlain = embedded
                 }
             }
+            // Words kept from an earlier play: shown at once, and the end of
+            // the lookup — that is what lets a song heard before show its
+            // lyrics with no connection. A provider can still be picked by
+            // hand from the drawer.
+            if (offline) {
+                com.music.bitchord.data.lyrics.OfflineLyrics.read(videoId)?.let { kept ->
+                    if (embeddedPlain == null || EmbeddedLyrics.isSynced(kept)) {
+                        _lyrics.value = kept
+                        _lyricsSource.value = null
+                        _lyricsChecked.value = true
+                        return@launch
+                    }
+                }
+            }
             if (durationMs <= 0L) {
                 // Duration arrives a beat after the track does; wait for it.
                 lyricsFor = null
@@ -480,6 +495,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             } else {
                 _lyrics.value = selected?.lines
                 _lyricsSource.value = selected?.source
+                selected?.lines?.let { com.music.bitchord.data.lyrics.OfflineLyrics.save(videoId, it) }
             }
             _lyricsChecked.value = true
         }
@@ -574,6 +590,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         _lyrics.value = result.lines
         _lyricsSource.value = result.source
         _lyricsChecked.value = true
+        // A provider picked by hand is the one to keep for offline.
+        currentLyricsRequest?.videoId?.let { id ->
+            viewModelScope.launch { com.music.bitchord.data.lyrics.OfflineLyrics.save(id, result.lines) }
+        }
     }
 
     private val _account = MutableStateFlow<Account?>(null)

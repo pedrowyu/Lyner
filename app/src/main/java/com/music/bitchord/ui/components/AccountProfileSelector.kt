@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.components
 
+import androidx.compose.material.icons.rounded.ChatBubbleOutline
+import androidx.compose.material.icons.rounded.Group
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -178,6 +180,19 @@ fun AccountProfileSelector(
                             Icon(Icons.Rounded.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
+                    // Friends, then Messages, under the profile.
+                    item {
+                        SocialMenuRow(stringResource(R.string.friends_title), Icons.Rounded.Group) {
+                            com.music.bitchord.data.profile.ProfileClient.openRequest.value = "#friends"
+                            open()
+                        }
+                    }
+                    item {
+                        SocialMenuRow(stringResource(R.string.messages_title), Icons.Rounded.ChatBubbleOutline) {
+                            com.music.bitchord.data.profile.ProfileClient.openRequest.value = "#messages"
+                            open()
+                        }
+                    }
                 }
                 // The YouTube accounts, folded into a drawer.
                 item {
@@ -253,5 +268,22 @@ fun AccountProfileSelector(
         // In the avatars' column, so the labels line up with the names above.
         Box(Modifier.width(38.dp), contentAlignment = Alignment.Center) { Icon(icon, null, Modifier.size(iconSize)) }
         Spacer(Modifier.width(12.dp)); Text(label)
+    }
+}
+
+
+@Composable
+private fun SocialMenuRow(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit) {
+    Row(
+        Modifier.padding(horizontal = 12.dp).padding(top = 6.dp).fillMaxWidth()
+            .clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.primary)
+        Spacer(Modifier.width(14.dp))
+        Text(label, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+        Icon(Icons.Rounded.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

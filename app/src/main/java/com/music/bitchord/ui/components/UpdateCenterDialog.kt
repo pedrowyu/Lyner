@@ -180,3 +180,9 @@ private fun StatusLine(state: AppUpdateChecker.CheckState, available: AppUpdateC
         )
     }
 }
+
+
+/** Settings › Updates asking for the update card, wherever the app is. */
+internal object UpdateCenterRequest {
+    val open = kotlinx.coroutines.flow.MutableStateFlow(false)
+}

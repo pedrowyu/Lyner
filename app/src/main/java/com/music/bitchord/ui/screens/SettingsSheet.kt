@@ -16,6 +16,9 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
+import androidx.core.graphics.drawable.toBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -1137,6 +1140,11 @@ fun SettingsScreen(
                     modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
                 )
             }
+            val appIconTitle = stringResource(R.string.app_icon)
+            row(appIconTitle, "icon", "logo", "launcher") {
+                SettingsRow(icon = SfIcons.Apps, title = appIconTitle)
+                AppIconPicker(Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp))
+            }
             val fontTitle = stringResource(R.string.font)
             row(fontTitle, "typeface", "sf pro", "legacy") {
                 SettingsRow(
@@ -1775,6 +1783,15 @@ fun SettingsScreen(
                     title = appLanguageTitle,
                     subtitle = stringResource(languageDisplayNameRes(selectedLanguage)),
                     onClick = onAppLanguage,
+                )
+            }
+            val updatesTitle = stringResource(R.string.settings_updates)
+            row(updatesTitle, "update", "version", "atualização") {
+                SettingsRow(
+                    icon = SfIcons.Upgrade,
+                    title = updatesTitle,
+                    subtitle = stringResource(R.string.settings_updates_desc),
+                    onClick = { com.music.bitchord.ui.components.UpdateCenterRequest.open.value = true },
                 )
             }
         }
@@ -3140,6 +3157,66 @@ internal fun <T> ChoiceGroup(
                         modifier = Modifier.size(20.dp),
                     )
                 }
+            }
+        }
+    }
+}
+
+
+/**
+ * The six home-screen icons, all from the Lyner logo, side by side; the one in
+ * use is ringed. Switching swaps which launcher alias is enabled, so the
+ * launcher may take a moment to redraw it.
+ */
+@Composable
+private fun AppIconPicker(modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    var current by remember { mutableStateOf(com.music.bitchord.AppIcon.current(context)) }
+    androidx.compose.foundation.lazy.LazyRow(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        items(com.music.bitchord.AppIcon.entries.size) { i ->
+            val icon = com.music.bitchord.AppIcon.entries[i]
+            val bitmap = remember(icon) {
+                androidx.core.content.ContextCompat.getDrawable(context, icon.iconRes)
+                    ?.toBitmap(160, 160)?.asImageBitmap()
+            }
+            val selected = icon == current
+            Column(
+                Modifier
+                    .clip(RoundedCornerShape(16.dp))
+                    .clickable {
+                        if (!selected) {
+                            com.music.bitchord.AppIcon.apply(context, icon)
+                            current = icon
+                        }
+                    }
+                    .padding(4.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box(
+                    Modifier.size(64.dp).clip(CircleShape)
+                        .border(
+                            if (selected) 3.dp else 0.dp,
+                            if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
+                            CircleShape,
+                        )
+                        .padding(if (selected) 4.dp else 0.dp)
+                        .clip(CircleShape),
+                ) {
+                    bitmap?.let {
+                        androidx.compose.foundation.Image(it, contentDescription = null, modifier = Modifier.fillMaxSize(),
+                            contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+                    }
+                }
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    stringResource(icon.labelRes),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
             }
         }
     }

@@ -1100,7 +1100,7 @@
 
     <string name="auto_unavailable_subtitle">Reopen the folder and try again</string>
 
-    <string name="settings_search_hint">Search settings</string>
+    <string name="settings_search_hint">חיפוש בהגדרות</string>
 
     <string name="settings_search_empty">No settings match “%1$s”</string>
 

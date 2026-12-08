@@ -39,6 +39,17 @@ interface AppUiHost {
      * [artistName], for Home's Top Picks. Null as for [releaseMotion].
      */
     suspend fun artistMotion(browseId: String, artistName: String): CanvasArtwork? = null
+
+    /**
+     * The name of Search's "People" filter, where the platform has profiles
+     * to search; null leaves the filter off.
+     */
+    @Composable
+    fun peopleSearchLabel(): String? = null
+
+    /** Profiles matching [query], for that filter. */
+    @Composable
+    fun PeopleResults(query: String) {}
 }
 
 object AppUi {

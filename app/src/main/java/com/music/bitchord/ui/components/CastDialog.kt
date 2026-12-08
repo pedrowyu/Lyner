@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.components
 
+import com.music.bitchord.playback.playSongs
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -212,10 +213,18 @@ fun CastDialog(
                         haptics.play(Haptic.Select)
                         scope.launch {
                             val at = com.music.bitchord.connect.LynerConnect.position()
+                            val tvSong = com.music.bitchord.connect.LynerConnect.state.value.remote?.song
                             com.music.bitchord.connect.LynerConnect.control("pause")
                             com.music.bitchord.connect.LynerConnect.forget()
                             controller?.let { c ->
-                                if (at != null && c.currentMediaItem?.mediaId == at.first) c.seekTo(at.second)
+                                if (at != null && c.currentMediaItem?.mediaId == at.first) {
+                                    c.seekTo(at.second)
+                                } else if (at != null && tvSong?.videoId == at.first) {
+                                    // Picked on the phone while it was the TV's remote: the
+                                    // phone's own queue is behind, so carry on with the TV's song.
+                                    c.playSongs(listOf(tvSong), 0)
+                                    c.seekTo(at.second)
+                                }
                                 c.play()
                             }
                         }

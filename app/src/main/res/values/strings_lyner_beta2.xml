@@ -129,4 +129,5 @@
     <string name="replay_poster_top_artist">Your number one artist</string>
     <string name="lyrics_copy">Copy Lyrics</string>
     <string name="lyrics_copied">Lyrics copied</string>
+    <string name="lyner_connect_on_tv">Playing on %1$s</string>
 </resources>

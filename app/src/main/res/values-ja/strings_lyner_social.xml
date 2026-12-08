@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_icon_inverted">反転</string>
+    <string name="app_icon_mono">モノクロ</string>
+    <string name="app_icon_glass">Liquid glass</string>
+    <string name="app_icon_colorful">カラフル</string>
+    <string name="app_icon_disco">ディスコ</string>
+    <string name="followed_playlists">フォロー中のプレイリスト</string>
+    <string name="friends_empty">フォローすると、その人が聴いている曲が見られます。</string>
+    <string name="friends_listening_now">再生中</string>
+    <string name="friends_share_listening">聴いている曲を表示する</string>
+    <string name="friends_title">友達</string>
+    <string name="invite_by_handle">\@で招待</string>
+    <string name="invite_handle_hint">\@ユーザー名</string>
+    <string name="invite_sent">招待を送信しました</string>
+    <string name="messages_attach">共有</string>
+    <string name="messages_cant_send">どちらかがフォローするとチャットできます。</string>
+    <string name="messages_empty">まだ会話はありません。友達と始めましょう。</string>
+    <string name="messages_hint">メッセージ</string>
+    <string name="messages_new">新しい会話</string>
+    <string name="messages_nothing_to_share">共有できるものがまだありません</string>
+    <string name="messages_send">送信</string>
+    <string name="messages_send_message">メッセージ</string>
+    <string name="messages_share_song">「%1$s」を送信</string>
+    <string name="messages_title">メッセージ</string>
+    <string name="messages_you">あなた: %1$s</string>
+    <string name="notif_accept">参加</string>
+    <string name="notif_follow">%1$sさんがあなたをフォローしました</string>
+    <string name="notif_group_invite">%1$sさんがあなたを共同プレイリスト「%2$s」に招待しました</string>
+    <string name="notif_playlist_follow">%1$sさんがあなたのプレイリスト「%2$s」をフォローしました</string>
+    <string name="notif_souls_invite">%1$sさんがあなたをSoulsに招待しました</string>
+    <string name="notifications_empty">まだ何もありません。</string>
+    <string name="notifications_title">通知</string>
+    <string name="notifications_unread_messages">未読メッセージ: %1$d</string>
+    <string name="playlist_follow">プレイリストをフォロー</string>
+    <string name="playlist_following">フォロー中</string>
+    <string name="search_people">ユーザー</string>
+    <string name="search_people_none">見つかりませんでした。</string>
+    <string name="settings_updates">アップデート</string>
+    <string name="settings_updates_desc">インストール済みのバージョンとアップデートの確認</string>
+</resources>

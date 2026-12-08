@@ -89,6 +89,10 @@ private sealed interface ProfilePage {
     data object Find : ProfilePage
     data class People(val handle: String, val which: String) : ProfilePage
     data class Playlist(val handle: String, val id: String) : ProfilePage
+    data object Friends : ProfilePage
+    data object Messages : ProfilePage
+    data class Chat(val handle: String) : ProfilePage
+    data object Notifications : ProfilePage
 }
 
 /**
@@ -136,7 +140,15 @@ internal fun ProfileScreen(
     val requested by ProfileClient.openRequest.collectAsState()
     LaunchedEffect(requested) {
         val handle = requested ?: return@LaunchedEffect
-        stack = listOf(ProfilePage.View(null), ProfilePage.View(handle))
+        // "#friends", "#messages", "#notifications", "#chat:handle": the menu
+        // and the bell; anything else is a handle.
+        stack = listOf(ProfilePage.View(null)) + when {
+            handle == "#friends" -> ProfilePage.Friends
+            handle == "#messages" -> ProfilePage.Messages
+            handle == "#notifications" -> ProfilePage.Notifications
+            handle.startsWith("#chat:") -> ProfilePage.Chat(handle.removePrefix("#chat:"))
+            else -> ProfilePage.View(handle)
+        }
         ProfileClient.openRequest.value = null
     }
 
@@ -193,13 +205,30 @@ internal fun ProfileScreen(
                     onAddAccount = { signIn(pick = true) },
                     onSignOut = { run { ProfileClient.signOut(context, me); stack = listOf(ProfilePage.View(null)) } },
                     onOpenSettings = onOpenSettings,
+                    onFriends = { open(ProfilePage.Friends) },
+                    onMessages = { open(ProfilePage.Messages) },
+                    onChat = { open(ProfilePage.Chat(it)) },
                     run = ::run,
                 )
                 ProfilePage.Edit -> EditProfile(me, busy, top = contentPadding.calculateTopPadding(), run = ::run, onDone = { stack = stack.dropLast(1) })
                 ProfilePage.Manage -> ManagePlaylists(me, libraryPlaylists, busy, run = ::run)
                 ProfilePage.Find -> FindPeople(onOpen = { open(ProfilePage.View(it)) })
                 is ProfilePage.People -> PeopleList(page.handle, page.which, onOpen = { open(ProfilePage.View(it)) })
-                is ProfilePage.Playlist -> PublicPlaylist(page.handle, page.id, onPlay)
+                is ProfilePage.Playlist -> PublicPlaylist(page.handle, page.id, mine = page.handle == me.handle, onPlay = onPlay)
+                ProfilePage.Friends -> FriendsPage(
+                    onOpenProfile = { open(ProfilePage.View(it)) }, onPlay = onPlay, onMessages = { open(ProfilePage.Messages) },
+                )
+                ProfilePage.Messages -> MessagesPage(onOpenChat = { open(ProfilePage.Chat(it)) })
+                is ProfilePage.Chat -> ChatPage(
+                    page.handle, onPlay = onPlay,
+                    onOpenPlaylist = { h, id -> open(ProfilePage.Playlist(h, id)) },
+                    onOpenProfile = { open(ProfilePage.View(it)) },
+                )
+                ProfilePage.Notifications -> NotificationsPage(
+                    onOpenProfile = { open(ProfilePage.View(it)) },
+                    onOpenPlaylist = { h, id -> open(ProfilePage.Playlist(h, id)) },
+                    onMessages = { open(ProfilePage.Messages) },
+                )
             }
         }
     }
@@ -258,6 +287,9 @@ private fun ProfileView(
     onAddAccount: () -> Unit,
     onSignOut: () -> Unit,
     onOpenSettings: () -> Unit,
+    onFriends: () -> Unit,
+    onMessages: () -> Unit,
+    onChat: (String) -> Unit,
     run: (suspend () -> Unit) -> Unit,
 ) {
     val context = LocalContext.current
@@ -314,6 +346,18 @@ private fun ProfileView(
                 color = Color.White, modifier = Modifier.clickable { onPeople(shown, "following") },
             )
         }
+        ProfileClient.songOf(v.optJSONObject("now_playing"))?.let { song ->
+            Row(
+                Modifier.padding(top = 4.dp).clip(RoundedCornerShape(14.dp)).background(SoulsSurface).padding(8.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                SoulsArtwork(song.thumbnailUrl.orEmpty(), Modifier.size(40.dp), corner = 6.dp)
+                Column(Modifier.weight(1f, fill = false)) {
+                    Text(stringResource(R.string.friends_listening_now), color = Color(0xFF34D399), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    Text(song.title + " • " + song.artist, color = Color.White, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+        }
     }
     Row(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
         if (mine) {
@@ -330,6 +374,9 @@ private fun ProfileView(
                 colors = ButtonDefaults.buttonColors(containerColor = if (following) SoulsRaised else SoulsViolet),
                 shape = RoundedCornerShape(50),
             ) { Text(stringResource(if (following) R.string.profile_following_button else R.string.profile_follow)) }
+            OutlinedButton(onClick = { onChat(shown) }, shape = RoundedCornerShape(50)) {
+                Text(stringResource(R.string.messages_send_message), color = Color.White)
+            }
         }
         Spacer(Modifier.weight(1f))
         IconButton(onClick = {
@@ -358,6 +405,12 @@ private fun ProfileView(
     }
 
     if (mine) {
+        // Friends and Messages, right under the profile.
+        Row(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            OutlinedButton(onClick = onFriends, shape = RoundedCornerShape(50)) { Text(stringResource(R.string.friends_title), color = Color.White) }
+            OutlinedButton(onClick = onMessages, shape = RoundedCornerShape(50)) { Text(stringResource(R.string.messages_title), color = Color.White) }
+        }
+        FollowedPlaylists(onOpenPlaylist = onPlaylist)
         Spacer(Modifier.height(10.dp))
         // The profiles on this phone, kept small in a box of their own.
         Column(
@@ -573,10 +626,15 @@ private fun PeopleRows(people: JSONArray, onOpen: (String) -> Unit) {
 }
 
 @Composable
-private fun PublicPlaylist(handle: String, id: String, onPlay: (List<Song>, Int) -> Unit) {
+private fun PublicPlaylist(handle: String, id: String, mine: Boolean, onPlay: (List<Song>, Int) -> Unit) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var playlist by remember { mutableStateOf<JSONObject?>(null) }
+    var followingIt by remember(handle, id) { mutableStateOf<Boolean?>(null) }
     LaunchedEffect(handle, id) { playlist = runCatching { ProfileClient.playlist(context, handle, id) }.getOrNull() }
+    LaunchedEffect(handle, id, mine) {
+        if (!mine) followingIt = runCatching { ProfileClient.followsPlaylist(context, handle, id) }.getOrNull()
+    }
     val p = playlist ?: return
     val songs = ProfileClient.songs(p)
     Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -594,6 +652,16 @@ private fun PublicPlaylist(handle: String, id: String, onPlay: (List<Song>, Int)
             }, enabled = songs.isNotEmpty(),
             colors = ButtonDefaults.buttonColors(containerColor = SoulsViolet), shape = RoundedCornerShape(50),
         ) { Text(stringResource(R.string.souls_play)) }
+        followingIt?.let { on ->
+            OutlinedButton(
+                onClick = {
+                    scope.launch {
+                        followingIt = runCatching { ProfileClient.followPlaylist(context, handle, id, !on) }.getOrDefault(on)
+                    }
+                },
+                shape = RoundedCornerShape(50),
+            ) { Text(stringResource(if (on) R.string.playlist_following else R.string.playlist_follow), color = Color.White) }
+        }
         songs.forEachIndexed { i, song ->
             Row(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { onPlay(songs, i) }.padding(vertical = 6.dp),
