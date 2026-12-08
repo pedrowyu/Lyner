@@ -17,7 +17,7 @@ interface LyricsSettings {
   reset: () => void;
 }
 
-const KEY = 'bitchord:lyrics';
+const KEY = 'lyner:lyrics';
 type Saved = Pick<LyricsSettings, 'order' | 'disabled' | 'preferSyllables'>;
 
 const DEFAULTS: Saved = {
