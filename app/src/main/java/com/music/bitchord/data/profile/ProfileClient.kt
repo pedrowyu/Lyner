@@ -179,6 +179,7 @@ internal object ProfileClient {
             songs.firstNotNullOfOrNull { SoulsClient.safeArtwork(it.thumbnailUrl).ifEmpty { null } }.orEmpty()
         }
         val body = JSONObject().put("title", title.take(150)).put("cover", shown).put("tracks", tracks)
+        if (cover != null && cover.startsWith("data:image/")) body.put("image", cover)
         SoulsClient.request(origin(context), "/api/profiles/me/playlists/" + Uri.encode(publicId(id)), "PUT", body, token())
     }
 

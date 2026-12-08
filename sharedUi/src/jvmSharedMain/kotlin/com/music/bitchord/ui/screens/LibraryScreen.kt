@@ -373,7 +373,8 @@ private fun RatedSongsShelf(
                                                     artist = item.subtitle,
                                                     thumbnailUrl = item.thumbnailUrl,
                                                 ),
-                                                value,
+                                                // The star it already has takes the rating off.
+                                                if (value == song.rating) 0 else value,
                                             )
                                         }
                                         .padding(horizontal = 2.dp, vertical = 4.dp),

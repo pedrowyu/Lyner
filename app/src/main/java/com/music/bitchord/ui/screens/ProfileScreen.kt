@@ -683,7 +683,8 @@ private suspend fun playlistToPublish(context: android.content.Context, item: Sh
     val id = item.browseId!!
     fun firstHttps(playlist: JSONObject?): String? {
         val art = playlist?.optString("artwork").orEmpty()
-        if (art.startsWith("https://")) return art
+        // A gallery picture goes up with the playlist, so the profile shows it too.
+        if (art.startsWith("https://") || art.startsWith("data:image/")) return art
         val tracks = playlist?.optJSONArray("tracks") ?: return null
         return (0 until tracks.length()).firstNotNullOfOrNull { i -> tracks.optJSONObject(i)?.optString("artwork")?.takeIf { it.startsWith("https://") } }
     }

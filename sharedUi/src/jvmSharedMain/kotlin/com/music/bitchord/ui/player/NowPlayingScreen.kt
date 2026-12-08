@@ -2894,10 +2894,7 @@ fun NowPlayingScreen(
                     }
                     AutoMixPlayerCover(
                         art = art,
-                        // While the sleeve reveals the incoming still, this strip shows
-                        // the same picture; with only the outgoing base it stood over the
-                        // new cover as a band of the previous song under the status bar.
-                        frames = if (heroIncomingStill != null) autoMixFrames else autoMixFrames.baseUnderCanvas(pair),
+                        frames = autoMixFrames.baseUnderCanvas(pair),
                         modifier = Modifier
                             .align(Alignment.TopCenter)
                             .fillMaxWidth()
@@ -4400,11 +4397,8 @@ fun NowPlayingScreen(
                                     Column {
                                         MarqueeText(
                                             text = song.title,
-                                            // Bigger over a banner cover (clips and
-                                            // video songs), where 23 sp read small
-                                            // against a picture filling the screen.
                                             style = MaterialTheme.typography.titleLarge.copy(
-                                                fontSize = if (heroMode || videoMode) 28.sp else 23.sp,
+                                                fontSize = 23.sp,
                                                 fontWeight = FontWeight.SemiBold,
                                             ),
                                             color = Color.White,
@@ -4428,7 +4422,7 @@ fun NowPlayingScreen(
                                             },
                                             style = MaterialTheme.typography.titleLarge.copy(
                                                 fontWeight = FontWeight.Normal,
-                                                fontSize = if (heroMode || videoMode) 20.sp else 17.sp,
+                                                fontSize = 17.sp,
                                             ),
                                             color = artistColor,
                                             enabled = scrolling,
@@ -5125,7 +5119,7 @@ private fun LynerRatingDialog(
                     val scale by animateFloatAsState(if (value == rating) 1.22f else 1f, tween(240), label = "ratingStar")
                     Box(Modifier.weight(1f).height(52.dp).clip(RoundedCornerShape(15.dp))
                         .background(if (filled) gold.copy(alpha = 0.12f) else Color.Transparent)
-                        .clickable(role = androidx.compose.ui.semantics.Role.Button) { onRate(value) }
+                        .clickable(role = androidx.compose.ui.semantics.Role.Button) { onRate(if (value == rating) 0 else value) }
                         .semantics { contentDescription = "$value/5" }, contentAlignment = Alignment.Center) {
                         Text(if (filled) "★" else "☆", color = if (filled) gold else muted, fontSize = 29.sp, modifier = Modifier.scale(scale))
                     }

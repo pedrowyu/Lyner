@@ -170,11 +170,27 @@ function validPublicTrack(t) {
 async function publish(request, env, origin, me, playlistId) {
   if (!/^[A-Za-z0-9_-]{1,80}$/.test(playlistId)) return fail(422, "Invalid playlist id");
   const req = await readJson(request);
-  if (!only(req, ["title", "cover", "tracks"]) || typeof req.title !== "string" || req.title.trim() === "" ||
+  if (!only(req, ["title", "cover", "tracks", "image"]) || typeof req.title !== "string" || req.title.trim() === "" ||
       !clean(req.title, 300) || !Array.isArray(req.tracks) || req.tracks.length > MAX_TRACKS ||
       !req.tracks.every(validPublicTrack) ||
       (req.cover !== undefined && req.cover !== "" && (typeof req.cover !== "string" || !req.cover.startsWith("https://") || req.cover.length > 2048))) {
     return fail(422, "Invalid playlist");
+  }
+  // A cover picked from the phone's gallery comes as the picture itself, kept
+  // here and served from a versioned address like the profile's own photos.
+  let cover = req.cover ?? "";
+  const kind = "pl:" + playlistId;
+  if (req.image !== undefined && req.image !== "") {
+    if (typeof req.image !== "string" || !validCover(req.image)) return fail(422, "Invalid image");
+    const comma = req.image.indexOf(",");
+    const mime = req.image.slice(5, req.image.indexOf(";"));
+    await env.DB.prepare(
+      "INSERT INTO profile_images (profile_id, kind, mime, data) VALUES (?1, ?2, ?3, ?4) " +
+        "ON CONFLICT(profile_id, kind) DO UPDATE SET mime = excluded.mime, data = excluded.data",
+    ).bind(me.id, kind, mime, req.image.slice(comma + 1)).run();
+    cover = `${origin}/api/profiles/img/${me.id}/pl/${playlistId}?v=${(await digest(req.image)).slice(0, 12)}`;
+  } else {
+    await env.DB.prepare("DELETE FROM profile_images WHERE profile_id = ?1 AND kind = ?2").bind(me.id, kind).run();
   }
   const existing = await env.DB.prepare("SELECT COUNT(*) AS n FROM public_playlists WHERE profile_id = ?1 AND playlist_id != ?2")
     .bind(me.id, playlistId).first();
@@ -183,7 +199,7 @@ async function publish(request, env, origin, me, playlistId) {
     "INSERT INTO public_playlists (profile_id, playlist_id, title, cover, tracks, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6) " +
       "ON CONFLICT(profile_id, playlist_id) DO UPDATE SET title = excluded.title, cover = excluded.cover, " +
       "tracks = excluded.tracks, updated_at = excluded.updated_at",
-  ).bind(me.id, playlistId, req.title.trim(), req.cover ?? "", JSON.stringify(req.tracks), now(env)).run();
+  ).bind(me.id, playlistId, req.title.trim(), cover, JSON.stringify(req.tracks), now(env)).run();
   return reply(200, { ok: true });
 }
 
@@ -206,9 +222,9 @@ export async function handleProfiles(request, env) {
   const method = request.method;
   try {
     if (!env.DB) return fail(503, "Storage unavailable");
-    let m = path.match(/^\/api\/profiles\/img\/([a-f0-9]{24})\/(avatar|banner)$/);
+    let m = path.match(/^\/api\/profiles\/img\/([a-f0-9]{24})\/(avatar|banner|pl\/[A-Za-z0-9_-]{1,80})$/);
     // Pictures are fetched by every list that shows a face: not counted.
-    if (m && method === "GET") return await image(env, m[1], m[2]);
+    if (m && method === "GET") return await image(env, m[1], m[2].replace("/", ":"));
     if (await limited(request, env)) {
       const r = fail(429, "Rate limit exceeded");
       r.headers.set("Retry-After", "60");
@@ -257,6 +273,7 @@ export async function handleProfiles(request, env) {
       if (method === "PUT") return await publish(request, env, origin, me, decodeURIComponent(m[1]));
       if (method === "DELETE") {
         await env.DB.prepare("DELETE FROM public_playlists WHERE profile_id = ?1 AND playlist_id = ?2").bind(me.id, decodeURIComponent(m[1])).run();
+        await env.DB.prepare("DELETE FROM profile_images WHERE profile_id = ?1 AND kind = ?2").bind(me.id, "pl:" + decodeURIComponent(m[1])).run();
         return reply(200, { ok: true });
       }
     }
