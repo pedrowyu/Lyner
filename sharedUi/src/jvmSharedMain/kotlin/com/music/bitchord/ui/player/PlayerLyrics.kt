@@ -2110,7 +2110,8 @@ internal fun LyricsPanel(
         state = listState,
         modifier = modifier
             .bleedHorizontally(PLAYER_GUTTER)
-            .nestedScroll(controlsOnScroll)
+            // Scrolling no longer shows or hides the player under the lyrics:
+            // the expand button on the panel does (see NowPlayingScreen).
             .nestedScroll(keepScroll)
             // Browsing leaves taps to each lyric row's seek action throughout
             // the list — and picking leaves them nothing at all: the gesture
