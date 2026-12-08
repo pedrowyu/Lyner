@@ -36,6 +36,11 @@
     <string name="playlist_following">Abonné</string>
     <string name="search_people">Personnes</string>
     <string name="search_people_none">Personne trouvé.</string>
-    <string name="settings_updates">Mises à jour</string>
-    <string name="settings_updates_desc">Version installée et recherche de mises à jour</string>
+    <string name="settings_updates">À propos</string>
+    <string name="settings_updates_desc">Version de l\'app et mises à jour</string>
+    <string name="messages_share_playlist">Envoyer une playlist</string>
+    <string name="song_search_add">Ajouter</string>
+    <string name="song_search_kind_song">Titre</string>
+    <string name="rated_card_subtitle">Titres notés • Lyner</string>
+    <string name="app_icon_applies_on_leave">La nouvelle icône apparaît quand vous quittez l\'app</string>
 </resources>

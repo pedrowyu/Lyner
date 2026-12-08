@@ -36,6 +36,11 @@
     <string name="playlist_following">已关注</string>
     <string name="search_people">用户</string>
     <string name="search_people_none">未找到任何人。</string>
-    <string name="settings_updates">更新</string>
-    <string name="settings_updates_desc">已安装版本与检查更新</string>
+    <string name="settings_updates">关于</string>
+    <string name="settings_updates_desc">应用版本与更新</string>
+    <string name="messages_share_playlist">发送歌单</string>
+    <string name="song_search_add">添加</string>
+    <string name="song_search_kind_song">歌曲</string>
+    <string name="rated_card_subtitle">已评分歌曲 • Lyner</string>
+    <string name="app_icon_applies_on_leave">离开应用后会显示新图标</string>
 </resources>

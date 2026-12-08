@@ -1914,6 +1914,8 @@ internal fun LyricsPanel(
     }
     val keepScroll = remember(listState) { keepScrollInList(listState) }
     var browsingByDrag by remember { mutableStateOf(false) }
+    // Coming back to the sung line after a hand scroll: one slow glide.
+    var returning by remember { mutableStateOf(false) }
     // While picking lines, the panel must not auto-scroll — the reader needs
     // the list to stay put so they can tap the lines they want.
     val browsing = browsingByDrag || picking
@@ -1973,14 +1975,18 @@ internal fun LyricsPanel(
     // wherever it was left rather than snapping back on these timers.
     LaunchedEffect(browsingByDrag, activeOnScreen, listState.isScrollInProgress, panelPlaying) {
         if (panelPlaying && browsingByDrag && activeOnScreen && !listState.isScrollInProgress) {
-            delay(600)
+            // Long enough to read what was scrolled to before the panel
+            // glides back; 0.6 s felt like the list snapping out of the hand.
+            delay(2_500)
+            returning = true
             browsingByDrag = false
         }
     }
 
     LaunchedEffect(browsingByDrag, listState.isScrollInProgress, panelPlaying) {
         if (panelPlaying && browsingByDrag && !listState.isScrollInProgress) {
-            delay(5_000)
+            delay(6_000)
+            returning = true
             browsingByDrag = false
         }
     }
@@ -2054,7 +2060,8 @@ internal fun LyricsPanel(
                 // given the run-up's own duration and curve instead of the
                 // list's default spring.
                 visible != null -> {
-                    val span = scrollLead(lines, clock.longValue).toInt()
+                    val span = if (returning) RETURN_GLIDE_MS else scrollLead(lines, clock.longValue).toInt()
+                    returning = false
                     val distance = (visible.offset - focusOffset(visible.size)).toFloat()
                     run = ScrollRun(run.id + 1, distance, span)
                     // The same curve the rows catch up on. Two different
@@ -2070,6 +2077,7 @@ internal fun LyricsPanel(
                 // scrolled past. How far is not known without laying the rows
                 // out, so this hands back to the list's own staged scroll.
                 else -> {
+                    returning = false
                     listState.animateScrollToItem(focusLine, scrollOffset = -focusOffset(0))
                     // That lands the row's top on the middle; the last half
                     // line is settled once its height is known.
@@ -3367,3 +3375,6 @@ internal fun rememberLyricsTranslation(
         toggleRomanization = toggleRomanization,
     )
 }
+
+/** How long the panel takes to glide back to the sung line after a hand scroll. */
+private const val RETURN_GLIDE_MS = 900

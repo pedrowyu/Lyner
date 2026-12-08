@@ -36,6 +36,11 @@
     <string name="playlist_following">กำลังติดตาม</string>
     <string name="search_people">ผู้คน</string>
     <string name="search_people_none">ไม่พบใคร</string>
-    <string name="settings_updates">อัปเดต</string>
-    <string name="settings_updates_desc">เวอร์ชันที่ติดตั้งและตรวจหาอัปเดต</string>
+    <string name="settings_updates">เกี่ยวกับ</string>
+    <string name="settings_updates_desc">เวอร์ชันแอปและอัปเดต</string>
+    <string name="messages_share_playlist">ส่งเพลย์ลิสต์</string>
+    <string name="song_search_add">เพิ่ม</string>
+    <string name="song_search_kind_song">เพลง</string>
+    <string name="rated_card_subtitle">เพลงที่ให้คะแนน • Lyner</string>
+    <string name="app_icon_applies_on_leave">ไอคอนใหม่จะปรากฏเมื่อคุณออกจากแอป</string>
 </resources>

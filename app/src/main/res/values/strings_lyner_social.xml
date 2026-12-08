@@ -36,6 +36,11 @@
     <string name="playlist_following">Following</string>
     <string name="search_people">People</string>
     <string name="search_people_none">No one found.</string>
-    <string name="settings_updates">Updates</string>
-    <string name="settings_updates_desc">Installed version and check for updates</string>
+    <string name="settings_updates">About</string>
+    <string name="settings_updates_desc">App version and updates</string>
+    <string name="messages_share_playlist">Send a playlist</string>
+    <string name="song_search_add">Add</string>
+    <string name="song_search_kind_song">Song</string>
+    <string name="rated_card_subtitle">Rated songs • Lyner</string>
+    <string name="app_icon_applies_on_leave">The new icon appears when you leave the app</string>
 </resources>

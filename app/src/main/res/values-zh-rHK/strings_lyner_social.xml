@@ -36,6 +36,11 @@
     <string name="playlist_following">追蹤中</string>
     <string name="search_people">使用者</string>
     <string name="search_people_none">找不到任何人。</string>
-    <string name="settings_updates">更新</string>
-    <string name="settings_updates_desc">已安裝版本與檢查更新</string>
+    <string name="settings_updates">關於</string>
+    <string name="settings_updates_desc">應用程式版本與更新</string>
+    <string name="messages_share_playlist">傳送播放清單</string>
+    <string name="song_search_add">新增</string>
+    <string name="song_search_kind_song">歌曲</string>
+    <string name="rated_card_subtitle">已評分歌曲 • Lyner</string>
+    <string name="app_icon_applies_on_leave">離開應用程式後會顯示新圖示</string>
 </resources>

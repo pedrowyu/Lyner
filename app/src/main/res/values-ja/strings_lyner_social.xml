@@ -36,6 +36,11 @@
     <string name="playlist_following">フォロー中</string>
     <string name="search_people">ユーザー</string>
     <string name="search_people_none">見つかりませんでした。</string>
-    <string name="settings_updates">アップデート</string>
-    <string name="settings_updates_desc">インストール済みのバージョンとアップデートの確認</string>
+    <string name="settings_updates">アプリについて</string>
+    <string name="settings_updates_desc">アプリのバージョンとアップデート</string>
+    <string name="messages_share_playlist">プレイリストを送信</string>
+    <string name="song_search_add">追加</string>
+    <string name="song_search_kind_song">曲</string>
+    <string name="rated_card_subtitle">評価した曲 • Lyner</string>
+    <string name="app_icon_applies_on_leave">アプリを閉じると新しいアイコンになります</string>
 </resources>

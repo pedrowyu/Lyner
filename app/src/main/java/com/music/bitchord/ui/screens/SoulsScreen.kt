@@ -528,6 +528,7 @@ internal fun SoulsScreen(
                                 }
                             },
                             onCancel = { draft = null },
+                            onPreview = { onPlay(listOf(it), 0) },
                         )
                     }
                 }
@@ -1075,7 +1076,12 @@ internal fun PlaylistEditor(
     onSearch: () -> Unit,
     onSave: () -> Unit,
     onCancel: () -> Unit,
+    onPreview: ((Song) -> Unit)? = null,
 ) {
+    // Several songs can be added before the draft comes back round; each
+    // builds on the last one added.
+    val latestDraft = remember { mutableStateOf(editing) }
+    LaunchedEffect(editing) { latestDraft.value = editing }
     Panel {
         OutlinedTextField(
             editing.optString("title"), { onDraft(JSONObject(editing.toString()).put("title", it.take(70))) },
@@ -1096,27 +1102,29 @@ internal fun PlaylistEditor(
         }
         coverProblem?.let { Text(stringResource(it), color = SoulsError) }
     }
-    Panel {
-        OutlinedTextField(
-            searchQuery, onQuery, label = { Text(stringResource(R.string.souls_search_songs)) },
-            enabled = !busy, singleLine = true, modifier = Modifier.fillMaxWidth(),
+    // Songs are found in a sheet like Spotify's: cover to hear it, Add to put it in.
+    var searching by remember { mutableStateOf(false) }
+    Button(
+        enabled = !busy, onClick = { searching = true },
+        colors = ButtonDefaults.buttonColors(containerColor = SoulsRaised), shape = RoundedCornerShape(50),
+        modifier = Modifier.fillMaxWidth(),
+    ) { Text(stringResource(R.string.souls_search_songs), color = Color.White) }
+    if (searching) {
+        val current = editing.optJSONArray("tracks") ?: JSONArray()
+        SongSearchSheet(
+            actionLabel = stringResource(R.string.song_search_add),
+            alreadyIn = (0 until current.length()).map { current.getJSONObject(it).optString("id") }.toSet(),
+            onPreview = onPreview,
+            onPick = { song ->
+                val now = latestDraft.value.optJSONArray("tracks") ?: JSONArray()
+                if (now.length() < 200) {
+                    val next = JSONObject(latestDraft.value.toString()).put("tracks", JSONArray(now.toString()).put(SoulsClient.track(song)))
+                    latestDraft.value = next
+                    onDraft(next)
+                }
+            },
+            onDismiss = { searching = false },
         )
-        TextButton(enabled = !busy && searchQuery.isNotBlank(), onClick = onSearch) {
-            Text(stringResource(R.string.souls_search), color = SoulsLavender)
-        }
-        val rows = editing.optJSONArray("tracks") ?: JSONArray()
-        searchResults.forEach { song ->
-            val already = (0 until rows.length()).any { rows.getJSONObject(it).optString("id") == song.videoId }
-            TextButton(
-                enabled = !busy && !already && rows.length() < 200,
-                onClick = { onDraft(JSONObject(editing.toString()).put("tracks", JSONArray(rows.toString()).put(SoulsClient.track(song)))) },
-            ) {
-                Text(
-                    (if (already) "✓  " else "+  ") + song.title + " — " + song.artist,
-                    color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
     }
     val rows = editing.optJSONArray("tracks") ?: JSONArray()
     fun reorder(from: Int, to: Int?) {

@@ -3188,8 +3188,9 @@ private fun AppIconPicker(modifier: Modifier = Modifier) {
                     .clip(RoundedCornerShape(16.dp))
                     .clickable {
                         if (!selected) {
-                            com.music.bitchord.AppIcon.apply(context, icon)
+                            com.music.bitchord.AppIcon.choose(context, icon)
                             current = icon
+                            android.widget.Toast.makeText(context, R.string.app_icon_applies_on_leave, android.widget.Toast.LENGTH_LONG).show()
                         }
                     }
                     .padding(4.dp),

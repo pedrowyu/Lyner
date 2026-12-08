@@ -36,6 +36,11 @@
     <string name="playlist_following">팔로잉</string>
     <string name="search_people">사람</string>
     <string name="search_people_none">아무도 찾지 못했어요.</string>
-    <string name="settings_updates">업데이트</string>
-    <string name="settings_updates_desc">설치된 버전 및 업데이트 확인</string>
+    <string name="settings_updates">정보</string>
+    <string name="settings_updates_desc">앱 버전 및 업데이트</string>
+    <string name="messages_share_playlist">플레이리스트 보내기</string>
+    <string name="song_search_add">추가</string>
+    <string name="song_search_kind_song">노래</string>
+    <string name="rated_card_subtitle">평가한 노래 • Lyner</string>
+    <string name="app_icon_applies_on_leave">앱을 나가면 새 아이콘이 적용돼요</string>
 </resources>

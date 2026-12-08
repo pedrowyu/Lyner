@@ -36,6 +36,11 @@
     <string name="playlist_following">Đang theo dõi</string>
     <string name="search_people">Mọi người</string>
     <string name="search_people_none">Không tìm thấy ai.</string>
-    <string name="settings_updates">Cập nhật</string>
-    <string name="settings_updates_desc">Phiên bản đã cài và kiểm tra cập nhật</string>
+    <string name="settings_updates">Giới thiệu</string>
+    <string name="settings_updates_desc">Phiên bản ứng dụng và cập nhật</string>
+    <string name="messages_share_playlist">Gửi playlist</string>
+    <string name="song_search_add">Thêm</string>
+    <string name="song_search_kind_song">Bài hát</string>
+    <string name="rated_card_subtitle">Bài hát đã đánh giá • Lyner</string>
+    <string name="app_icon_applies_on_leave">Biểu tượng mới sẽ xuất hiện khi bạn thoát ứng dụng</string>
 </resources>

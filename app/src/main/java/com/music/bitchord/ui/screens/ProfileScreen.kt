@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.screens
 
+import androidx.compose.animation.togetherWith
 import android.app.Activity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -142,12 +143,14 @@ internal fun ProfileScreen(
         val handle = requested ?: return@LaunchedEffect
         // "#friends", "#messages", "#notifications", "#chat:handle": the menu
         // and the bell; anything else is a handle.
-        stack = listOf(ProfilePage.View(null)) + when {
-            handle == "#friends" -> ProfilePage.Friends
-            handle == "#messages" -> ProfilePage.Messages
-            handle == "#notifications" -> ProfilePage.Notifications
-            handle.startsWith("#chat:") -> ProfilePage.Chat(handle.removePrefix("#chat:"))
-            else -> ProfilePage.View(handle)
+        // Friends, Messages and the bell open on their own, so going back
+        // leaves the profile for where the listener was (Home, usually).
+        stack = when {
+            handle == "#friends" -> listOf(ProfilePage.Friends)
+            handle == "#messages" -> listOf(ProfilePage.Messages)
+            handle == "#notifications" -> listOf(ProfilePage.Notifications)
+            handle.startsWith("#chat:") -> listOf(ProfilePage.Chat(handle.removePrefix("#chat:")))
+            else -> listOf(ProfilePage.View(null), ProfilePage.View(handle))
         }
         ProfileClient.openRequest.value = null
     }
@@ -171,6 +174,16 @@ internal fun ProfileScreen(
         }
     }
 
+    // A conversation is its own screen: the box to write in stays put above the player.
+    val chatWith = (page as? ProfilePage.Chat)?.handle
+    if (chatWith != null && active?.handle != null) {
+        ChatPage(
+            chatWith, contentPadding, onPlay = onPlay,
+            onOpenPlaylist = { h, id -> open(ProfilePage.Playlist(h, id)) },
+            onOpenProfile = { open(ProfilePage.View(it)) },
+        )
+        return
+    }
     Column(
         Modifier
             .fillMaxSize()
@@ -219,11 +232,7 @@ internal fun ProfileScreen(
                     onOpenProfile = { open(ProfilePage.View(it)) }, onPlay = onPlay, onMessages = { open(ProfilePage.Messages) },
                 )
                 ProfilePage.Messages -> MessagesPage(onOpenChat = { open(ProfilePage.Chat(it)) })
-                is ProfilePage.Chat -> ChatPage(
-                    page.handle, onPlay = onPlay,
-                    onOpenPlaylist = { h, id -> open(ProfilePage.Playlist(h, id)) },
-                    onOpenProfile = { open(ProfilePage.View(it)) },
-                )
+                is ProfilePage.Chat -> Unit
                 ProfilePage.Notifications -> NotificationsPage(
                     onOpenProfile = { open(ProfilePage.View(it)) },
                     onOpenPlaylist = { h, id -> open(ProfilePage.Playlist(h, id)) },
@@ -346,18 +355,7 @@ private fun ProfileView(
                 color = Color.White, modifier = Modifier.clickable { onPeople(shown, "following") },
             )
         }
-        ProfileClient.songOf(v.optJSONObject("now_playing"))?.let { song ->
-            Row(
-                Modifier.padding(top = 4.dp).clip(RoundedCornerShape(14.dp)).background(SoulsSurface).padding(8.dp),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                SoulsArtwork(song.thumbnailUrl.orEmpty(), Modifier.size(40.dp), corner = 6.dp)
-                Column(Modifier.weight(1f, fill = false)) {
-                    Text(stringResource(R.string.friends_listening_now), color = Color(0xFF34D399), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                    Text(song.title + " • " + song.artist, color = Color.White, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-            }
-        }
+        ListeningNow(mine, shown, v.optJSONObject("now_playing"))
     }
     Row(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
         if (mine) {
@@ -703,5 +701,50 @@ private suspend fun playlistToPublish(context: android.content.Context, item: Sh
             (playlist?.let { com.music.bitchord.data.souls.SoulsClient.songs(it) }.orEmpty()) to firstHttps(playlist)
         }
         else -> YtMusicRepository.allSongs(id).getOrThrow() to item.thumbnailUrl
+    }
+}
+
+
+/**
+ * "Listening now" under the counts: on your own profile straight from the
+ * player, so it changes with the song; on someone else's, asked again every
+ * 20 seconds. No box around it, and the song cross-fades as it changes.
+ */
+@Composable
+private fun ListeningNow(mine: Boolean, handle: String, first: JSONObject?) {
+    val context = LocalContext.current
+    val local by NowPlayingReport.current.collectAsState()
+    val playing by NowPlayingReport.playing.collectAsState()
+    var remote by remember(handle) { mutableStateOf(ProfileClient.songOf(first)) }
+    LaunchedEffect(handle, mine) {
+        if (mine) return@LaunchedEffect
+        while (true) {
+            kotlinx.coroutines.delay(20_000)
+            runCatching { ProfileClient.profile(context, handle) }.getOrNull()?.let {
+                remote = ProfileClient.songOf(it.optJSONObject("now_playing"))
+            }
+        }
+    }
+    val song = if (mine) local?.takeIf { playing && NowPlayingReport.enabled(context) } else remote
+    androidx.compose.animation.AnimatedContent(
+        targetState = song,
+        contentKey = { it?.videoId },
+        transitionSpec = {
+            androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(350)) togetherWith
+                androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(250))
+        },
+        label = "listeningNow",
+    ) { s ->
+        if (s == null) return@AnimatedContent
+        Row(
+            Modifier.padding(top = 2.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            SoulsArtwork(s.thumbnailUrl.orEmpty(), Modifier.size(36.dp), corner = 6.dp)
+            Column {
+                Text(stringResource(R.string.friends_listening_now), color = Color(0xFF34D399), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                Text(s.title + " • " + s.artist, color = Color.White, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
     }
 }

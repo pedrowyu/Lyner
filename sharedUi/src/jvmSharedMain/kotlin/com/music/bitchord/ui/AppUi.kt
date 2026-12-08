@@ -47,6 +47,9 @@ interface AppUiHost {
     @Composable
     fun peopleSearchLabel(): String? = null
 
+    /** A story card of the songs rated [stars] stars; nothing where the platform has no cards. */
+    fun shareRatedSongs(stars: Int, songs: List<com.music.bitchord.data.model.ShelfItem>) {}
+
     /** Profiles matching [query], for that filter. */
     @Composable
     fun PeopleResults(query: String) {}

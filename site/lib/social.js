@@ -151,7 +151,7 @@ export async function handleSocial({ request, env, url, path, method, me, summar
     ).bind(me.id, PAGE).all();
     return reply(200, {
       playlists: (rows.results ?? []).map((r) => ({
-        id: r.playlist_id, title: r.title, cover: r.cover, count: JSON.parse(r.tracks).length,
+        id: r.playlist_id, title: r.title, cover: r.cover || (JSON.parse(r.tracks).find((t) => t.artwork)?.artwork ?? ""), count: JSON.parse(r.tracks).length,
         owner: summary({ ...r, id: r.pid }),
       })),
     });

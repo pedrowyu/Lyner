@@ -8,6 +8,12 @@
 // hands back a session token of its own. Only the session's SHA-256 is kept,
 // as Souls keeps its tokens. Google's token is never stored.
 
+/** A playlist with no cover of its own shows its first song's. */
+export function coverOf(p) {
+  if (p.cover) return p.cover;
+  try { return JSON.parse(p.tracks).find((t) => t.artwork)?.artwork ?? ""; } catch { return ""; }
+}
+
 import { SOCIAL_CLEANUP, followed, handleSocial } from "./social.js";
 import { clean, digest, fail, limited, now, only, readJson, reply, secret, validCover } from "./service.js";
 
@@ -65,7 +71,7 @@ async function publicView(env, origin, row, viewer) {
     banner: imageUrl(origin, row, "banner"),
     ...(await counts(env, row.id)),
     playlists: (lists.results ?? []).map((p) => ({
-      id: p.playlist_id, title: p.title, cover: p.cover, count: JSON.parse(p.tracks).length,
+      id: p.playlist_id, title: p.title, cover: coverOf(p), count: JSON.parse(p.tracks).length,
     })),
   };
   const np = await env.DB.prepare("SELECT track, updated_at FROM now_playing WHERE profile_id = ?1").bind(row.id).first();
@@ -285,7 +291,7 @@ export async function handleProfiles(request, env) {
         const p = await env.DB.prepare("SELECT * FROM public_playlists WHERE profile_id = ?1 AND playlist_id = ?2")
           .bind(row.id, decodeURIComponent(rest.slice(11))).first();
         if (!p) return fail(404, "Playlist not found");
-        return reply(200, { id: p.playlist_id, title: p.title, cover: p.cover, tracks: JSON.parse(p.tracks), owner: summary(origin, row) });
+        return reply(200, { id: p.playlist_id, title: p.title, cover: coverOf(p), tracks: JSON.parse(p.tracks), owner: summary(origin, row) });
       }
     }
     return fail(404, "Not found");
