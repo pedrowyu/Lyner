@@ -329,8 +329,11 @@ internal fun GroupScreen(
                             if (songs.isNotEmpty()) onPlay(songs, index.coerceIn(0, songs.lastIndex))
                         },
                         onShuffle = {
-                            val songs = SoulsClient.songs(playlist).shuffled()
-                            if (songs.isNotEmpty()) onPlay(songs, 0)
+                            val songs = SoulsClient.songs(playlist)
+                            if (songs.isNotEmpty()) {
+                                com.music.bitchord.playback.QueueShuffle.enableForNextQueue()
+                                onPlay(songs, songs.indices.random())
+                            }
                         },
                         onEdit = { draft = JSONObject(playlist.toString()); searchQuery = ""; searchResults = emptyList() },
                         inviteLink = GroupLinks.url(group),
@@ -412,7 +415,7 @@ private fun GroupPlaylist(
         meta = groupLabel + " • " + pluralStringResource(R.plurals.souls_song_count, songs.size, songs.size),
         canPlay = songs.isNotEmpty(),
         busy = busy,
-        onPlay = { onPlay(0) },
+        onPlay = { com.music.bitchord.playback.QueueShuffle.disableForNextQueue(); onPlay(0) },
         onShuffle = onShuffle,
         onAdd = onEdit,
     ) {
