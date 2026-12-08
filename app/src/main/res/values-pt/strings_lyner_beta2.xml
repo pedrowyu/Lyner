@@ -129,4 +129,5 @@
     <string name="replay_poster_top_artist">Seu artista mais ouvido</string>
     <string name="lyrics_copy">Copiar letra</string>
     <string name="lyrics_copied">Letra copiada</string>
+    <string name="lyner_connect_on_tv">Tocando em %1$s</string>
 </resources>
