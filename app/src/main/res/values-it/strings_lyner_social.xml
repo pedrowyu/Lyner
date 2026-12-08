@@ -43,4 +43,8 @@
     <string name="song_search_kind_song">Brano</string>
     <string name="rated_card_subtitle">Brani valutati • Lyner</string>
     <string name="app_icon_applies_on_leave">La nuova icona appare quando esci dall\'app</string>
+    <string name="messages_delete_title">Eliminare il messaggio?</string>
+    <string name="messages_delete_body">Verrà eliminato per entrambi.</string>
+    <string name="messages_delete">Elimina</string>
+    <string name="song_search_recent">Ascoltati di recente</string>
 </resources>

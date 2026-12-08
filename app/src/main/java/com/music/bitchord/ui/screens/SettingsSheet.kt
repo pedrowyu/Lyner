@@ -1785,8 +1785,12 @@ fun SettingsScreen(
                     onClick = onAppLanguage,
                 )
             }
+        }
+
+        // About: its own group under Language — the version and the update check.
+        if (shows(SettingsCategory.LANGUAGE)) SearchableSettingsGroup(search, header = stringResource(R.string.settings_updates)) {
             val updatesTitle = stringResource(R.string.settings_updates)
-            row(updatesTitle, "update", "version", "atualização") {
+            row(updatesTitle, "update", "version", "atualização", "about", "sobre") {
                 SettingsRow(
                     icon = SfIcons.Upgrade,
                     title = updatesTitle,

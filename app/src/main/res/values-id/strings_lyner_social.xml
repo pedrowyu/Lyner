@@ -43,4 +43,8 @@
     <string name="song_search_kind_song">Lagu</string>
     <string name="rated_card_subtitle">Lagu yang dinilai • Lyner</string>
     <string name="app_icon_applies_on_leave">Ikon baru muncul saat kamu keluar dari aplikasi</string>
+    <string name="messages_delete_title">Hapus pesan?</string>
+    <string name="messages_delete_body">Pesan akan dihapus untuk kalian berdua.</string>
+    <string name="messages_delete">Hapus</string>
+    <string name="song_search_recent">Baru diputar</string>
 </resources>

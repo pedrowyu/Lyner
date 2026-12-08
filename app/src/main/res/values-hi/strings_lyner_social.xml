@@ -43,4 +43,8 @@
     <string name="song_search_kind_song">गाना</string>
     <string name="rated_card_subtitle">रेट किए गए गाने • Lyner</string>
     <string name="app_icon_applies_on_leave">ऐप से बाहर निकलने पर नया आइकन दिखेगा</string>
+    <string name="messages_delete_title">संदेश हटाएँ?</string>
+    <string name="messages_delete_body">यह आप दोनों के लिए हट जाएगा।</string>
+    <string name="messages_delete">हटाएँ</string>
+    <string name="song_search_recent">हाल ही में सुने गए</string>
 </resources>

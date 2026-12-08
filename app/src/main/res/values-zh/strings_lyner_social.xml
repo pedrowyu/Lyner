@@ -43,4 +43,8 @@
     <string name="song_search_kind_song">歌曲</string>
     <string name="rated_card_subtitle">已评分歌曲 • Lyner</string>
     <string name="app_icon_applies_on_leave">离开应用后会显示新图标</string>
+    <string name="messages_delete_title">删除消息？</string>
+    <string name="messages_delete_body">将为你们双方删除。</string>
+    <string name="messages_delete">删除</string>
+    <string name="song_search_recent">最近播放</string>
 </resources>

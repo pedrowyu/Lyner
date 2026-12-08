@@ -43,4 +43,8 @@
     <string name="song_search_kind_song">노래</string>
     <string name="rated_card_subtitle">평가한 노래 • Lyner</string>
     <string name="app_icon_applies_on_leave">앱을 나가면 새 아이콘이 적용돼요</string>
+    <string name="messages_delete_title">메시지를 삭제할까요?</string>
+    <string name="messages_delete_body">두 사람 모두에게서 삭제돼요.</string>
+    <string name="messages_delete">삭제</string>
+    <string name="song_search_recent">최근 재생</string>
 </resources>

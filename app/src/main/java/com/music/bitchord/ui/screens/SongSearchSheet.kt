@@ -70,6 +70,14 @@ internal fun SongSearchSheet(
     var query by remember { mutableStateOf("") }
     var results by remember { mutableStateOf<List<Song>?>(null) }
     var picked by remember { mutableStateOf(alreadyIn) }
+    // With nothing typed: what was played lately, as Spotify's chat opens.
+    var recent by remember { mutableStateOf<List<Song>?>(null) }
+    LaunchedEffect(Unit) {
+        recent = (suggestions + YtMusicRepository.history().getOrNull().orEmpty())
+            .filter { Regex("[A-Za-z0-9_-]{11}").matches(it.videoId) }
+            .distinctBy { it.videoId }
+            .take(30)
+    }
     LaunchedEffect(query) {
         val q = query.trim()
         if (q.length < 2) { results = null; return@LaunchedEffect }
@@ -100,7 +108,14 @@ internal fun SongSearchSheet(
                 ),
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
             )
-            val shown = if (query.trim().length < 2) suggestions else results
+            val typing = query.trim().length >= 2
+            if (!typing) {
+                Text(
+                    stringResource(R.string.song_search_recent), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(start = 16.dp, top = 16.dp),
+                )
+            }
+            val shown = if (typing) results else recent
             if (shown == null) {
                 Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator(color = SoulsViolet)

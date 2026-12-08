@@ -43,4 +43,8 @@
     <string name="song_search_kind_song">Bài hát</string>
     <string name="rated_card_subtitle">Bài hát đã đánh giá • Lyner</string>
     <string name="app_icon_applies_on_leave">Biểu tượng mới sẽ xuất hiện khi bạn thoát ứng dụng</string>
+    <string name="messages_delete_title">Xoá tin nhắn?</string>
+    <string name="messages_delete_body">Tin nhắn sẽ bị xoá ở cả hai bên.</string>
+    <string name="messages_delete">Xoá</string>
+    <string name="song_search_recent">Đã phát gần đây</string>
 </resources>

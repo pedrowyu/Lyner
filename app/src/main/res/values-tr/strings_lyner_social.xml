@@ -43,4 +43,8 @@
     <string name="song_search_kind_song">Şarkı</string>
     <string name="rated_card_subtitle">Puanlanan şarkılar • Lyner</string>
     <string name="app_icon_applies_on_leave">Yeni simge uygulamadan çıkınca görünür</string>
+    <string name="messages_delete_title">Mesaj silinsin mi?</string>
+    <string name="messages_delete_body">İkiniz için de silinecek.</string>
+    <string name="messages_delete">Sil</string>
+    <string name="song_search_recent">Son çalınanlar</string>
 </resources>

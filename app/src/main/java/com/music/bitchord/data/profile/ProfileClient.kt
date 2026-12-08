@@ -252,6 +252,11 @@ internal object ProfileClient {
         return SoulsClient.request(origin(context), "/api/profiles/me/chats/@" + Uri.encode(handle), "POST", body, token())
     }
 
+    /** Deletes one of your own messages, for both people in the conversation. */
+    suspend fun deleteMessage(context: Context, handle: String, id: Long) {
+        SoulsClient.request(origin(context), "/api/profiles/me/chats/@" + Uri.encode(handle) + "/" + id, "DELETE", token = token())
+    }
+
     fun songOf(o: JSONObject?): Song? = o?.let {
         Song(
             videoId = it.optString("id"),

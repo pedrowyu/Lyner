@@ -43,4 +43,8 @@
     <string name="song_search_kind_song">Трек</string>
     <string name="rated_card_subtitle">Оценённые треки • Lyner</string>
     <string name="app_icon_applies_on_leave">Новый значок появится, когда вы выйдете из приложения</string>
+    <string name="messages_delete_title">Удалить сообщение?</string>
+    <string name="messages_delete_body">Оно удалится у вас обоих.</string>
+    <string name="messages_delete">Удалить</string>
+    <string name="song_search_recent">Недавно прослушанные</string>
 </resources>

@@ -43,4 +43,8 @@
     <string name="song_search_kind_song">曲</string>
     <string name="rated_card_subtitle">評価した曲 • Lyner</string>
     <string name="app_icon_applies_on_leave">アプリを閉じると新しいアイコンになります</string>
+    <string name="messages_delete_title">メッセージを削除しますか？</string>
+    <string name="messages_delete_body">お二人の両方から削除されます。</string>
+    <string name="messages_delete">削除</string>
+    <string name="song_search_recent">最近再生した曲</string>
 </resources>

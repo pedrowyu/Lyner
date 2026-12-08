@@ -43,4 +43,8 @@
     <string name="song_search_kind_song">เพลง</string>
     <string name="rated_card_subtitle">เพลงที่ให้คะแนน • Lyner</string>
     <string name="app_icon_applies_on_leave">ไอคอนใหม่จะปรากฏเมื่อคุณออกจากแอป</string>
+    <string name="messages_delete_title">ลบข้อความไหม</string>
+    <string name="messages_delete_body">ข้อความจะถูกลบสำหรับทั้งสองคน</string>
+    <string name="messages_delete">ลบ</string>
+    <string name="song_search_recent">เล่นล่าสุด</string>
 </resources>

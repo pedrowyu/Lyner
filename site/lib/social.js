@@ -206,6 +206,15 @@ export async function handleSocial({ request, env, url, path, method, me, summar
     }
   }
 
+  // Deleting a message takes it away for both people: only its sender can.
+  m = path.match(/^\/api\/profiles\/me\/chats\/@([^/]+)\/(\d+)$/);
+  if (m && method === "DELETE") {
+    if (!me) return fail(401, "Sign in");
+    const res = await env.DB.prepare("DELETE FROM messages WHERE id = ?1 AND sender = ?2").bind(Number(m[2]), me.id).run();
+    if ((res?.meta?.changes ?? 0) === 0) return fail(404, "Message not found");
+    return reply(200, { ok: true });
+  }
+
   m = path.match(/^\/api\/profiles\/@([^/]+)\/invite$/);
   if (m && method === "POST") {
     if (!me) return fail(401, "Sign in");

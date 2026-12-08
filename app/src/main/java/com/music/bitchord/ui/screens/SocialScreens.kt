@@ -2,6 +2,7 @@ package com.music.bitchord.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -271,19 +272,19 @@ internal fun ChatPage(
 
     LaunchedEffect(handle) {
         while (true) {
-            val after = messages.lastOrNull()?.optLong("id") ?: 0L
-            runCatching { ProfileClient.thread(context, handle, after) }.getOrNull()?.let { t ->
+            // The whole recent thread each time, so a message deleted on
+            // either phone goes from both.
+            runCatching { ProfileClient.thread(context, handle, 0) }.getOrNull()?.let { t ->
                 who = t.optJSONObject("with")
                 canSend = t.optBoolean("can_send", true)
-                val more = t.optJSONArray("messages") ?: JSONArray()
-                if (more.length() > 0) {
-                    val known = messages.map { it.optLong("id") }.toSet()
-                    messages = messages + (0 until more.length()).map { more.getJSONObject(it) }.filter { it.optLong("id") !in known }
-                }
+                val all = t.optJSONArray("messages") ?: JSONArray()
+                val next = (0 until all.length()).map { all.getJSONObject(it) }
+                if (next.map { it.optLong("id") } != messages.map { it.optLong("id") }) messages = next
             }
             delay(4_000)
         }
     }
+    var deleting by remember { mutableStateOf<JSONObject?>(null) }
     LaunchedEffect(messages.size) { if (messages.isNotEmpty()) list.animateScrollToItem(messages.lastIndex) }
     LaunchedEffect(pickPlaylist) {
         if (pickPlaylist) myPlaylists = runCatching { ProfileClient.me(context).optJSONArray("playlists") }.getOrNull() ?: JSONArray()
@@ -303,7 +304,9 @@ internal fun ChatPage(
     // Above the keyboard when it is up, above the player and bar when it isn't.
     val density = androidx.compose.ui.platform.LocalDensity.current
     val ime = with(density) { androidx.compose.foundation.layout.WindowInsets.ime.getBottom(density).toDp() }
-    val bottom = maxOf(contentPadding.calculateBottomPadding(), ime + 8.dp)
+    // The page padding leaves room for the bar *and* breathing space under
+    // lists; the box sits right on the player, so most of that space goes.
+    val bottom = maxOf(contentPadding.calculateBottomPadding() - 42.dp, ime + 8.dp)
     Column(
         Modifier.fillMaxSize().background(SoulsInk)
             .padding(top = contentPadding.calculateTopPadding(), bottom = bottom),
@@ -325,7 +328,7 @@ internal fun ChatPage(
             verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.Bottom),
         ) {
             items(messages.size, key = { messages[it].optLong("id") }) { i ->
-                Bubble(messages[i], onPlay, onOpenPlaylist)
+                Bubble(messages[i], onPlay, onOpenPlaylist, onLongPress = { deleting = messages[i] })
             }
         }
         if (!canSend) {
@@ -382,6 +385,26 @@ internal fun ChatPage(
             }
         }
     }
+    deleting?.let { m ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { deleting = null },
+            title = { Text(stringResource(R.string.messages_delete_title)) },
+            text = { Text(stringResource(R.string.messages_delete_body)) },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = {
+                    deleting = null
+                    scope.launch {
+                        runCatching { ProfileClient.deleteMessage(context, handle, m.optLong("id")) }
+                            .onSuccess { messages = messages.filter { it.optLong("id") != m.optLong("id") } }
+                            .onFailure { failed = true }
+                    }
+                }) { Text(stringResource(R.string.messages_delete), color = SoulsError) }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(onClick = { deleting = null }) { Text(stringResource(R.string.souls_cancel)) }
+            },
+        )
+    }
     if (searching) {
         SongSearchSheet(
             actionLabel = stringResource(R.string.messages_send),
@@ -394,11 +417,19 @@ internal fun ChatPage(
 }
 
 @Composable
-private fun Bubble(m: JSONObject, onPlay: (List<Song>, Int) -> Unit, onOpenPlaylist: (String, String) -> Unit) {
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+private fun Bubble(
+    m: JSONObject,
+    onPlay: (List<Song>, Int) -> Unit,
+    onOpenPlaylist: (String, String) -> Unit,
+    onLongPress: () -> Unit,
+) {
     val mine = m.optBoolean("mine")
     Box(Modifier.fillMaxWidth(), contentAlignment = if (mine) Alignment.CenterEnd else Alignment.CenterStart) {
         Column(
             Modifier.widthIn(max = 290.dp).clip(RoundedCornerShape(18.dp))
+                // Hold a message of your own to delete it for both of you.
+                .then(if (mine) Modifier.combinedClickable(onClick = {}, onLongClick = onLongPress) else Modifier)
                 .background(if (mine) SoulsViolet else SoulsRaised).padding(10.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {

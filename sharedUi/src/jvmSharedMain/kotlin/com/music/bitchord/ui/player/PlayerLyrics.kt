@@ -1983,9 +1983,11 @@ internal fun LyricsPanel(
         }
     }
 
+    // Lyner: a reader left alone mid-song is brought back only after a long
+    // rest — 6 s pulled them away mid-read, which was the "jump" in the panel.
     LaunchedEffect(browsingByDrag, listState.isScrollInProgress, panelPlaying) {
         if (panelPlaying && browsingByDrag && !listState.isScrollInProgress) {
-            delay(6_000)
+            delay(15_000)
             returning = true
             browsingByDrag = false
         }

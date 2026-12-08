@@ -43,4 +43,8 @@
     <string name="song_search_kind_song">Song</string>
     <string name="rated_card_subtitle">Rated songs • Lyner</string>
     <string name="app_icon_applies_on_leave">The new icon appears when you leave the app</string>
+    <string name="messages_delete_title">Delete message?</string>
+    <string name="messages_delete_body">It will be deleted for both of you.</string>
+    <string name="messages_delete">Delete</string>
+    <string name="song_search_recent">Recently played</string>
 </resources>

@@ -355,10 +355,31 @@ private fun RatedSongsShelf(
                             song.item.subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant,
                             style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
                         )
-                        Text(
-                            "★".repeat(song.rating) + "☆".repeat(5 - song.rating),
-                            color = Color(0xFFFFC857), style = MaterialTheme.typography.bodyMedium,
-                        )
+                        // The stars change the rating right here: tap the one it should be.
+                        Row {
+                            for (value in 1..5) {
+                                Text(
+                                    if (value <= song.rating) "★" else "☆",
+                                    color = Color(0xFFFFC857),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(6.dp))
+                                        .clickable {
+                                            val item = song.item
+                                            com.music.bitchord.ui.player.PlayerPlatform.host.setSongRating(
+                                                com.music.bitchord.data.model.Song(
+                                                    videoId = item.videoId ?: return@clickable,
+                                                    title = item.title,
+                                                    artist = item.subtitle,
+                                                    thumbnailUrl = item.thumbnailUrl,
+                                                ),
+                                                value,
+                                            )
+                                        }
+                                        .padding(horizontal = 2.dp, vertical = 4.dp),
+                                )
+                            }
+                        }
                     }
                 }
             }

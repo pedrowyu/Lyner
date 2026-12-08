@@ -124,6 +124,11 @@ test("messages between people who follow each other one way or the other", async
   const after = (await call(e, "GET", "/api/profiles/me/chats/@bia?after=" + thread.messages[0].id, undefined, s.ana)).body;
   assert.equal(after.messages.length, 1);
 
+  // Only its sender deletes a message, and it goes for both.
+  const bias = thread.messages[1].id;
+  assert.equal((await call(e, "DELETE", "/api/profiles/me/chats/@bia/" + bias, undefined, s.ana)).status, 404);
+  assert.equal((await call(e, "DELETE", "/api/profiles/me/chats/@ana/" + bias, undefined, s.bia)).status, 200);
+  assert.equal((await call(e, "GET", "/api/profiles/me/chats/@bia", undefined, s.ana)).body.messages.length, 1);
   assert.equal((await call(e, "DELETE", "/api/profiles/me", undefined, s.bia)).status, 200);
   assert.deepEqual((await call(e, "GET", "/api/profiles/me/chats", undefined, s.ana)).body.chats, []);
 });
