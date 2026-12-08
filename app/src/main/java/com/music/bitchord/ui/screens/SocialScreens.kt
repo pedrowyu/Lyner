@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -306,12 +307,14 @@ internal fun ChatPage(
     val ime = with(density) { androidx.compose.foundation.layout.WindowInsets.ime.getBottom(density).toDp() }
     // The page padding leaves room for the bar *and* breathing space under
     // lists; the box sits right on the player, so most of that space goes.
-    // With the keyboard up the window has already been lifted above it, so
-    // adding its height again left the box floating halfway up the screen.
-    val bottom = if (ime > 0.dp) 8.dp else contentPadding.calculateBottomPadding() - 42.dp
+    // The window keeps its size with the keyboard up (adjustResize under
+    // edge-to-edge), so the keyboard's own inset lifts the box onto it; with
+    // it down, the box sits on the player.
     Column(
         Modifier.fillMaxSize().background(SoulsInk)
-            .padding(top = contentPadding.calculateTopPadding(), bottom = bottom),
+            .padding(top = contentPadding.calculateTopPadding())
+            .imePadding()
+            .padding(bottom = if (ime > 0.dp) 8.dp else contentPadding.calculateBottomPadding() - 42.dp),
     ) {
         Row(
             Modifier.fillMaxWidth().clickable { onOpenProfile(handle) }.padding(horizontal = 20.dp, vertical = 8.dp),
