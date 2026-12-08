@@ -1030,7 +1030,7 @@
 
 
 
-    <string name="settings_search_hint">Search settings</string>
+    <string name="settings_search_hint">Cerca nelle impostazioni</string>
 
     <string name="settings_search_empty">No settings match “%1$s”</string>
 
