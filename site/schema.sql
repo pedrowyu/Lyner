@@ -68,3 +68,40 @@ CREATE TABLE IF NOT EXISTS public_playlists (
   updated_at INTEGER NOT NULL,
   PRIMARY KEY (profile_id, playlist_id)
 );
+
+-- What a listener is playing, reported by the app while it plays (social.js).
+CREATE TABLE IF NOT EXISTS now_playing (
+  profile_id TEXT PRIMARY KEY,
+  track TEXT NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+-- Someone else's public playlist a listener follows.
+CREATE TABLE IF NOT EXISTS playlist_follows (
+  profile_id TEXT NOT NULL,
+  owner_id TEXT NOT NULL,
+  playlist_id TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  PRIMARY KEY (profile_id, owner_id, playlist_id)
+);
+CREATE TABLE IF NOT EXISTS notifications (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  profile_id TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  actor_id TEXT NOT NULL,
+  data TEXT NOT NULL DEFAULT '{}',
+  read INTEGER NOT NULL DEFAULT 0,
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS notifications_profile ON notifications (profile_id, id);
+CREATE TABLE IF NOT EXISTS messages (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  sender TEXT NOT NULL,
+  recipient TEXT NOT NULL,
+  body TEXT NOT NULL DEFAULT '',
+  song TEXT,
+  playlist TEXT,
+  read INTEGER NOT NULL DEFAULT 0,
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS messages_sender ON messages (sender, recipient, id);
+CREATE INDEX IF NOT EXISTS messages_recipient ON messages (recipient, sender, id);
