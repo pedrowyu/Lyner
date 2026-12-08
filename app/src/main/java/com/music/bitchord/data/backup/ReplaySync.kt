@@ -156,7 +156,20 @@ object ReplaySync {
     // ---- Listing ------------------------------------------------------------
 
     /** What Drive holds, sorted into devices. */
-    private class Listing(files: List<DriveApi.DriveFile>) {
+    /**
+     * Which app's backups these are. The DEV build kept its own install on
+     * the same phone and the same Google account as the released app; the two
+     * took turns owning one device, and each turn split it into "Name (2)".
+     * The DEV build's files carry "dev" and each build only sees its own;
+     * the released app's carry nothing, as they always have.
+     */
+    private val CHANNEL_KEY = "channel"
+    private val channel: String? = if (BuildConfig.APPLICATION_ID.endsWith(".dev")) "dev" else null
+    private fun props(vararg pairs: Pair<String, String>): Map<String, String> =
+        mapOf(*pairs) + (channel?.let { mapOf(CHANNEL_KEY to it) } ?: emptyMap())
+
+    private class Listing(all: List<DriveApi.DriveFile>) {
+        private val files = all.filter { it.properties[CHANNEL_KEY] == channel }
         val manifests: Map<String, DriveApi.DriveFile> = files
             .filter { it.properties[KIND] == KIND_DEVICE }
             .mapNotNull { file -> file.properties[DEVICE_ID]?.let { it to file } }
@@ -249,7 +262,7 @@ object ReplaySync {
                     token = token,
                     name = "replay-$myId-$month.json.gz",
                     bytes = gzip(bytes.getValue(month)),
-                    properties = mapOf(KIND to KIND_REPLAY, DEVICE_ID to myId, MONTH to month),
+                    properties = props(KIND to KIND_REPLAY, DEVICE_ID to myId, MONTH to month),
                     existingId = remoteOwn[month]?.id,
                 )
                 writeSynced(context, month, bytes.getValue(month))
@@ -275,7 +288,7 @@ object ReplaySync {
                 token = token,
                 name = "device-$myId.json.gz",
                 bytes = gzip(json.encodeToString(DeviceManifest.serializer(), manifest).toByteArray()),
-                properties = mapOf(KIND to KIND_DEVICE, DEVICE_ID to myId),
+                properties = props(KIND to KIND_DEVICE, DEVICE_ID to myId),
                 existingId = listing.manifests[myId]?.id,
             )
             // This install now owns the manifest outright.
