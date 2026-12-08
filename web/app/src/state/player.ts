@@ -114,7 +114,11 @@ const DEFAULT_SETTINGS: Settings = {
   volume: 1,
   muted: false,
   crossfadeSec: 0,
-  automix: false,
+  // On by default, like the Android app's smartFade: AutoMix decides the
+  // blend per track, so crossfadeSec stays 0. loadSettings() lets a stored
+  // value win, so anyone who already picked Off (or a plain crossfade)
+  // keeps their choice; only fresh browsers get the new default.
+  automix: true,
   automixBars: 16,
   showNerdStats: false,
 };
