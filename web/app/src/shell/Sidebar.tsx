@@ -1,4 +1,4 @@
-import { ArrowUpRight, Bell, ListMusic, MessageCircle, Settings, UserRound, Users } from 'lucide-react';
+import { ArrowUpRight, Bell, History, ListMusic, MessageCircle, Settings, UserRound, Users } from 'lucide-react';
 import { MdOutlineExtension } from 'react-icons/md';
 import { PrefetchLink, PrefetchNavLink } from '@/components/PrefetchLink';
 import { LogoMark } from '@/components/icons/LogoMark';
@@ -151,6 +151,7 @@ export function Sidebar() {
     { to: '/search', label: t.nav.search, Icon: SearchIcon },
     { to: '/home', label: t.nav.home, Icon: HomeIcon },
     { to: '/new', label: t.nav.new, Icon: NewIcon },
+    { to: '/replay', label: t.nav.replay, Icon: ({ size, className }: NavIconProps) => <History size={size} className={className} /> },
     { to: '/profile', label: t.profile.nav, Icon: ({ size, className }: NavIconProps) => <UserRound size={size} className={className} /> },
     // Friends, chat and notifications live on the Lyner profile, like on the phone.
     ...(profileSignedIn

@@ -7,6 +7,8 @@ import { startLivePresence } from '@/playback/livePresence';
 import { Outlet } from 'react-router';
 import { PrefetchLink } from '@/components/PrefetchLink';
 import { config } from '@/config';
+import { catchUpIfStale } from '@/data/backup/sync';
+import { startListeningRecorder } from '@/data/backup/recorder';
 import { startNowPlayingReporting } from '@/data/profile/nowPlaying';
 import { useExtension } from '@/extension/useExtension';
 import { useT } from '@/i18n';
@@ -41,6 +43,18 @@ export function AppShell() {
   useEffect(() => startHistoryReporting(), []);
   // Tells friends what is playing (Friends › Show what I'm listening to).
   useEffect(() => startNowPlayingReporting(), []);
+  // Records what is played into this browser's listening history, for the
+  // Replay and the Drive backup (Settings › Backup).
+  useEffect(() => startListeningRecorder(), []);
+  // Pulls other devices' listening when the tab comes back, if it is stale.
+  useEffect(() => {
+    const onVisible = (): void => {
+      if (!document.hidden) catchUpIfStale();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    catchUpIfStale();
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, []);
   // Counts this tab in the "listening now" figure beside the phone and PC apps.
   useEffect(() => startLivePresence(), []);
   const extension = useExtension();
