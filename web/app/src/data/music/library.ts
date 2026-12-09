@@ -1,3 +1,5 @@
+import type { LocaleDict } from '@/i18n';
+
 /**
  * The library sections, signed in (prompt §5.3), in Apple's sidebar order
  * (report §1: Recently Added · Artists · Albums · Songs · Made for You). Each
@@ -18,6 +20,24 @@ export type LibrarySection = keyof typeof LIBRARY_SECTIONS;
 
 export function isLibrarySection(value: string): value is LibrarySection {
   return Object.hasOwn(LIBRARY_SECTIONS, value);
+}
+
+const TITLE_KEYS: Record<LibrarySection, keyof LocaleDict['library']> = {
+  recent: 'recent',
+  artists: 'artists',
+  albums: 'albums',
+  songs: 'songs',
+  'made-for-you': 'madeForYou',
+  playlists: 'playlists',
+};
+
+/**
+ * The section's display title in the active language. LIBRARY_SECTIONS.title
+ * stays the English canonical name the data layer uses (fetchLibrary's page
+ * title); everything the user sees goes through this.
+ */
+export function libraryTitle(section: LibrarySection, t: LocaleDict): string {
+  return t.library[TITLE_KEYS[section]];
 }
 
 /** YouTube's "Liked Music" auto-playlist. */

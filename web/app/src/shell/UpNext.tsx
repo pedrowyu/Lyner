@@ -4,6 +4,7 @@ import { useCallback, useState } from 'react';
 import { Menu, MenuHeader, MenuItem, MenuSeparator } from '@/components/Menu';
 import { Artwork } from '@/components/music/Artwork';
 import { formatDuration } from '@/components/music/links';
+import { useT } from '@/i18n';
 import { autoplaySectionStart, upcomingUserQueueIndices, type QueueEntry } from '@/playback/queue/timeline';
 import { CROSSFADE_CHOICES, usePlayer } from '@/state/player';
 
@@ -30,6 +31,7 @@ function Row({
   const [over, setOver] = useState(false);
   const close = useCallback(() => setAnchor(null), []);
   const { track } = entry;
+  const t = useT();
 
   return (
     <li
@@ -58,13 +60,13 @@ function Row({
         {/* The ✕ over the artwork's top-left, on hover. */}
         <button
           className="absolute -top-1.5 -left-1.5 hidden size-[22px] place-items-center rounded-full bg-thick-material text-primary shadow-[0_1px_3px_#0004] [backdrop-filter:blur(10px)] group-hover/row:grid"
-          aria-label={`Remove ${track.title}`}
+          aria-label={t.upNext.removeTitle(track.title)}
           onClick={() => removeAt(at)}
         >
           <X size={12} strokeWidth={3} />
         </button>
       </div>
-      <button className="flex min-w-0 flex-col text-start" onClick={() => jumpTo(at)} aria-label={`Play ${track.title}`}>
+      <button className="flex min-w-0 flex-col text-start" onClick={() => jumpTo(at)} aria-label={t.upNext.playTitle(track.title)}>
         <span className="truncate type-body text-primary">{track.title}</span>
         <span className="truncate type-body text-secondary">{track.artists.map((a) => a.name).join(', ')}</span>
       </button>
@@ -72,7 +74,7 @@ function Row({
         <span className="type-body tabular-nums text-secondary group-hover/row:invisible group-has-[[data-open]]/row:invisible">{formatDuration(track.durationSec)}</span>
         <button
           className="absolute inset-y-0 right-0 my-auto hidden size-7 place-items-center rounded-full text-key group-hover/row:grid data-open:grid"
-          aria-label={`More options for ${track.title}`}
+          aria-label={t.upNext.moreOptionsTitle(track.title)}
           aria-haspopup="menu"
           data-open={anchor !== null || undefined}
           onClick={(e) => setAnchor(anchor ? null : e.currentTarget)}
@@ -82,7 +84,7 @@ function Row({
       </div>
       {anchor && (
         <Menu anchor={anchor} onClose={close} label={track.title}>
-          <MenuItem onSelect={() => (close(), jumpTo(at))}>Play Now</MenuItem>
+          <MenuItem onSelect={() => (close(), jumpTo(at))}>{t.upNext.playNow}</MenuItem>
           <MenuItem
             onSelect={() => {
               close();
@@ -90,11 +92,11 @@ function Row({
               playNext([track], entry.source);
             }}
           >
-            Play Next
+            {t.upNext.playNext}
           </MenuItem>
           <MenuSeparator />
           <MenuItem destructive onSelect={() => (close(), removeAt(at))}>
-            Remove from Up Next
+            {t.upNext.removeFromUpNext}
           </MenuItem>
         </Menu>
       )}
@@ -104,6 +106,7 @@ function Row({
 
 /** Apple's Up Next (report §7), over the three-tier queue: what's next, then AutoPlay's section. */
 export function UpNext() {
+  const t = useT();
   const queue = usePlayer((s) => s.queue);
   const index = usePlayer((s) => s.index);
   const localAutoplay = usePlayer((s) => s.autoplay);
@@ -145,47 +148,47 @@ export function UpNext() {
   return (
     <>
       <div className="flex items-center gap-1.5 px-5 pt-[23px] pb-3">
-        <h3 className="flex-1 type-title-2-emphasized">Up Next</h3>
+        <h3 className="flex-1 type-title-2-emphasized">{t.upNext.title}</h3>
         {canClear && (
           <button className="mr-1 type-title-3 text-key" onClick={clearUpNext}>
-            Clear
+            {t.upNext.clear}
           </button>
         )}
         <button
           className={square}
-          aria-label="AutoPlay"
-          title="AutoPlay: keep playing similar music when the queue ends"
+          aria-label={t.upNext.autoplay}
+          title={t.upNext.autoplayDetail}
           aria-pressed={autoplay}
           onClick={() => (inParty ? party.setAutoplay(!autoplay) : setAutoplay(!autoplay))}
         >
           <InfinityIcon size={16} strokeWidth={2.4} />
         </button>
-        <button className={square} aria-label="Playback options" aria-haspopup="menu" onClick={(e) => setAnchor(e.currentTarget)}>
+        <button className={square} aria-label={t.upNext.playbackOptions} aria-haspopup="menu" onClick={(e) => setAnchor(e.currentTarget)}>
           <MoreHorizontal size={16} />
         </button>
         {anchor && (
-          <Menu anchor={anchor} onClose={close} label="Playback options">
-            <MenuHeader>Crossfade</MenuHeader>
+          <Menu anchor={anchor} onClose={close} label={t.upNext.playbackOptions}>
+            <MenuHeader>{t.upNext.crossfade}</MenuHeader>
             {CROSSFADE_CHOICES.map((seconds) => (
               <MenuItem key={seconds} checked={!automix && crossfadeSec === seconds} onSelect={() => (close(), setCrossfade(seconds))}>
-                {seconds === 0 ? 'Off' : `${seconds} seconds`}
+                {seconds === 0 ? t.upNext.off : t.upNext.seconds(seconds)}
               </MenuItem>
             ))}
             <MenuItem checked={automix} onSelect={() => (close(), setAutomix(true))}>
-              Automix
+              {t.upNext.automix}
             </MenuItem>
           </Menu>
         )}
       </div>
-      {playingFrom && <p className="truncate px-5 pb-2 type-callout text-secondary">Playing from {playingFrom}</p>}
+      {playingFrom && <p className="truncate px-5 pb-2 type-callout text-secondary">{t.upNext.playingFrom(playingFrom)}</p>}
 
       {upcoming.length === 0 ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 pb-20 text-center type-callout text-secondary">
-          <p className="type-callout-emphasized">Nothing in Up Next</p>
+          <p className="type-callout-emphasized">{t.upNext.nothingHere}</p>
           <p>
             {autoplay && repeat === 'off' && index >= 0
-              ? 'AutoPlay is finding similar music.'
-              : 'Songs you play next appear here.'}
+              ? t.upNext.autoplayFinding
+              : t.upNext.songsAppear}
           </p>
         </div>
       ) : (
@@ -194,9 +197,9 @@ export function UpNext() {
           {afterAutoplay.length > 0 && (
             <>
               <h4 className="mx-2.5 mt-[18px] mb-0.5 flex items-center gap-1.5 type-callout-emphasized">
-                <InfinityIcon size={14} strokeWidth={2.4} /> AutoPlay
+                <InfinityIcon size={14} strokeWidth={2.4} /> {t.upNext.autoplay}
               </h4>
-              <p className="mx-2.5 mb-2 type-callout text-secondary">Similar music, from YouTube Music’s radio.</p>
+              <p className="mx-2.5 mb-2 type-callout text-secondary">{t.upNext.similarMusic}</p>
               <ol className={list}>{rows(afterAutoplay)}</ol>
             </>
           )}

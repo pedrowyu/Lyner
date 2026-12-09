@@ -20,7 +20,7 @@ export default function SpotifyPage() {
   const connect = useSetSpotifyConnected();
   const retry = useRefreshSpotifyAuth();
 
-  if (extension.state === 'missing') return <NeedsExtension what="your Spotify playlists" />;
+  if (extension.state === 'missing') return <NeedsExtension title="Browse your Spotify playlists with the Lyner extension" />;
   if (auth.state === 'checking') return <PlainSkeleton />;
   if (auth.state === 'unavailable') {
     return (

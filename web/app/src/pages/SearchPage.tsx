@@ -10,31 +10,31 @@ import { TrackMenu } from '@/components/music/TrackMenu';
 import { EmptyState, LoadError, NeedsExtension } from '@/components/music/States';
 import { useCategories, useSearch, useYouTubeReady } from '@/data/music/queries';
 import type { MusicItem, SearchResults, Shelf } from '@/data/music/types';
+import { useT, type LocaleDict } from '@/i18n';
 import { SkeletonBlock, SkeletonLine } from '@/components/Skeleton';
 import { ShelfSkeleton } from '@/skeletons/ShelfSkeleton';
 
-const KIND_LABEL: Record<MusicItem['kind'], string> = {
-  song: 'Song',
-  video: 'Video',
-  album: 'Album',
-  playlist: 'Playlist',
-  'spotify-playlist': 'Spotify Playlist',
-  artist: 'Artist',
-  episode: 'Episode',
-  podcast: 'Podcast',
-  unknown: '',
-};
-
 /** Apple's result shelves, in its order, from results grouped by kind. */
-function shelvesFor(results: SearchResults): Shelf[] {
+function shelvesFor(results: SearchResults, t: LocaleDict): Shelf[] {
+  const kindLabel: Record<MusicItem['kind'], string> = {
+    song: t.search.song,
+    video: t.search.video,
+    album: t.search.album,
+    playlist: t.search.playlist,
+    'spotify-playlist': t.search.spotifyPlaylist,
+    artist: t.search.artist,
+    episode: t.search.episode,
+    podcast: t.search.podcast,
+    unknown: '',
+  };
   const shelf = (title: string, items: MusicItem[], layout: Shelf['layout']): Shelf | null =>
     items.length ? { title, strapline: null, layout, items, seeAll: null } : null;
   return [
-    shelf('Artists', results.artists, 'circle'),
-    shelf('Albums', results.albums, 'square'),
-    shelf('Songs', results.songs, 'tracks'),
-    shelf('Playlists', results.playlists, 'square'),
-    shelf('Videos', results.videos, 'video'),
+    shelf(t.search.artists, results.artists, 'circle'),
+    shelf(t.search.albums, results.albums, 'square'),
+    shelf(t.search.songs, results.songs, 'tracks'),
+    shelf(t.search.playlists, results.playlists, 'square'),
+    shelf(t.search.videos, results.videos, 'video'),
   ].filter((s): s is Shelf => !!s);
 }
 
@@ -53,8 +53,20 @@ const topMenu =
 const topText = 'flex min-w-0 flex-col gap-0.5';
 
 function TopResult({ item }: { item: MusicItem }) {
+  const t = useT();
   const href = hrefFor(item);
   const playable = item.kind === 'song' || item.kind === 'video';
+  const kindLabel: Record<MusicItem['kind'], string> = {
+    song: t.search.song,
+    video: t.search.video,
+    album: t.search.album,
+    playlist: t.search.playlist,
+    'spotify-playlist': t.search.spotifyPlaylist,
+    artist: t.search.artist,
+    episode: t.search.episode,
+    podcast: t.search.podcast,
+    unknown: '',
+  };
   const body = (
     <>
       <div className="w-[90px]">
@@ -63,7 +75,7 @@ function TopResult({ item }: { item: MusicItem }) {
       <div className={playable ? `${topText} pr-9` : topText}>
         <span className="line-clamp-2 type-title-3">{item.title}</span>
         <span className="truncate type-callout text-secondary">
-          {[KIND_LABEL[item.kind], item.kind === 'artist' ? null : item.artists.map((a) => a.name).join(', ')].filter(Boolean).join(' · ')}
+          {[kindLabel[item.kind], item.kind === 'artist' ? null : item.artists.map((a) => a.name).join(', ')].filter(Boolean).join(' · ')}
         </span>
       </div>
     </>
@@ -108,19 +120,20 @@ function ResultsSkeleton() {
 }
 
 function Results({ query }: { query: string }) {
+  const t = useT();
   const search = useSearch(query);
   if (search.isError) return <LoadError error={search.error} onRetry={() => void search.refetch()} />;
   if (!search.data) return <ResultsSkeleton />;
   const results = search.data;
-  const shelves = shelvesFor(results);
+  const shelves = shelvesFor(results, t);
   if (!results.top.length && !shelves.length) {
-    return <EmptyState title="No Results" detail={`Try a new search for something other than “${query}”.`} />;
+    return <EmptyState title={t.search.noResults} detail={t.search.noResultsDetail(query)} />;
   }
   return (
     <>
       {results.top.length > 0 && (
-        <section aria-label="Top Results">
-          <h2 className={sectionTitle}>Top Results</h2>
+        <section aria-label={t.search.topResults}>
+          <h2 className={sectionTitle}>{t.search.topResults}</h2>
           <div className={topGrid}>
             {results.top.map((item) => (
               <TopResult key={item.id} item={item} />
@@ -134,6 +147,7 @@ function Results({ query }: { query: string }) {
 }
 
 function Landing() {
+  const t = useT();
   const categories = useCategories();
   if (categories.isError) return <LoadError error={categories.error} onRetry={() => void categories.refetch()} />;
   if (!categories.data) {
@@ -145,11 +159,12 @@ function Landing() {
       </div>
     );
   }
-  return <CategoryTiles groups={categories.data.map((g) => ({ ...g, title: g.title || 'Browse Categories' }))} />;
+  return <CategoryTiles groups={categories.data.map((g) => ({ ...g, title: g.title || t.search.browseCategories }))} />;
 }
 
 /** Search (report §6): a sticky bar with the field, then categories or grouped results. */
 export default function SearchPage() {
+  const t = useT();
   const { missing } = useYouTubeReady();
   const [params, setParams] = useSearchParams();
   const query = params.get('q') ?? '';
@@ -164,7 +179,7 @@ export default function SearchPage() {
       <div className="sticky top-0 z-[calc(var(--z-default)+5)] flex justify-center px-(--body-gutter) py-3 before:absolute before:inset-0 before:-z-1 before:bg-header-material before:[backdrop-filter:saturate(180%)_blur(20px)]">
         <SearchField initial={query} onSearch={(q) => setParams(q ? { q } : {})} />
       </div>
-      {missing ? <NeedsExtension what="and search YouTube Music" /> : query ? <Results query={query} /> : <Landing />}
+      {missing ? <NeedsExtension title={t.states.browseAndSearchYt} /> : query ? <Results query={query} /> : <Landing />}
     </>
   );
 }
