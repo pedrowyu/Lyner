@@ -48,6 +48,37 @@ function Avatar({ src, name, size }: { src: string; name: string; size: number }
 }
 
 /**
+ * A public playlist's cover. The cover URL the server stores is a YouTube
+ * `studio_square_thumbnail` whose signed `rs=` token expires, so the image
+ * 404s (verified live); a failed load falls back to the same initial tile
+ * the avatar uses, so the row never renders blank.
+ */
+function PlaylistCover({ cover, title }: { cover: string; title: string }) {
+  const [failed, setFailed] = useState(false);
+  if (!cover || failed) {
+    return (
+      <span
+        className="grid size-14 flex-none place-items-center rounded-[8px] bg-key text-white type-title-2-emphasized"
+        aria-hidden="true"
+      >
+        {title.slice(0, 1).toUpperCase()}
+      </span>
+    );
+  }
+  return (
+    <img
+      src={cover}
+      alt=""
+      width={56}
+      height={56}
+      className="rounded-[8px] object-cover"
+      referrerPolicy="no-referrer"
+      onError={() => setFailed(true)}
+    />
+  );
+}
+
+/**
  * Lyner profiles, the way the Android app draws them: a banner, the photo
  * over its edge, the name and @handle, a bio, followers and following, and
  * the playlists chosen to be public. Signed in with the Google account;
@@ -262,6 +293,7 @@ export default function ProfilePage() {
           onSignIn={() => navigate('/profile')}
           onCopyLink={() => void copyLink()}
           onSignOut={() => void signOutHere()}
+          onOpenPlaylist={(id) => navigate(`/playlist/${encodeURIComponent(id)}`)}
         />
       ) : null}
     </div>
@@ -353,6 +385,7 @@ function ProfileView({
   onSignIn,
   onCopyLink,
   onSignOut,
+  onOpenPlaylist,
 }: {
   view: ProfileView;
   mine: boolean;
@@ -366,6 +399,7 @@ function ProfileView({
   onSignIn: () => void;
   onCopyLink: () => void;
   onSignOut: () => void;
+  onOpenPlaylist: (id: string) => void;
 }) {
   const t = useT();
   const shown = view.handle ?? '';
@@ -464,16 +498,18 @@ function ProfileView({
         ) : (
           <ul className="mt-2">
             {view.playlists.map((p) => (
-              <li key={p.id} className="flex items-center gap-3 py-2">
-                {p.cover ? (
-                  <img src={p.cover} alt="" width={56} height={56} className="rounded-[8px] object-cover" referrerPolicy="no-referrer" />
-                ) : (
-                  <span className="size-14 rounded-[8px] bg-quinary" aria-hidden="true" />
-                )}
-                <div className="min-w-0">
-                  <p className="truncate type-body-emphasized">{p.title}</p>
-                  <p className="type-callout text-secondary">{t.profile.songs(p.count)}</p>
-                </div>
+              <li key={p.id}>
+                <button
+                  type="button"
+                  className="flex w-full items-center gap-3 rounded-[8px] py-2 text-left hover:bg-quinary"
+                  onClick={() => onOpenPlaylist(p.id)}
+                >
+                  <PlaylistCover cover={p.cover} title={p.title} />
+                  <div className="min-w-0">
+                    <p className="truncate type-body-emphasized">{p.title}</p>
+                    <p className="type-callout text-secondary">{t.profile.songs(p.count)}</p>
+                  </div>
+                </button>
               </li>
             ))}
           </ul>
