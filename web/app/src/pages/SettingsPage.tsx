@@ -1,4 +1,4 @@
-import { ChevronRight, Users } from 'lucide-react';
+import { ChevronRight, HardDrive, Users } from 'lucide-react';
 import { lazy, Suspense, useState, type ComponentType, type ReactNode } from 'react';
 import { MdOutlineExtension } from 'react-icons/md';
 import { SiApplemusic, SiDiscord, SiSpotify, SiYoutubemusic } from 'react-icons/si';
@@ -7,6 +7,7 @@ import { PrefetchLink } from '@/components/PrefetchLink';
 import { useDiscord } from '@/extension/useDiscord';
 import { useExtension } from '@/extension/useExtension';
 import { useYtAuth } from '@/extension/useYtAuth';
+import { useBackup } from '@/data/backup/sync';
 import { SUPPORTED_LOCALES, useLocale, useT, type LocaleCode, type LocaleDict } from '@/i18n';
 import { useParty } from '@/party/useParty';
 import { useHistorySettings } from '@/playback/historyReporting';
@@ -68,6 +69,7 @@ export default function SettingsPage() {
   const showNerdStats = usePlayer((s) => s.showNerdStats);
   const shareHistory = useHistorySettings((s) => s.share);
   const setShareHistory = useHistorySettings((s) => s.setShare);
+  const backupAccount = useBackup((s) => s.settings.account);
   const { setAutoplay, setCrossfade, setAutomix, setAutomixBars, setShowNerdStats } = usePlayer.getState();
   const [lyrics, setLyrics] = useState(false);
   const present = extension.state === 'present';
@@ -144,6 +146,16 @@ export default function SettingsPage() {
           <AppleMusicToggles />
         </section>
         <p className={settingsUi.footer}>{t.settings.appleMusicDetail}</p>
+
+        <h2 className={settingsUi.sectionHeader}>{t.backup.title}</h2>
+        <section className={settingsUi.group}>
+          <LinkRow
+            to="/settings/backup"
+            icon={<Glyph Icon={HardDrive} color="#6d28d9" />}
+            title={t.backup.title}
+            value={backupAccount ? backupAccount.email : t.backup.notConnected}
+          />
+        </section>
 
         <h2 className={settingsUi.sectionHeader}>{t.settings.listenTogether}</h2>
         <section className={settingsUi.group}>

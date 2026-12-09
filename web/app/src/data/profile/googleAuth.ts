@@ -34,6 +34,8 @@ interface GsiOauth2 {
     scope: string;
     callback: (response: TokenResponse) => void;
   }) => TokenClient;
+  /** Withdraws the grant behind a token. */
+  revoke: (token: string, done?: () => void) => void;
 }
 
 declare global {
