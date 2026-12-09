@@ -19,18 +19,25 @@ import {
   useSpotifyAuth,
   type SpotifyAuthStatus,
 } from '@/extension/useSpotifyAuth';
+import { useT, type LocaleDict } from '@/i18n';
 import { settingsUi } from './settingsStyles';
 import { Select } from '@/components/Select';
 
 /** Allowed, or an Allow button that opens the extension's permission page. */
 function HostAccessValue({ access, request }: ReturnType<typeof useHostAccess>) {
-  const text = { checking: 'Checking…', unavailable: 'Needs the extension', granted: 'Allowed', needed: 'Not allowed' }[access];
+  const t = useT();
+  const text = {
+    checking: t.settings.checking,
+    unavailable: t.settings.needsExtension,
+    granted: t.settings.allowed,
+    needed: t.settings.notAllowed,
+  }[access];
   return (
     <span className={settingsUi.value}>
       <span>{text}</span>
       {access === 'needed' && (
         <button className={settingsUi.inlineButton} onClick={request}>
-          Allow
+          {t.settings.allow}
         </button>
       )}
     </span>
@@ -44,18 +51,19 @@ export function AppleMusicIntegration() {
 
 /** The Apple Music section's switches. Neither needs an Apple Music account. */
 export function AppleMusicToggles() {
+  const t = useT();
   const { artistArt, motion, setArtistArt, setMotion } = useAppleSettings();
   return (
     <>
       <Toggle
-        label="Artist Art"
-        detail="Artist pages take Apple Music’s photo, logo and colour."
+        label={t.settings.artistArt}
+        detail={t.settings.artistArtDetail}
         checked={artistArt}
         onChange={setArtistArt}
       />
       <Toggle
-        label="Animated Artwork"
-        detail="Apple Music’s moving covers in the full-screen player and on album pages. Not on metered connections or with reduced motion."
+        label={t.settings.animatedArtwork}
+        detail={t.settings.animatedArtworkDetail}
         checked={motion}
         onChange={setMotion}
       />
@@ -73,21 +81,22 @@ export function LyricSourcesAccess() {
 
 /** The Spotify row's words and button (SpotifyLibraryScreen's states). */
 export function SpotifyIntegration() {
+  const t = useT();
   const auth = useSpotifyAuth();
   const connect = useSetSpotifyConnected();
   const retry = useRefreshSpotifyAuth();
-  if (auth.state !== 'ready') return <span className={settingsUi.value}>{spotifyText(auth)}</span>;
+  if (auth.state !== 'ready') return <span className={settingsUi.value}>{spotifyText(auth, t)}</span>;
   const { browserSignedIn, connected, signedIn } = auth.auth;
   const action = !browserSignedIn
-    ? { label: 'Sign In', run: openSpotifySignIn }
+    ? { label: t.settings.signIn, run: openSpotifySignIn }
     : !connected
-      ? { label: 'Connect', run: () => connect.mutate(true) }
+      ? { label: t.settings.connect, run: () => connect.mutate(true) }
       : !signedIn
-        ? { label: 'Retry', run: () => retry.mutate() }
-        : { label: 'Disconnect', run: () => connect.mutate(false) };
+        ? { label: t.settings.retry, run: () => retry.mutate() }
+        : { label: t.settings.disconnect, run: () => connect.mutate(false) };
   return (
     <span className={settingsUi.value}>
-      <span title={auth.auth.problem ?? undefined}>{spotifyText(auth)}</span>
+      <span title={auth.auth.problem ?? undefined}>{spotifyText(auth, t)}</span>
       <button className={settingsUi.inlineButton} onClick={action.run} disabled={connect.isPending || retry.isPending}>
         {action.label}
       </button>
@@ -95,20 +104,21 @@ export function SpotifyIntegration() {
   );
 }
 
-function spotifyText(auth: SpotifyAuthStatus): string {
-  if (auth.state === 'checking') return 'Checking…';
-  if (auth.state === 'unavailable') return 'Not available in this version yet';
+function spotifyText(auth: SpotifyAuthStatus, t: LocaleDict): string {
+  if (auth.state === 'checking') return t.settings.checking;
+  if (auth.state === 'unavailable') return t.settings.notAvailableYet;
   const { browserSignedIn, connected, signedIn, user } = auth.auth;
-  if (!browserSignedIn) return 'Not signed in in this browser';
-  if (!connected) return 'Disconnected';
-  return signedIn ? `Signed in as ${user?.name ?? 'your account'}` : 'Couldn’t read your account';
+  if (!browserSignedIn) return t.settings.notSignedInBrowser;
+  if (!connected) return t.settings.disconnected;
+  return signedIn ? t.settings.signedInAs(user?.name ?? t.settings.yourAccount) : t.settings.couldntReadAccount;
 }
 
 export function DiscordIntegration() {
+  const t = useT();
   const status = useDiscord();
   const connect = useDiscordConnect();
   const disconnect = useDiscordDisconnect();
-  const text = discordText(status);
+  const text = discordText(status, t);
   if (status.state !== 'ready' || !status.discord.available) return <span className={settingsUi.value}>{text}</span>;
   const connected = status.discord.connected;
   return (
@@ -119,23 +129,23 @@ export function DiscordIntegration() {
         onClick={() => (connected ? disconnect.mutate() : connect.mutate())}
         disabled={connect.isPending || disconnect.isPending}
       >
-        {connected ? 'Disconnect' : 'Connect'}
+        {connected ? t.settings.disconnect : t.settings.connect}
       </button>
     </span>
   );
 }
 
-function discordText(status: DiscordStatus): string {
-  if (status.state === 'checking') return 'Checking…';
-  if (status.state === 'unavailable') return 'Not in this build of the extension';
+function discordText(status: DiscordStatus, t: LocaleDict): string {
+  if (status.state === 'checking') return t.settings.checking;
+  if (status.state === 'unavailable') return t.settings.notInBuild;
   const { available, connected, enabled, user, gateway, problem } = status.discord;
-  if (!available) return 'Not in this build of the extension';
-  if (!connected || !user) return 'Not connected';
-  if (!enabled) return `${user.name} · presence off`;
-  if (gateway === 'error') return problem ?? 'Couldn’t connect';
-  if (gateway === 'ready') return `${user.name} · showing what you play`;
-  if (gateway === 'connecting') return `${user.name} · connecting…`;
-  return `${user.name} · on`;
+  if (!available) return t.settings.notInBuild;
+  if (!connected || !user) return t.settings.notConnected;
+  if (!enabled) return t.settings.presenceOff(user.name);
+  if (gateway === 'error') return problem ?? t.settings.couldntConnect;
+  if (gateway === 'ready') return t.settings.showingWhatYouPlay(user.name);
+  if (gateway === 'connecting') return t.settings.connecting(user.name);
+  return t.settings.on(user.name);
 }
 
 export function Toggle({ label, detail, checked, onChange }: { label: string; detail?: string; checked: boolean; onChange: (on: boolean) => void }) {
@@ -152,59 +162,59 @@ export function Toggle({ label, detail, checked, onChange }: { label: string; de
 
 /** Spotify Canvas behind the lyrics; only offered once signed in to Spotify. */
 export function CanvasToggle() {
+  const t = useT();
   const auth = useSpotifyAuth();
   const canvas = useSpotifySettings((s) => s.canvas);
   const setCanvas = useSpotifySettings((s) => s.setCanvas);
   if (auth.state !== 'ready' || !auth.auth.signedIn) return null;
   return (
     <Toggle
-      label="Spotify Canvas"
-      detail="Spotify’s looping clip behind the lyrics. Not on metered connections or with reduced motion."
+      label={t.settings.spotifyCanvas}
+      detail={t.settings.spotifyCanvasDetail}
       checked={canvas}
       onChange={setCanvas}
     />
   );
 }
 
-const ACTIVITY_TYPES: { value: DiscordPresenceOptions['activityType']; label: string }[] = [
-  { value: 'listening', label: 'Listening to' },
-  { value: 'playing', label: 'Playing' },
-  { value: 'watching', label: 'Watching' },
-  { value: 'competing', label: 'Competing in' },
-];
-
-const STATUSES: { value: DiscordPresenceOptions['status']; label: string }[] = [
-  { value: 'online', label: 'Online' },
-  { value: 'idle', label: 'Idle' },
-  { value: 'dnd', label: 'Do Not Disturb' },
-  { value: 'invisible', label: 'Invisible' },
-];
-
 /** Discord presence (prompt §7.3): opt-in, with the one-line warning, then how the card reads. */
 export function DiscordSettings() {
+  const t = useT();
   const status = useDiscord();
   const setEnabled = useDiscordEnabled();
   const options = useDiscordOptions((s) => s.options);
   const set = useDiscordOptions((s) => s.set);
   if (status.state !== 'ready' || !status.discord.available || !status.discord.connected) return null;
   const on = status.discord.enabled;
+  const activityTypes: { value: DiscordPresenceOptions['activityType']; label: string }[] = [
+    { value: 'listening', label: t.settings.listeningTo },
+    { value: 'playing', label: t.settings.playing },
+    { value: 'watching', label: t.settings.watching },
+    { value: 'competing', label: t.settings.competingIn },
+  ];
+  const statuses: { value: DiscordPresenceOptions['status']; label: string }[] = [
+    { value: 'online', label: t.settings.online },
+    { value: 'idle', label: t.settings.idle },
+    { value: 'dnd', label: t.settings.dnd },
+    { value: 'invisible', label: t.settings.invisible },
+  ];
   return (
     <>
       <section className={settingsUi.group}>
-        <Toggle label="Show what you’re playing" checked={on} onChange={(v) => setEnabled.mutate(v)} />
+        <Toggle label={t.settings.showWhatYouPlay} checked={on} onChange={(v) => setEnabled.mutate(v)} />
         {on && (
           <>
             <label className={settingsUi.controlRow}>
-              <span>Activity</span>
+              <span>{t.settings.activity}</span>
               <Select
-                label="Activity"
+                label={t.settings.activity}
                 value={options.activityType}
-                options={ACTIVITY_TYPES}
+                options={activityTypes}
                 onChange={(activityType) => set({ activityType })}
               />
             </label>
             <label className={settingsUi.controlRow}>
-              <span>Name</span>
+              <span>{t.settings.name}</span>
               <input
                 className={settingsUi.input}
                 placeholder="Lyner"
@@ -213,34 +223,34 @@ export function DiscordSettings() {
               />
             </label>
             <label className={settingsUi.controlRow}>
-              <span>Status</span>
-              <Select label="Status" value={options.status} options={STATUSES} onChange={(status) => set({ status })} />
+              <span>{t.settings.status}</span>
+              <Select label={t.settings.status} value={options.status} options={statuses} onChange={(status) => set({ status })} />
             </label>
             <Toggle
-              label="Lead with the song"
-              detail="Member lists show the song title instead of the artist."
+              label={t.settings.leadWithSong}
+              detail={t.settings.leadWithSongDetail}
               checked={options.useDetails}
               onChange={(v) => set({ useDetails: v })}
             />
-            <Toggle label="Listen button" checked={options.button1Visible} onChange={(v) => set({ button1Visible: v })} />
+            <Toggle label={t.settings.listenButton} checked={options.button1Visible} onChange={(v) => set({ button1Visible: v })} />
             {options.button1Visible && (
               <label className={settingsUi.controlRow}>
-                <span>Listen button text</span>
+                <span>{t.settings.listenButtonText}</span>
                 <input
                   className={settingsUi.input}
-                  placeholder="Listen on YouTube Music"
+                  placeholder={t.settings.listenButtonPlaceholder}
                   value={options.button1Text}
                   onChange={(e) => set({ button1Text: e.currentTarget.value })}
                 />
               </label>
             )}
-            <Toggle label="Lyner button" checked={options.button2Visible} onChange={(v) => set({ button2Visible: v })} />
+            <Toggle label={t.settings.lynerButton} checked={options.button2Visible} onChange={(v) => set({ button2Visible: v })} />
             {options.button2Visible && (
               <label className={settingsUi.controlRow}>
-                <span>Lyner button text</span>
+                <span>{t.settings.lynerButtonText}</span>
                 <input
                   className={settingsUi.input}
-                  placeholder="Visit Lyner"
+                  placeholder={t.settings.lynerButtonPlaceholder}
                   value={options.button2Text}
                   onChange={(e) => set({ button2Text: e.currentTarget.value })}
                 />
@@ -249,10 +259,7 @@ export function DiscordSettings() {
           </>
         )}
       </section>
-      <p className={settingsUi.footer}>
-        This uses your Discord account’s own token, which Discord’s terms don’t allow. Button text can use {'{song_name}'},{' '}
-        {'{artist_name}'} and {'{album_name}'}.
-      </p>
+      <p className={settingsUi.footer}>{t.settings.tokenWarning}</p>
     </>
   );
 }

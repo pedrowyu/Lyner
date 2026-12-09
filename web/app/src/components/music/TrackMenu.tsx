@@ -9,31 +9,33 @@ import {
   useSignedIn,
 } from '@/data/music/queries';
 import type { Track } from '@/data/music/types';
+import { useT } from '@/i18n';
 import { usePlayer } from '@/state/player';
 
 function PlaylistChoices({ videoId, onDone, onBack }: { videoId: string; onDone: () => void; onBack: () => void }) {
+  const t = useT();
   const options = usePlaylistOptions(videoId, true);
   const add = useAddToPlaylist();
   return (
     <>
       <MenuItem icon={<ChevronLeft size={14} />} onSelect={onBack}>
-        Back
+        {t.trackMenu.back}
       </MenuItem>
       <MenuSeparator />
-      <MenuHeader>Add to Playlist</MenuHeader>
+      <MenuHeader>{t.trackMenu.addToPlaylist}</MenuHeader>
       {options.isPending && (
         <MenuItem disabled onSelect={() => {}}>
-          Loading…
+          {t.trackMenu.loading}
         </MenuItem>
       )}
       {options.isError && (
         <MenuItem disabled onSelect={() => {}}>
-          Couldn’t load your playlists
+          {t.trackMenu.couldntLoadPlaylists}
         </MenuItem>
       )}
       {options.data?.length === 0 && (
         <MenuItem disabled onSelect={() => {}}>
-          No playlists yet
+          {t.trackMenu.noPlaylistsYet}
         </MenuItem>
       )}
       {options.data?.map((option) => (
@@ -53,6 +55,7 @@ function PlaylistChoices({ videoId, onDone, onBack }: { videoId: string; onDone:
 
 /** Favorite and Add to Playlist: the account's actions, signed in only. */
 function AccountItems({ track, onClose, onPlaylists }: { track: Track; onClose: () => void; onPlaylists: () => void }) {
+  const t = useT();
   const status = useLikeStatus(track.videoId);
   const setLiked = useSetLiked();
   const liked = status.data === 'LIKE';
@@ -67,16 +70,17 @@ function AccountItems({ track, onClose, onPlaylists }: { track: Track; onClose: 
           onClose();
         }}
       >
-        {liked ? 'Unfavorite' : 'Favorite'}
+        {liked ? t.trackMenu.unfavorite : t.trackMenu.favorite}
       </MenuItem>
       <MenuItem icon={<ListPlus size={15} />} trailing={<ChevronRight size={14} />} onSelect={onPlaylists}>
-        Add to Playlist
+        {t.trackMenu.addToPlaylist}
       </MenuItem>
     </>
   );
 }
 
 function TrackMenuItems({ track, onClose }: { track: Track; onClose: () => void }) {
+  const t = useT();
   const [view, setView] = useState<'main' | 'playlists'>('main');
   const signedIn = useSignedIn();
   if (view === 'playlists') {
@@ -86,10 +90,10 @@ function TrackMenuItems({ track, onClose }: { track: Track; onClose: () => void 
   return (
     <>
       <MenuItem icon={<ListStart size={15} />} onSelect={() => (onClose(), playNext([track]))}>
-        Play Next
+        {t.trackMenu.playNext}
       </MenuItem>
       <MenuItem icon={<ListEnd size={15} />} onSelect={() => (onClose(), addToQueue([track]))}>
-        Add to Queue
+        {t.trackMenu.addToQueue}
       </MenuItem>
       {signedIn && <AccountItems track={track} onClose={onClose} onPlaylists={() => setView('playlists')} />}
     </>
@@ -118,11 +122,12 @@ export function TrackMenu({
   useEffect(() => {
     onOpenChange?.(anchor !== null);
   }, [anchor, onOpenChange]);
+  const t = useT();
   return (
     <>
       <button
         className={className}
-        aria-label={`More options for ${track.title}`}
+        aria-label={t.trackMenu.moreOptions(track.title)}
         aria-haspopup="menu"
         aria-expanded={anchor !== null}
         data-open={anchor !== null || undefined}

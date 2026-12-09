@@ -8,6 +8,7 @@ import { Outlet } from 'react-router';
 import { PrefetchLink } from '@/components/PrefetchLink';
 import { config } from '@/config';
 import { useExtension } from '@/extension/useExtension';
+import { useT } from '@/i18n';
 import { isMobileBrowser } from '@/lib/platform';
 import { useUi } from '@/state/ui';
 import { useKeyboardShortcuts } from './useKeyboardShortcuts';
@@ -27,6 +28,7 @@ const FullScreenPlayer = lazy(() => import('./FullScreenPlayer').then((m) => ({ 
  * player pill, the side panel, and the bottom band when there is one.
  */
 export function AppShell() {
+  const t = useT();
   useKeyboardShortcuts();
   useDiscordPresence();
   // Listen Together: pick a party back up after a reload, and keep the player in step with it.
@@ -47,11 +49,11 @@ export function AppShell() {
   if (mobile) {
     banner = (
       <Banner
-        title="Lyner is better in the app."
-        detail="Phone browsers can’t run the Lyner extension. The Android app has everything."
+        title={t.banner.appTitle}
+        detail={t.banner.appDetail}
         action={
           <a className={bannerButtonClass} href={config.androidAppUrl} target="_blank" rel="noreferrer">
-            Get the App
+            {t.banner.getApp}
           </a>
         }
       />
@@ -59,11 +61,11 @@ export function AppShell() {
   } else if (extension.state === 'missing' && !bannerDismissed) {
     banner = (
       <Banner
-        title="Play YouTube Music with the Lyner extension."
-        detail="Playback, YouTube Music sign-in, Spotify and Discord need the extension. Addons and lyrics work without it."
+        title={t.banner.extTitle}
+        detail={t.banner.extDetail}
         action={
           <PrefetchLink className={bannerButtonClass} to="/extension">
-            Get the Extension
+            {t.banner.getExtension}
           </PrefetchLink>
         }
         onDismiss={dismissBanner}

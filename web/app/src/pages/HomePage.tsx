@@ -4,12 +4,14 @@ import { Shelves, TrackShelf } from '@/components/music/ShelfView';
 import { LoadError, LoadMoreError, NeedsExtension } from '@/components/music/States';
 import { useHome, useLibrary, useYouTubeReady } from '@/data/music/queries';
 import type { Track } from '@/data/music/types';
+import { useT } from '@/i18n';
 import { HomeSkeleton } from '@/skeletons/PageSkeletons';
 import { ShelfSkeleton } from '@/skeletons/ShelfSkeleton';
 
+// YouTube's own shelf title, which the feed carries in English: matching
+// only, never shown. The shown title comes from the dictionary.
 const RECENT_TITLE = 'Recently Played';
 const RECENT_LIMIT = 20;
-const RECENT_SOURCE = { title: RECENT_TITLE, type: 'home' as const };
 
 /**
  * The account's listening history, newest first, one row per song
@@ -25,10 +27,12 @@ function useRecentlyPlayed(): Track[] {
 
 /** YouTube Music's home feed, as Apple's Home: shelf after shelf, more as you scroll. */
 export default function HomePage() {
+  const t = useT();
   const { missing } = useYouTubeReady();
   const home = useHome();
   const recent = useRecentlyPlayed();
   const sentinel = useRef<HTMLDivElement>(null);
+  const recentSource = { title: t.library.recent, type: 'home' as const };
 
   // Loads the next shelves before the bottom comes into view; after a failed
   // page it waits for Try Again rather than retrying on every scroll.
@@ -48,7 +52,7 @@ export default function HomePage() {
   if (missing) {
     return (
       <>
-        <PageHeader title="Home" />
+        <PageHeader title={t.home.title} />
         <NeedsExtension />
       </>
     );
@@ -57,7 +61,7 @@ export default function HomePage() {
   if (home.isError && !home.data) {
     return (
       <>
-        <PageHeader title="Home" />
+        <PageHeader title={t.home.title} />
         <LoadError error={home.error} onRetry={() => void home.refetch()} />
       </>
     );
@@ -70,8 +74,8 @@ export default function HomePage() {
     .filter((shelf) => !(recent.length > 0 && shelf.title.trim().toLowerCase() === RECENT_TITLE.toLowerCase()));
   return (
     <>
-      <PageHeader title="Home" />
-      {recent.length > 0 && <TrackShelf title={RECENT_TITLE} to="/library/recent" tracks={recent} source={RECENT_SOURCE} />}
+      <PageHeader title={t.home.title} />
+      {recent.length > 0 && <TrackShelf title={t.library.recent} to="/library/recent" tracks={recent} source={recentSource} />}
       <Shelves shelves={shelves} />
       <div ref={sentinel} />
       {home.isFetchingNextPage && <ShelfSkeleton kind="square" />}

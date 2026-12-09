@@ -4,6 +4,7 @@ import { Check, ChevronDown, Loader2, Minus, Settings2 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useCanvas } from '@/data/spotify/canvas';
 import { getBridge } from '@/extension/bridge';
+import { useT } from '@/i18n';
 import { Menu, MenuHeader, MenuItem, MenuSeparator } from '@/components/Menu';
 import { LyricClock } from '@/lyrics/clock';
 import { onUngrantedChange, ungrantedOrigins } from '@/lyrics/http';
@@ -238,6 +239,7 @@ const NO_STATES: Partial<Record<LyricsSourceId, SourceState>> = {};
 
 /** The provider picker: which provider these lyrics are from, and the others' answers for this track. */
 function ProviderPicker({ current, full }: { current: LyricsSourceId | null; full: boolean }) {
+  const t = useT();
   const videoId = usePlayer((s) => s.nowPlaying?.videoId ?? '');
   const states = useLyricsUi((s) => s.states[videoId]) ?? NO_STATES;
   const picked = useLyricsUi((s) => s.picked[videoId]);
@@ -245,7 +247,7 @@ function ProviderPicker({ current, full }: { current: LyricsSourceId | null; ful
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const [settings, setSettings] = useState(false);
   const close = useCallback(() => setAnchor(null), []);
-  const label = current ? sourceById(current)?.label : 'Lyrics';
+  const label = current ? sourceById(current)?.label : t.lyrics.title;
 
   return (
     // In full screen the picker sits quietly above the lines, shown on hover.
@@ -266,18 +268,18 @@ function ProviderPicker({ current, full }: { current: LyricsSourceId | null; ful
       </button>
       <button
         className="grid size-7 place-items-center rounded-[8px] text-secondary hover:bg-quinary"
-        aria-label="Lyric settings"
+        aria-label={t.lyrics.settingsTitle}
         onClick={() => setSettings(true)}
       >
         <Settings2 size={16} />
       </button>
       {anchor && (
-        <Menu anchor={anchor} placement="below-end" onClose={close} label="Lyrics provider">
+        <Menu anchor={anchor} placement="below-end" onClose={close} label={t.lyrics.provider}>
           <MenuItem checked={!picked} onSelect={() => (close(), pick(videoId, null))}>
-            Best available
+            {t.lyrics.bestAvailable}
           </MenuItem>
           <MenuSeparator />
-          <MenuHeader>Providers</MenuHeader>
+          <MenuHeader>{t.lyrics.providers}</MenuHeader>
           {enabledSources().map((id) => {
             const state = states[id];
             return (
@@ -300,7 +302,7 @@ function ProviderPicker({ current, full }: { current: LyricsSourceId | null; ful
             );
           })}
           <MenuSeparator />
-          <MenuItem onSelect={() => (close(), setSettings(true))}>Lyric Settings…</MenuItem>
+          <MenuItem onSelect={() => (close(), setSettings(true))}>{t.lyrics.settings}</MenuItem>
         </Menu>
       )}
       {settings && <LyricsSettings onClose={() => setSettings(false)} />}
@@ -309,19 +311,17 @@ function ProviderPicker({ current, full }: { current: LyricsSourceId | null; ful
 }
 
 function PermissionNotice({ origins }: { origins: string[] }) {
+  const t = useT();
   const names = origins.map((o) => new URL(o).host.replace(/^www\./, ''));
   return (
     <div className="mx-4 my-1.5 flex items-center gap-2.5 rounded-[10px] bg-quinary px-2.5 py-2 type-callout text-secondary">
-      <span>
-        {names.slice(0, 2).join(', ')}
-        {names.length > 2 ? ` and ${names.length - 2} more` : ''} need the extension’s permission.
-      </span>
+      <span>{t.lyrics.permissionNeed(names.slice(0, 2).join(', '), Math.max(0, names.length - 2))}</span>
       <button
         className="flex-none type-callout-emphasized text-key"
         // The notice stays until the extension confirms the grant (checked when this tab comes back).
         onClick={() => void getBridge()?.call('lyrics.requestPermissions', { origins })}
       >
-        Allow
+        {t.lyrics.allow}
       </button>
     </div>
   );
@@ -376,6 +376,7 @@ const fullSizes =
  * lines are larger and the player's mesh stands in for the Canvas.
  */
 export function LyricsPanel({ variant = 'panel' }: { variant?: 'panel' | 'full' }) {
+  const t = useT();
   const lyrics = useLyrics();
   const hasTrack = usePlayer((s) => s.nowPlaying !== null);
   const videoId = usePlayer((s) => s.nowPlaying?.videoId ?? '');
@@ -400,8 +401,8 @@ export function LyricsPanel({ variant = 'panel' }: { variant?: 'panel' | 'full' 
       {ungranted.length > 0 && !result && !lyrics.isFetching && <PermissionNotice origins={ungranted} />}
       {!hasTrack ? (
         <div className={empty}>
-          <p className={emptyTitle}>No lyrics available</p>
-          <p>Play a song to see its lyrics here.</p>
+          <p className={emptyTitle}>{t.lyrics.noLyrics}</p>
+          <p>{t.lyrics.playSong}</p>
         </div>
       ) : (lyrics.isPending && lyrics.fetchStatus !== 'idle') || (result && !fontReady) ? (
         <div className={empty}>
@@ -411,13 +412,13 @@ export function LyricsPanel({ variant = 'panel' }: { variant?: 'panel' | 'full' 
         <LyricsView ttml={result.ttml} full={full} />
       ) : picked ? (
         <div className={empty}>
-          <p className={emptyTitle}>Not on {sourceById(picked)?.label ?? 'this provider'}</p>
-          <p>This provider hasn’t got this song. Pick another, or Best available, in the list above.</p>
+          <p className={emptyTitle}>{t.lyrics.notOn(sourceById(picked)?.label ?? t.lyrics.provider)}</p>
+          <p>{t.lyrics.providerHasntGot}</p>
         </div>
       ) : (
         <div className={empty}>
-          <p className={emptyTitle}>No lyrics available</p>
-          <p>None of the lyric providers has this song. Try another in the list above.</p>
+          <p className={emptyTitle}>{t.lyrics.noLyrics}</p>
+          <p>{t.lyrics.noneHas}</p>
         </div>
       )}
     </div>
