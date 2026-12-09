@@ -1,4 +1,4 @@
-import { ArrowUpRight, ListMusic, Settings, UserRound } from 'lucide-react';
+import { ArrowUpRight, Bell, ListMusic, MessageCircle, Settings, UserRound, Users } from 'lucide-react';
 import { MdOutlineExtension } from 'react-icons/md';
 import { PrefetchLink, PrefetchNavLink } from '@/components/PrefetchLink';
 import { LogoMark } from '@/components/icons/LogoMark';
@@ -18,6 +18,8 @@ import { hrefFor } from '@/components/music/links';
 import { config } from '@/config';
 import { libraryTitle, type LibrarySection } from '@/data/music/library';
 import { useLibraryPlaylists, useSignedIn } from '@/data/music/queries';
+import { useUnreadMessages } from '@/data/profile/social';
+import { useProfile } from '@/data/profile/store';
 import { useSpotifyPlaylists } from '@/data/spotify/queries';
 import { useExtensionUpdate } from '@/extension/useExtensionUpdate';
 import { useSpotifySignedIn } from '@/extension/useSpotifyAuth';
@@ -29,6 +31,8 @@ interface NavItem {
   to: string;
   label: string;
   Icon: (props: NavIconProps) => React.ReactNode;
+  /** Unread count shown as a badge, when above zero. */
+  badge?: number;
 }
 
 const LIBRARY_ICONS: Record<Exclude<LibrarySection, 'playlists'>, NavItem['Icon']> = {
@@ -52,11 +56,16 @@ const list = 'flex flex-col';
 function NavList({ items, onNavigate }: { items: NavItem[]; onNavigate: () => void }) {
   return (
     <ul className={list}>
-      {items.map(({ to, label, Icon }) => (
+      {items.map(({ to, label, Icon, badge }) => (
         <li key={to}>
           <PrefetchNavLink to={to} className={item} onClick={onNavigate}>
             <Icon size={24} className={icon} />
             <span className={navLabel}>{label}</span>
+            {badge != null && badge > 0 && (
+              <span className="ml-auto grid min-w-6 place-items-center rounded-full bg-key px-2 py-0.5 type-subhead-emphasized text-white">
+                {badge}
+              </span>
+            )}
           </PrefetchNavLink>
         </li>
       ))}
@@ -135,12 +144,27 @@ export function Sidebar() {
   const update = useExtensionUpdate();
   const signedIn = useSignedIn();
   const spotifySignedIn = useSpotifySignedIn();
+  const profileSignedIn = useProfile((s) => s.account !== null);
+  const unreadMessages = useUnreadMessages();
   const close = () => setDrawerOpen(false);
   const primary: NavItem[] = [
     { to: '/search', label: t.nav.search, Icon: SearchIcon },
     { to: '/home', label: t.nav.home, Icon: HomeIcon },
     { to: '/new', label: t.nav.new, Icon: NewIcon },
     { to: '/profile', label: t.profile.nav, Icon: ({ size, className }: NavIconProps) => <UserRound size={size} className={className} /> },
+    // Friends, chat and notifications live on the Lyner profile, like on the phone.
+    ...(profileSignedIn
+      ? [
+          { to: '/friends', label: t.nav.friends, Icon: ({ size, className }: NavIconProps) => <Users size={size} className={className} /> },
+          {
+            to: '/chat',
+            label: t.nav.chat,
+            Icon: ({ size, className }: NavIconProps) => <MessageCircle size={size} className={className} />,
+            badge: unreadMessages,
+          },
+          { to: '/notifications', label: t.nav.notifications, Icon: ({ size, className }: NavIconProps) => <Bell size={size} className={className} /> },
+        ]
+      : []),
   ];
 
   return (

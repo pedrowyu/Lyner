@@ -7,6 +7,7 @@ import { startLivePresence } from '@/playback/livePresence';
 import { Outlet } from 'react-router';
 import { PrefetchLink } from '@/components/PrefetchLink';
 import { config } from '@/config';
+import { startNowPlayingReporting } from '@/data/profile/nowPlaying';
 import { useExtension } from '@/extension/useExtension';
 import { useT } from '@/i18n';
 import { isMobileBrowser } from '@/lib/platform';
@@ -38,6 +39,8 @@ export function AppShell() {
   }, []);
   // Plays into the account's YouTube Music history (Settings › Share Listening Activity).
   useEffect(() => startHistoryReporting(), []);
+  // Tells friends what is playing (Friends › Show what I'm listening to).
+  useEffect(() => startNowPlayingReporting(), []);
   // Counts this tab in the "listening now" figure beside the phone and PC apps.
   useEffect(() => startLivePresence(), []);
   const extension = useExtension();
