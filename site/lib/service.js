@@ -30,6 +30,46 @@ export function reply(status, value) {
 }
 export const fail = (status, message) => reply(status, { message });
 
+// CORS for the profiles API: the web player at lyner-web.pages.dev calls
+// this API cross-origin (the site lives at lyner.pages.dev), and its POSTs
+// carry JSON plus an Authorization header, so the browser preflights them.
+// Only the two origins below are ever echoed back — never `*`, never an
+// arbitrary Origin. The Souls API (handle() in this file) does not use
+// these helpers: its clients are same-origin or native, so it stays as is.
+const CORS_ORIGINS = ["https://lyner-web.pages.dev", "http://localhost:5173"];
+const CORS_METHODS = "GET, POST, PUT, DELETE, OPTIONS";
+const CORS_HEADERS = "Content-Type, Authorization";
+
+/** CORS response headers for a request, or null when its Origin is not allowed. */
+export function corsHeaders(request) {
+  const origin = request.headers.get("Origin");
+  if (!origin || !CORS_ORIGINS.includes(origin)) return null;
+  return { "Access-Control-Allow-Origin": origin, Vary: "Origin" };
+}
+
+/** The 204 answer to a CORS preflight from an allowed origin, else null. */
+export function preflight(request) {
+  if (request.method !== "OPTIONS") return null;
+  const headers = corsHeaders(request);
+  if (!headers) return null;
+  return new Response(null, {
+    status: 204,
+    headers: {
+      ...headers,
+      "Access-Control-Allow-Methods": CORS_METHODS,
+      "Access-Control-Allow-Headers": CORS_HEADERS,
+      "Access-Control-Max-Age": "86400",
+    },
+  });
+}
+
+/** Attach the CORS headers for [request] to [response]; a no-op for other origins. */
+export function withCors(request, response) {
+  const headers = corsHeaders(request);
+  if (headers) for (const [k, v] of Object.entries(headers)) response.headers.set(k, v);
+  return response;
+}
+
 export function secret() {
   const bytes = new Uint8Array(32);
   crypto.getRandomValues(bytes);

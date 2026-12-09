@@ -106,3 +106,32 @@ test("follow, counts, lists, public playlists, search and delete", async () => {
   assert.equal((await call(e, "GET", "/api/profiles/@bia")).status, 404);
   assert.equal((await call(e, "GET", "/api/profiles/me", undefined, b)).status, 401);
 });
+
+test("CORS: the web player origin preflights and reads; other origins get nothing", async () => {
+  const e = env();
+  const origin = (o) => ({ Origin: o, "Access-Control-Request-Method": "POST", "Access-Control-Request-Headers": "content-type, authorization" });
+  const pre = (o) => handleProfiles(
+    new Request("https://lyner.pages.dev/api/profiles/session", { method: "OPTIONS", headers: origin(o) }), e);
+  const player = await pre("https://lyner-web.pages.dev");
+  assert.equal(player.status, 204);
+  assert.equal(player.headers.get("Access-Control-Allow-Origin"), "https://lyner-web.pages.dev");
+  assert.match(player.headers.get("Access-Control-Allow-Methods"), /POST/);
+  assert.match(player.headers.get("Access-Control-Allow-Headers"), /Authorization/i);
+  const local = await pre("http://localhost:5173");
+  assert.equal(local.status, 204);
+  assert.equal(local.headers.get("Access-Control-Allow-Origin"), "http://localhost:5173");
+  // An arbitrary origin is not echoed and gets no preflight answer.
+  const evil = await pre("https://evil.example");
+  assert.notEqual(evil.status, 204);
+  assert.equal(evil.headers.get("Access-Control-Allow-Origin"), null);
+  // Real calls carry the header back only for allowed origins.
+  const ok = await handleProfiles(
+    new Request("https://lyner.pages.dev/api/profiles/search?q=zz", { headers: { Origin: "https://lyner-web.pages.dev" } }), e);
+  assert.equal(ok.status, 200);
+  assert.equal(ok.headers.get("Access-Control-Allow-Origin"), "https://lyner-web.pages.dev");
+  assert.equal(ok.headers.get("Vary"), "Origin");
+  const no = await handleProfiles(
+    new Request("https://lyner.pages.dev/api/profiles/search?q=zz", { headers: { Origin: "https://evil.example" } }), e);
+  assert.equal(no.status, 200);
+  assert.equal(no.headers.get("Access-Control-Allow-Origin"), null);
+});
