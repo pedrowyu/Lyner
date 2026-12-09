@@ -31,6 +31,23 @@ export interface PublicPlaylistSummary {
   count: number;
 }
 
+/** One track in a public playlist, as the server stores it (site/lib/profiles.js `validPublicTrack`). */
+export interface PublicTrack {
+  id: string;
+  title: string;
+  artist: string;
+  artwork: string;
+}
+
+/** A public playlist with its tracks, as GET /api/profiles/@:handle/playlists/:id returns it. */
+export interface PublicPlaylistDetail {
+  id: string;
+  title: string;
+  cover: string;
+  tracks: PublicTrack[];
+  owner: PersonSummary;
+}
+
 export interface NowPlayingTrack {
   id: string;
   title: string;

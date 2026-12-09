@@ -5,8 +5,8 @@
  * 512 KB (480 KB here, for margin).
  */
 
-/** avatar: 640×640; banner: 1600×900, the shape the server stores. */
-const BOXES = { avatar: { w: 640, h: 640 }, banner: { w: 1600, h: 900 } } as const;
+/** avatar: 640×640; banner: 1600×900; cover: 640×640, the shape the server stores. */
+const BOXES = { avatar: { w: 640, h: 640 }, banner: { w: 1600, h: 900 }, cover: { w: 640, h: 640 } } as const;
 
 function loadImage(file: File): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
@@ -24,7 +24,7 @@ function loadImage(file: File): Promise<HTMLImageElement> {
   });
 }
 
-export async function fileToProfileImage(file: File, kind: 'avatar' | 'banner'): Promise<string> {
+export async function fileToProfileImage(file: File, kind: 'avatar' | 'banner' | 'cover'): Promise<string> {
   const box = BOXES[kind];
   const img = await loadImage(file);
   if (img.naturalWidth <= 0 || img.naturalHeight <= 0) throw new Error('Unreadable image');

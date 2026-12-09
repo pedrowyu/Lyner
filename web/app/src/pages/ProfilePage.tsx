@@ -1,4 +1,4 @@
-import { Camera, ChevronLeft, ChevronRight, Pencil, Search, Share2 } from 'lucide-react';
+import { Camera, ChevronLeft, ChevronRight, ListMusic, Pencil, Search, Share2 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { PageHeader } from '@/components/PageHeader';
@@ -18,11 +18,13 @@ import { fileToProfileImage } from '@/data/profile/image';
 import { useProfile } from '@/data/profile/store';
 import { ProfileHttpError, type PersonSummary, type ProfileView } from '@/data/profile/types';
 import { useT } from '@/i18n';
+import ManagePlaylists from './ManagePlaylists';
 
 type SubPage =
   | { kind: 'view' }
   | { kind: 'edit' }
   | { kind: 'find' }
+  | { kind: 'manage' }
   | { kind: 'people'; which: 'followers' | 'following' };
 
 /** A handle as typed: lowercase, only the characters the server allows. */
@@ -53,7 +55,7 @@ function Avatar({ src, name, size }: { src: string; name: string; size: number }
  * 404s (verified live); a failed load falls back to the same initial tile
  * the avatar uses, so the row never renders blank.
  */
-function PlaylistCover({ cover, title }: { cover: string; title: string }) {
+export function PlaylistCover({ cover, title }: { cover: string; title: string }) {
   const [failed, setFailed] = useState(false);
   if (!cover || failed) {
     return (
@@ -250,6 +252,8 @@ export default function ProfilePage() {
         <p className="mt-8 type-body text-secondary">{t.profile.loading}</p>
       ) : missing ? (
         <p className="mt-8 type-body text-secondary">{t.profile.notFound}</p>
+      ) : sub.kind === 'manage' && view && account ? (
+        <ManagePlaylists view={view} session={account.session} onChanged={() => void load(true)} />
       ) : sub.kind === 'edit' && view && account ? (
         <EditProfile
           view={view}
@@ -288,6 +292,7 @@ export default function ProfilePage() {
           copied={copied}
           onEdit={() => setSub({ kind: 'edit' })}
           onFind={() => setSub({ kind: 'find' })}
+          onManage={() => setSub({ kind: 'manage' })}
           onPeople={(which) => setSub({ kind: 'people', which })}
           onFollow={() => void toggleFollow()}
           onSignIn={() => navigate('/profile')}
@@ -380,6 +385,7 @@ function ProfileView({
   copied,
   onEdit,
   onFind,
+  onManage,
   onPeople,
   onFollow,
   onSignIn,
@@ -394,6 +400,7 @@ function ProfileView({
   copied: boolean;
   onEdit: () => void;
   onFind: () => void;
+  onManage: () => void;
   onPeople: (which: 'followers' | 'following') => void;
   onFollow: () => void;
   onSignIn: () => void;
@@ -458,6 +465,13 @@ function ProfileView({
               >
                 <Search size={15} />
                 {t.profile.find}
+              </button>
+              <button
+                className="inline-flex h-9 items-center gap-2 rounded-pill border border-quaternary px-4 type-body-emphasized hover:bg-quinary"
+                onClick={onManage}
+              >
+                <ListMusic size={15} />
+                {t.profile.manage}
               </button>
             </>
           ) : signedIn ? (
