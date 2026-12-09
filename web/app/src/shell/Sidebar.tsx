@@ -1,4 +1,4 @@
-import { ArrowUpRight, ListMusic, Settings } from 'lucide-react';
+import { ArrowUpRight, ListMusic, Settings, UserRound } from 'lucide-react';
 import { MdOutlineExtension } from 'react-icons/md';
 import { PrefetchLink, PrefetchNavLink } from '@/components/PrefetchLink';
 import { LogoMark } from '@/components/icons/LogoMark';
@@ -140,6 +140,7 @@ export function Sidebar() {
     { to: '/search', label: t.nav.search, Icon: SearchIcon },
     { to: '/home', label: t.nav.home, Icon: HomeIcon },
     { to: '/new', label: t.nav.new, Icon: NewIcon },
+    { to: '/profile', label: t.profile.nav, Icon: ({ size, className }: NavIconProps) => <UserRound size={size} className={className} /> },
   ];
 
   return (
