@@ -64,6 +64,32 @@ Then open `http://localhost:5173/extension`. It shows "Installed", with the vers
 | `VITE_EXTENSION_ID_CHROMIUM` | app (`app/.env.local`) | The pinned dev id. Set it for a store-built extension |
 | `VITE_ANDROID_APP_URL` | app | The Lyner site (https://lyner.pages.dev/) |
 | `VITE_PARTY_SERVER_URL` | app (`app/.env.local`, Pages env) | None. The Listen Together server; `vite build` fails without it. Lyner has no Party server of its own yet — use the same one the Android app ships with, `https://bitchord-listen-together.onrender.com`, until a Lyner-owned server exists |
+| `VITE_PROFILE_SERVER_URL` | app | `https://lyner.pages.dev`. The Souls/profile API origin (the Lyner site) |
+| `VITE_GOOGLE_CLIENT_ID` | app (`app/.env.local`, Pages env) | None. The Google OAuth **web** client id for Lyner profile sign-in. Without it the profile page still shows public profiles and search, but sign-in shows a "not set up yet" notice instead of a button. See below |
+
+### Lyner profile sign-in (Google)
+
+The profile server only accepts a Google access token and asks Drive's
+`about.get` whose it is — the same `drive.appdata` grant the Android app's
+Drive backup already uses. On the web that token comes from a Google Identity
+Services token client, which needs its own **web** OAuth client (the Android
+client can't serve a web origin). One-time setup in the same Google Cloud
+project the Android app uses:
+
+1. **APIs & Services → Credentials → Create Credentials → OAuth client ID → Web application.**
+2. **Authorised JavaScript origins:** add `https://lyner-web.pages.dev` (and
+   `http://localhost:5173` for local development).
+3. **OAuth consent screen:** add the scope
+   `https://www.googleapis.com/auth/drive.appdata` (the same scope the Android
+   app uses). While the consent screen is in testing mode, add the Google
+   accounts that will sign in as test users; publishing it removes that step.
+4. Copy the client id (it ends in `.apps.googleusercontent.com`) into the
+   Cloudflare Pages project `lyner-web` → Settings → Environment variables as
+   `VITE_GOOGLE_CLIENT_ID`, then redeploy. For local development put it in
+   `app/.env.local` instead.
+
+The client id is public by design (it ships in the page's JavaScript); the
+secret stays in Google — there is no client secret for this flow.
 
 ## Deploy (Cloudflare Pages)
 
