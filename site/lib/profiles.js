@@ -15,7 +15,7 @@ export function coverOf(p) {
 }
 
 import { SOCIAL_CLEANUP, followed, handleSocial } from "./social.js";
-import { clean, digest, fail, limited, now, only, readJson, reply, secret, validCover } from "./service.js";
+import { clean, digest, fail, limited, now, only, preflight, readJson, reply, secret, validCover, withCors } from "./service.js";
 
 const HANDLE = /^[a-z0-9_.]{3,20}$/;
 const RESERVED = new Set(["admin", "lyner", "souls", "grupo", "suporte", "support", "api", "settings", "perfil", "profile"]);
@@ -214,8 +214,16 @@ async function people(env, origin, sql, id) {
   return reply(200, { people: (rows.results ?? []).map((r) => summary(origin, r)) });
 }
 
-/** Routes /api/profiles/*. */
+/** Routes /api/profiles/*, with CORS for the web player (see service.js). */
 export async function handleProfiles(request, env) {
+  // A preflight never touches the database or the rate limit.
+  const pre = preflight(request);
+  if (pre) return pre;
+  return withCors(request, await handleProfilesRoutes(request, env));
+}
+
+/** The routes themselves; the wrapper above adds the CORS headers. */
+async function handleProfilesRoutes(request, env) {
   const url = new URL(request.url);
   const origin = url.origin;
   const path = url.pathname.replace(/\/+$/, "");
