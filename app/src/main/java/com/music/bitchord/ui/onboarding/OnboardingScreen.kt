@@ -339,10 +339,10 @@ private fun ColumnScope.DrivePage(
                     throw e
                 } catch (e: ApiException) {
                     if (e.statusCode != CommonStatusCodes.CANCELED) {
-                        error = e.message ?: context.getString(R.string.unknown_error)
+                        error = com.music.bitchord.data.backup.DriveErrors.describe(context, e)
                     }
                 } catch (e: Exception) {
-                    error = e.message ?: context.getString(R.string.unknown_error)
+                    error = com.music.bitchord.data.backup.DriveErrors.describe(context, e)
                 } finally {
                     connecting = false
                 }
@@ -368,10 +368,10 @@ private fun ColumnScope.DrivePage(
                 throw e
             } catch (e: ApiException) {
                 if (e.statusCode != CommonStatusCodes.CANCELED) {
-                    error = e.message ?: context.getString(R.string.unknown_error)
+                    error = com.music.bitchord.data.backup.DriveErrors.describe(context, e)
                 }
             } catch (e: Exception) {
-                error = e.message ?: context.getString(R.string.unknown_error)
+                error = com.music.bitchord.data.backup.DriveErrors.describe(context, e)
             } finally {
                 if (!awaitingConsent) connecting = false
             }

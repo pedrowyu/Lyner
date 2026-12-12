@@ -99,6 +99,8 @@ internal object LyricsTag {
         // convert to a column of bare timestamps, which is not lyrics — and is
         // not blank either, so the length check below would let it through.
         if (found.lines.none { it.text.isNotBlank() }) return null
+        // Kept apart too, so the words stay even if the file is moved or re-tagged.
+        com.music.bitchord.data.lyrics.OfflineLyrics.save(track.videoId, found.lines)
 
         val lrc = found.lines.toLrc()
         if (lrc.length > MAX_LRC_CHARS) {

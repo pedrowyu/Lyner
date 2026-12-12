@@ -131,10 +131,10 @@ fun DriveBackupScreen(
                 throw e
             } catch (e: ApiException) {
                 if (e.statusCode != CommonStatusCodes.CANCELED) {
-                    connectError = e.message ?: context.getString(R.string.unknown_error)
+                    connectError = com.music.bitchord.data.backup.DriveErrors.describe(context, e)
                 }
             } catch (e: Exception) {
-                connectError = e.message ?: context.getString(R.string.unknown_error)
+                connectError = com.music.bitchord.data.backup.DriveErrors.describe(context, e)
             }
         }
     }
@@ -156,7 +156,7 @@ fun DriveBackupScreen(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                connectError = e.message ?: context.getString(R.string.unknown_error)
+                connectError = com.music.bitchord.data.backup.DriveErrors.describe(context, e)
             }
         }
     }
@@ -441,6 +441,7 @@ private fun Int.fractionOf(total: Int): Float? =
 private fun BackupFrequency.label(): String = stringResource(
     when (this) {
         BackupFrequency.OFF -> R.string.off
+        BackupFrequency.AFTER_PLAY -> R.string.drive_frequency_after_play
         BackupFrequency.DAILY -> R.string.drive_frequency_daily
         BackupFrequency.WEEKLY -> R.string.drive_frequency_weekly
         BackupFrequency.MONTHLY -> R.string.drive_frequency_monthly

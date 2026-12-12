@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.tv.screens
 
+import com.music.bitchord.ui.tv.i18n.L
+
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -56,14 +58,14 @@ internal fun TvActionRow(
     ) {
         TvCircleAction(
             icon = BitChordIcons.Shuffle,
-            contentDescription = "Shuffle",
+            contentDescription = L("Shuffle"),
             size = 43.dp,
             enabled = canPlay,
             onClick = onShuffle,
         )
         TvCircleAction(
             icon = BitChordIcons.Play,
-            contentDescription = "Play",
+            contentDescription = L("Play"),
             size = 58.dp,
             iconScale = 0.5f,
             resting = playColor ?: TvGlass.AppleRed,
@@ -74,7 +76,7 @@ internal fun TvActionRow(
         if (subscribed != null) {
             TvCircleAction(
                 icon = if (subscribed) Icons.Rounded.Star else Icons.Rounded.StarBorder,
-                contentDescription = if (subscribed) "Unsubscribe" else "Subscribe",
+                contentDescription = if (subscribed) L("Unsubscribe") else L("Subscribe"),
                 size = 43.dp,
                 onClick = onToggleSubscription,
             )

@@ -411,7 +411,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         // dropped as a duplicate, and leave the track marked as being looked up
         // by nobody — which is what left a paused track loading for ever, since
         // pausing is when the duration is most likely to arrive a frame late.
-        if (localUri == null && durationMs <= 0L) return
+        val offline = com.music.bitchord.data.lyrics.OfflineLyrics.has(videoId)
+        if (localUri == null && durationMs <= 0L && !offline) return
         lyricsFor = key
         lyricsGeneration += 1
         val generation = lyricsGeneration
@@ -455,6 +456,20 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     embeddedPlain = embedded
                 }
             }
+            // Words kept from an earlier play: shown at once, and the end of
+            // the lookup — that is what lets a song heard before show its
+            // lyrics with no connection. A provider can still be picked by
+            // hand from the drawer.
+            if (offline) {
+                com.music.bitchord.data.lyrics.OfflineLyrics.read(videoId)?.let { kept ->
+                    if (embeddedPlain == null || EmbeddedLyrics.isSynced(kept)) {
+                        _lyrics.value = kept
+                        _lyricsSource.value = null
+                        _lyricsChecked.value = true
+                        return@launch
+                    }
+                }
+            }
             if (durationMs <= 0L) {
                 // Duration arrives a beat after the track does; wait for it.
                 lyricsFor = null
@@ -480,6 +495,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             } else {
                 _lyrics.value = selected?.lines
                 _lyricsSource.value = selected?.source
+                selected?.lines?.let { com.music.bitchord.data.lyrics.OfflineLyrics.save(videoId, it) }
             }
             _lyricsChecked.value = true
         }
@@ -574,6 +590,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         _lyrics.value = result.lines
         _lyricsSource.value = result.source
         _lyricsChecked.value = true
+        // A provider picked by hand is the one to keep for offline.
+        currentLyricsRequest?.videoId?.let { id ->
+            viewModelScope.launch { com.music.bitchord.data.lyrics.OfflineLyrics.save(id, result.lines) }
+        }
     }
 
     private val _account = MutableStateFlow<Account?>(null)
@@ -1290,27 +1310,28 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val setVideoId = song.setVideoId ?: return
         if (!requireSignIn()) return
         val playlistId = browseId.removePrefix("VL")
+        // Lyner: the row goes at once, and comes back only if YouTube refuses.
+        // Waiting for the answer left it on screen until the page was reopened.
+        val before = _detailStack.value
+        fun isTheRow(it: Song) = it.setVideoId == setVideoId || (it.setVideoId == null && it.videoId == song.videoId)
+        _detailStack.value = before.map { page ->
+            val songs = (page.songs as? UiState.Success)?.data
+            if (page.browseId != browseId || songs == null) page
+            else page.copy(songs = UiState.Success(songs.filterNot(::isTheRow)))
+        }
         viewModelScope.launch {
             YtMusicRepository.removeFromPlaylist(
                 playlistId,
                 listOf(setVideoId to song.videoId),
             ).fold(
-                onSuccess = {
-                    libraryStale = true
+                onSuccess = { libraryStale = true },
+                onFailure = {
+                    // Put back only this page's rows; other pages may have moved on.
+                    val old = before.firstOrNull { it.browseId == browseId }?.songs
                     _detailStack.value = _detailStack.value.map { page ->
-                        val songs = (page.songs as? UiState.Success)?.data
-                        if (page.browseId != browseId || songs == null) {
-                            page
-                        } else {
-                            page.copy(
-                                songs = UiState.Success(
-                                    songs.filterNot { it.setVideoId == setVideoId },
-                                ),
-                            )
-                        }
+                        if (page.browseId == browseId && old != null) page.copy(songs = old) else page
                     }
                 },
-                onFailure = {},
             )
         }
     }

@@ -1914,6 +1914,8 @@ internal fun LyricsPanel(
     }
     val keepScroll = remember(listState) { keepScrollInList(listState) }
     var browsingByDrag by remember { mutableStateOf(false) }
+    // Coming back to the sung line after a hand scroll: one slow glide.
+    var returning by remember { mutableStateOf(false) }
     // While picking lines, the panel must not auto-scroll — the reader needs
     // the list to stay put so they can tap the lines they want.
     val browsing = browsingByDrag || picking
@@ -1973,14 +1975,20 @@ internal fun LyricsPanel(
     // wherever it was left rather than snapping back on these timers.
     LaunchedEffect(browsingByDrag, activeOnScreen, listState.isScrollInProgress, panelPlaying) {
         if (panelPlaying && browsingByDrag && activeOnScreen && !listState.isScrollInProgress) {
-            delay(600)
+            // Long enough to read what was scrolled to before the panel
+            // glides back; 0.6 s felt like the list snapping out of the hand.
+            delay(2_500)
+            returning = true
             browsingByDrag = false
         }
     }
 
+    // Lyner: a reader left alone mid-song is brought back only after a long
+    // rest — 6 s pulled them away mid-read, which was the "jump" in the panel.
     LaunchedEffect(browsingByDrag, listState.isScrollInProgress, panelPlaying) {
         if (panelPlaying && browsingByDrag && !listState.isScrollInProgress) {
-            delay(5_000)
+            delay(15_000)
+            returning = true
             browsingByDrag = false
         }
     }
@@ -2054,7 +2062,8 @@ internal fun LyricsPanel(
                 // given the run-up's own duration and curve instead of the
                 // list's default spring.
                 visible != null -> {
-                    val span = scrollLead(lines, clock.longValue).toInt()
+                    val span = if (returning) RETURN_GLIDE_MS else scrollLead(lines, clock.longValue).toInt()
+                    returning = false
                     val distance = (visible.offset - focusOffset(visible.size)).toFloat()
                     run = ScrollRun(run.id + 1, distance, span)
                     // The same curve the rows catch up on. Two different
@@ -2070,6 +2079,7 @@ internal fun LyricsPanel(
                 // scrolled past. How far is not known without laying the rows
                 // out, so this hands back to the list's own staged scroll.
                 else -> {
+                    returning = false
                     listState.animateScrollToItem(focusLine, scrollOffset = -focusOffset(0))
                     // That lands the row's top on the middle; the last half
                     // line is settled once its height is known.
@@ -2110,13 +2120,17 @@ internal fun LyricsPanel(
         state = listState,
         modifier = modifier
             .bleedHorizontally(PLAYER_GUTTER)
-            .nestedScroll(controlsOnScroll)
+            // Scrolling no longer shows or hides the player under the lyrics:
+            // the expand button on the panel does (see NowPlayingScreen).
             .nestedScroll(keepScroll)
             // Browsing leaves taps to each lyric row's seek action throughout
             // the list — and picking leaves them nothing at all: the gesture
             // below takes taps at the initial pass, so while a pick is open it
             // would swallow every choice before the row ever saw it.
-            .revealLyricsControlsOnTap(!controlsOpen && !picking, onBottomHalfTap)
+            // Lyner: off. It held back the first few pixels of every drag in
+            // the lower half to tell a tap from a scroll, which is what made a
+            // swipe start late and stop short; the expand button does its job.
+            .revealLyricsControlsOnTap(false, onBottomHalfTap)
             .fadingEdges(),
         // Each row carries GLOW_ROOM of its own inset for the halo, so the
         // list hands that much back — otherwise the lines would sit a glow's
@@ -2188,7 +2202,10 @@ internal fun LyricsPanel(
                     !isSynced || reduceDynamicBlur || !lyricsBlur || browsing || isActive -> 0.dp
                     else -> LINE_FALLOFF_BLUR[step.coerceAtMost(LINE_FALLOFF_BLUR.lastIndex)]
                 },
-                animationSpec = tween(LYRIC_SETTLE_MS, easing = LYRIC_EASING),
+                // Lyner: a hand scroll drops the blur at once. Easing every
+                // row out of it as the finger moved made the list stutter
+                // along in steps instead of gliding.
+                animationSpec = if (browsing) androidx.compose.animation.core.snap() else tween(LYRIC_SETTLE_MS, easing = LYRIC_EASING),
                 label = "lyricBlur",
             )
             val lineAlpha by animateFloatAsState(
@@ -2200,7 +2217,7 @@ internal fun LyricsPanel(
                     browsing -> BROWSING_ALPHA
                     else -> falloff[step]
                 },
-                animationSpec = tween(LYRIC_SETTLE_MS, easing = LYRIC_EASING),
+                animationSpec = if (browsing) androidx.compose.animation.core.snap() else tween(LYRIC_SETTLE_MS, easing = LYRIC_EASING),
                 label = "lyricAlpha",
             )
             if (line.isGap) {
@@ -2292,15 +2309,15 @@ internal fun LyricsPanel(
                 val alignEnd = duet && line.alignment == LyricAlignment.End
                 val style = if (isSynced) {
                     MaterialTheme.typography.headlineLarge.copy(
-                        fontSize = 34.sp,
-                        lineHeight = 41.sp,
+                        fontSize = 30.sp,
+                        lineHeight = 37.sp,
                         fontWeight = FontWeight.ExtraBold,
                         textAlign = if (alignEnd) TextAlign.End else TextAlign.Start,
                     )
                 } else {
                     MaterialTheme.typography.headlineMedium.copy(
-                        fontSize = 30.sp,
-                        lineHeight = 38.sp,
+                        fontSize = 26.sp,
+                        lineHeight = 33.sp,
                         fontWeight = FontWeight.ExtraBold,
                         textAlign = if (alignEnd) TextAlign.End else TextAlign.Start,
                     )
@@ -3366,3 +3383,6 @@ internal fun rememberLyricsTranslation(
         toggleRomanization = toggleRomanization,
     )
 }
+
+/** How long the panel takes to glide back to the sung line after a hand scroll. */
+private const val RETURN_GLIDE_MS = 900

@@ -52,6 +52,17 @@ val listenTogetherServer: String = (
         ?: "https://bitchord-listen-together.onrender.com"
     ).trim().trimEnd('/')
 
+// The official Souls service, as in app/build.gradle.kts: empty keeps Souls off.
+val soulsServer: String = (
+    localProps.getProperty("SOULS_SERVER")?.trim()?.takeIf { it.isNotEmpty() }
+        ?: System.getenv("SOULS_SERVER")?.trim()?.takeIf { it.isNotEmpty() }
+        ?: ""
+    ).trim().trimEnd('/').also {
+        require(it.isEmpty() || Regex("https://[A-Za-z0-9.-]+(:[0-9]{1,5})?").matches(it)) {
+            "SOULS_SERVER must be an https:// origin without a path"
+        }
+    }
+
 /*
  * Bump this by hand before cutting each sideloaded test build ("beta2",
  * "beta3", ...) and blank it out before cutting the real release. Marks the
@@ -67,7 +78,8 @@ val listenTogetherServer: String = (
  * comes. Blanking this line is the one step that turns a beta into a release,
  * so it is the one place to get right.
  */
-val betaSuffix = ""
+// Lyner: the same marker as the phone app, applied to the DEV flavor only.
+val betaSuffix = rootProject.extra["bitchordBetaSuffix"] as String
 
 android {
     namespace = "com.music.bitchord"
@@ -85,7 +97,7 @@ android {
     defaultConfig {
         // Its own id, so the TV app is a separate install from the phone app
         // rather than an upgrade over it (or under it).
-        applicationId = "com.music.bitchord.tv"
+        applicationId = "com.lyner.app.tv"
         // 26 keeps reach wide; real-time blur (RenderEffect) kicks in on API 31+,
         // Haze falls back to a translucent scrim below that.
         minSdk = 26
@@ -110,7 +122,7 @@ android {
         // apart by name (BitChordTV-v1.8.apk, BitChordTV-v1.8_x86_64.apk), so
         // the updater installs the TV app here, never the phone app. See
         // AppUpdateChecker.apkAssetUrl.
-        buildConfigField("String", "UPDATE_APK_PREFIX", "\"BitChordTV-\"")
+        buildConfigField("String", "SOULS_SERVER", "\"$soulsServer\"")
     }
 
     splits {
@@ -158,16 +170,32 @@ android {
     productFlavors {
         create("dev") {
             dimension = "env"
-            applicationId = "com.dev.bitchord.tv"
-            resValue("string", "app_name", "BitChord TV")
+            applicationId = "com.lyner.app.tv.dev"
+            resValue("string", "app_name", "Lyner TV")
+            if (betaSuffix.isNotEmpty()) versionNameSuffix = "-$betaSuffix"
+            // TV assets share the GitHub release with the phone ones, told apart
+            // by name, so the TV updater only ever installs the TV app.
+            buildConfigField("String", "UPDATE_APK_PREFIX", "\"LynerTVDev-\"")
+            buildConfigField("String", "UPDATE_CHANNEL", "\"dev\"")
         }
         create("prod") {
             dimension = "env"
-            resValue("string", "app_name", "BitChord TV")
+            resValue("string", "app_name", "Lyner TV")
+            buildConfigField("String", "UPDATE_APK_PREFIX", "\"LynerTV-\"")
+            buildConfigField("String", "UPDATE_CHANNEL", "\"global\"")
         }
     }
 
     signingConfigs {
+        // The stable DEV key from CI (see tv.yml), so the TV DEV build keeps one SHA-1.
+        System.getenv("LYNER_DEBUG_KEYSTORE")?.let { rootProject.file(it) }?.takeIf { it.isFile }?.let { key ->
+            getByName("debug") {
+                storeFile = key
+                storePassword = "android"
+                keyAlias = "androiddebugkey"
+                keyPassword = "android"
+            }
+        }
         // Both halves have to be there, not just the properties file: it *names*
         // the keystore rather than containing it, and both are gitignored
         // separately, so a checkout can easily end up with the one and not the
@@ -188,12 +216,8 @@ android {
 
     buildTypes {
         debug {
-            if (betaSuffix.isNotEmpty()) versionNameSuffix = "-$betaSuffix"
         }
         release {
-            // Carried here too — see [betaSuffix]. A sideloaded beta is a
-            // release build, and it is the one that most needs the marker.
-            if (betaSuffix.isNotEmpty()) versionNameSuffix = "-$betaSuffix"
             /*
              * On for what it does to speed, not size. Compose is written to be
              * run through R8 — without it every composable keeps the debug-era
@@ -225,6 +249,13 @@ android {
          * build is interpreted and verified at runtime and says little about
          * either. `./gradlew installDevBenchmark`.
          */
+        // Lyner TV DEV as testers get it: release R8 and runtime, DEV package
+        // and stable DEV key. `./gradlew :tv:assembleDevOptimized`.
+        create("optimized") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += listOf("release")
+        }
         create("benchmark") {
             initWith(getByName("release"))
             signingConfig = signingConfigs.getByName("debug")

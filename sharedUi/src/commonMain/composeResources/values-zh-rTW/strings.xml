@@ -19,7 +19,7 @@
     <string name="cast">Cast</string>
     <string name="cast_casting">Casting</string>
     <string name="cast_connecting">Connecting…</string>
-    <string name="cast_row_subtitle">Chromecast and Google Cast speakers</string>
+    <string name="cast_row_subtitle">Lyner TV, Chromecast, Google Cast</string>
     <string name="channel_count">%1$d 聲道</string>
     <string name="choose_lyrics_provider">選擇歌詞來源</string>
     <string name="clear">清除</string>
@@ -209,4 +209,5 @@
     <string name="queue_add_all_to_playlist">全部新增到播放列表</string>
     <string name="mixes_yours">你的混音</string>
     <string name="mixes_none">暫無混音。繼續收聽，YouTube Music 會為你生成混音。</string>
+    <string name="search_prompt">想聽點什麼？</string>
 </resources>

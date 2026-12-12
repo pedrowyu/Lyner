@@ -1,0 +1,87 @@
+name: Publish release
+
+# Publishes the Global build as a GitHub release, which is where the site's
+# download button and the app's updater look. It takes the APKs already built
+# and signed by "Android Release APK" (latest successful run on main), checks that every one is
+# signed with the official Lyner key and is com.lyner.app at the requested
+# version, renames them (Lyner-v<version>.apk + per-ABI splits) and publishes
+# with the notes in docs/releases/<version>.md. The Lyner TV APKs of the same
+# build go in the same release (LynerTV-v<version>.apk + splits).
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to publish (e.g. 1.0)"
+        required: true
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      # Optional RELEASE_TOKEN (fine-grained, Contents: write on this repo)
+      # for accounts where the built-in token may not create releases.
+      GH_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
+      VERSION: ${{ inputs.version }}
+      # SHA-256 of the lyner-release.jks certificate.
+      LYNER_CERT: 7402e2fbb836647594f795489c24622b11d4cc5569cd424be184c319a76f839c
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the version and its notes
+        run: |
+          [[ "$VERSION" =~ ^[0-9]+(\.[0-9]+)*$ ]] || { echo "::error::Global versions are plain numbers like 1.0"; exit 1; }
+          [ -f "docs/releases/$VERSION.md" ] || { echo "::error::Missing docs/releases/$VERSION.md"; exit 1; }
+          if gh release view "v$VERSION" >/dev/null 2>&1; then echo "::error::Release v$VERSION already exists"; exit 1; fi
+
+      - name: Download the latest signed Global build of main
+        run: |
+          # The newest successful build of main; what it contains is checked
+          # below (signature, package, version), so a commit that only touched
+          # workflows does not need a rebuild before publishing.
+          read -r run sha < <(gh run list --workflow android.yml --branch main --status success --limit 1 \
+            --json databaseId,headSha --jq '.[0] | "\(.databaseId) \(.headSha)"')
+          [ -n "$run" ] || { echo "::error::No successful Android Release APK run on main yet"; exit 1; }
+          echo "Using build $run of $sha"
+          echo "BUILD_SHA=$sha" >> "$GITHUB_ENV"
+          gh run download "$run" --name lyner-prod-release-signed --dir apk
+          gh run download "$run" --name lyner-tv-prod-release-signed --dir apk-tv
+
+      - name: Verify signature, package and version, then rename
+        run: |
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          mkdir out
+          for f in apk/*.apk; do
+            cert=$("$tools/apksigner" verify --print-certs "$f" 2>/dev/null | awk '/certificate SHA-256 digest/{print $NF; exit}')
+            [ "$cert" = "$LYNER_CERT" ] || { echo "::error::$f is not signed with the Lyner key ($cert)"; exit 1; }
+            badging=$("$tools/aapt2" dump badging "$f")
+            grep -q "package: name='com.lyner.app' " <<<"$badging" || { echo "::error::$f is not com.lyner.app"; exit 1; }
+            grep -q "versionName='$VERSION'" <<<"$badging" || { echo "::error::$f is not version $VERSION"; exit 1; }
+            abi=$(basename "$f" .apk); abi=${abi#app-prod-}; abi=${abi%-release}
+            if [ "$abi" = universal ]; then name="Lyner-v$VERSION.apk"; else name="Lyner-v${VERSION}_$abi.apk"; fi
+            cp "$f" "out/$name"
+          done
+          for f in apk-tv/*.apk; do
+            cert=$("$tools/apksigner" verify --print-certs "$f" 2>/dev/null | awk '/certificate SHA-256 digest/{print $NF; exit}')
+            [ "$cert" = "$LYNER_CERT" ] || { echo "::error::$f is not signed with the Lyner key ($cert)"; exit 1; }
+            badging=$("$tools/aapt2" dump badging "$f")
+            grep -q "package: name='com.lyner.app.tv' " <<<"$badging" || { echo "::error::$f is not com.lyner.app.tv"; exit 1; }
+            grep -q "versionName='$VERSION'" <<<"$badging" || { echo "::error::$f is not version $VERSION"; exit 1; }
+            abi=$(basename "$f" .apk); abi=${abi#tv-prod-}; abi=${abi%-release}
+            if [ "$abi" = universal ]; then name="LynerTV-v$VERSION.apk"; else name="LynerTV-v${VERSION}_$abi.apk"; fi
+            cp "$f" "out/$name"
+          done
+          ls -la out
+          sha256sum out/*.apk
+
+      - name: Publish
+        run: |
+          gh release create "v$VERSION" out/*.apk \
+            --target "$BUILD_SHA" \
+            --title "Lyner $VERSION" \
+            --notes-file "docs/releases/$VERSION.md" \
+            --latest
+          echo "Published: https://github.com/$GITHUB_REPOSITORY/releases/tag/v$VERSION"

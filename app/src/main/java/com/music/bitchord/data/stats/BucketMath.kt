@@ -81,6 +81,10 @@ object BucketMath {
                         val left = (ms - (old.partyDays[day] ?: 0L)).coerceAtLeast(0L)
                         if (left > 0L) day to left else null
                     }.toMap()
+                    soulsDays = soulsDays.mapNotNull { (day, ms) ->
+                        val left = (ms - (old.soulsDays[day] ?: 0L)).coerceAtLeast(0L)
+                        if (left > 0L) day to left else null
+                    }.toMap()
                 }.takeIf { it.ms > 0 || it.plays > 0 }
             },
             artists = a.artists.mapNotNull { it.minus(oldArtists[artistKey(it)]) },

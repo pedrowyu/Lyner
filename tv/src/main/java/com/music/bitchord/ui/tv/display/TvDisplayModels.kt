@@ -1,11 +1,13 @@
 package com.music.bitchord.ui.tv.display
 
+import com.music.bitchord.ui.tv.i18n.L
+
 import androidx.compose.runtime.Immutable
 
 enum class TvRefreshRatePreference(val label: String, val description: String) {
-    SYSTEM_AUTO("Auto (Recommended)", "Allows the TV and Android system to manage the display refresh rate dynamically."),
-    SMOOTH_60("Smooth 60 Hz", "Requests standard 60 Hz interface motion at native resolution."),
-    ULTRA_120("Ultra 120 Hz", "Requests up to 120 fps for interface motion on compatible displays. Canvas video maintains native source frame rate.");
+    SYSTEM_AUTO(L("Auto (Recommended)"), L("Allows the TV and Android system to manage the display refresh rate dynamically.")),
+    SMOOTH_60(L("Smooth 60 Hz"), L("Requests standard 60 Hz interface motion at native resolution.")),
+    ULTRA_120(L("Ultra 120 Hz"), L("Requests up to 120 fps for interface motion on compatible displays. Canvas video maintains native source frame rate."));
 
     companion object {
         fun fromString(value: String): TvRefreshRatePreference = when (value.uppercase()) {

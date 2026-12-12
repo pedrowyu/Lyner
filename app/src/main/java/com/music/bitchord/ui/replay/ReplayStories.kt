@@ -1,5 +1,8 @@
 package com.music.bitchord.ui.replay
 
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.graphics.graphicsLayer
@@ -134,6 +137,9 @@ fun ReplayStories(
             when (page) {
                 ReplayStoryPage.ALBUMS -> summary.albums.isNotEmpty()
                 ReplayStoryPage.GENRES -> summary.genres.isNotEmpty()
+                // Lyner: the recap only repeated the cards before it; the last
+                // card's share button sends the whole summary instead.
+                ReplayStoryPage.SUMMARY -> false
                 else -> true
             }
         }
@@ -220,15 +226,12 @@ fun ReplayStories(
     // design, so an inset applied within would move the headline on one phone
     // and not another. Fitting the whole card into the safe area instead leaves
     // it identical everywhere and puts the letterboxing where the bars are.
-    Box(
-        Modifier
-            .fillMaxSize()
-            .background(Color.Black)
-            .statusBarsPadding()
-            .navigationBarsPadding(),
-        contentAlignment = Alignment.Center,
-    ) {
-        StoryFrame {
+    // Edge to edge: the card's colour runs under the status and navigation
+    // bars and past the 9:16 frame, so no phone shape shows black bands. Only
+    // the text and controls stay inside the frame and the safe area (see
+    // [Stage]), which keeps the layout identical everywhere.
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        run {
             Stage(
                 pages = pages,
                 pagerState = pagerState,
@@ -295,7 +298,7 @@ private fun Stage(
     Box(
         Modifier
             .fillMaxSize()
-            .background(Color(0xFF17171A))
+            .background(ReplayInk)
             .pointerInput(Unit) {
                 detectTapGestures(
                     onPress = {
@@ -321,47 +324,22 @@ private fun Stage(
         // about and rotated per card — so no two backdrops in the run are the
         // same colour. Keyed on the page as well as the artwork, or a card
         // sharing a cover with the one before it would not crossfade at all.
-        Box(Modifier.fillMaxSize().background(Brush.linearGradient(
-            when (page) {
-                ReplayStoryPage.INTRO, ReplayStoryPage.SUMMARY -> listOf(Color(0xFF351566), Color(0xFF120A22), Color(0xFF080610))
-                ReplayStoryPage.MINUTES -> listOf(Color(0xFF5630A6), Color(0xFF28124C), Color(0xFF0D0818))
-                ReplayStoryPage.ARTISTS -> listOf(Color(0xFF642D78), Color(0xFF30123D), Color(0xFF100818))
-                ReplayStoryPage.SONGS -> listOf(Color(0xFF1F5865), Color(0xFF153346), Color(0xFF0A1020))
-                ReplayStoryPage.ALBUMS -> listOf(Color(0xFF3A408B), Color(0xFF24204D), Color(0xFF100C20))
-                else -> listOf(Color(0xFF632F91), Color(0xFF28133D), Color(0xFF0D0717))
+        ReplayShapes(page)
+
+        Box(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+            StoryFrame {
+                HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { index ->
+                    StoryPage(page = pages[index], summary = summary, onShare = onShare, active = index == current)
+                }
             }
-        )))
-        // Enough ink for white type, weighted to the top where the headline sits
-        // and to the foot where the controls do.
-        //
-        // Lighter than it looks like it should be, because the mesh carries a
-        // vertical scrim of its own and the two stack: at the weights this
-        // started on, the lower half of every card came out near black and the
-        // backdrop read as a glow at the top rather than as a colour the card
-        // was painted in.
-        Box(
-            Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        0.0f to Color.Black.copy(alpha = 0.45f),
-                        0.35f to Color.Black.copy(alpha = 0.10f),
-                        1.0f to Color.Black.copy(alpha = 0.34f),
-                    ),
-                ),
-        )
-
-        HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { index ->
-            StoryPage(page = pages[index], summary = summary, onShare = onShare, active = index == current)
+            StoryChrome(
+                label = summary.localizedLabel(LocalContext.current),
+                count = pages.size,
+                current = current,
+                progress = progress.value,
+                onClose = onClose,
+            )
         }
-
-        StoryChrome(
-            label = summary.localizedLabel(LocalContext.current),
-            count = pages.size,
-            current = current,
-            progress = progress.value,
-            onClose = onClose,
-        )
     }
 }
 
@@ -423,20 +401,6 @@ private fun StoryChrome(
                 color = Color.White,
                 modifier = Modifier.weight(1f),
             )
-            // The mark and the word together, the way the card carries it.
-            Icon(
-                painter = painterResource(R.drawable.ic_logo),
-                contentDescription = null,
-                tint = Color.White.copy(alpha = 0.9f),
-                modifier = Modifier.size(width = 26.dp, height = 17.dp),
-            )
-            Spacer(Modifier.width(7.dp))
-            Text(
-                text = "Lyner",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.W700,
-                color = Color.White.copy(alpha = 0.9f),
-            )
         }
     }
 }
@@ -483,7 +447,7 @@ private fun StoryPage(
                     ReplayStoryPage.SONGS ->
                         Leaderboard(headline, summary.songRows(STORY_ROWS), circular = false)
                     ReplayStoryPage.ARTISTS ->
-                        Leaderboard(headline, summary.artistRows(STORY_ROWS), circular = true)
+                        Leaderboard(headline, summary.artistRows(STORY_ROWS), circular = false)
                     ReplayStoryPage.ALBUMS ->
                         Leaderboard(headline, summary.albumRows(STORY_ROWS), circular = false)
                     ReplayStoryPage.GENRES -> Genres(summary, headline)
@@ -503,7 +467,7 @@ private fun StoryPage(
                 Modifier
                     .size(44.dp)
                     .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.18f))
+                    .background(ReplayViolet)
                     .clickable { onShare(page) },
                 contentAlignment = Alignment.Center,
             ) {
@@ -534,14 +498,14 @@ private fun Headline(parts: List<HeadlineRun>) {
                 withStyle(
                     SpanStyle(
                         fontWeight = if (run.bold) FontWeight.W800 else FontWeight.W600,
-                        color = if (run.bold) Color.White else Color.White.copy(alpha = 0.62f),
+                        color = if (run.bold) ReplayLavender else Color.White.copy(alpha = 0.78f),
                     ),
                 ) { append(run.text) }
             }
         },
         style = MaterialTheme.typography.displayLarge,
-        fontSize = 30.sp,
-        lineHeight = 37.sp,
+        fontSize = 32.sp,
+        lineHeight = 38.sp,
         modifier = Modifier.fillMaxWidth(),
     )
 }
@@ -567,9 +531,25 @@ private fun ColumnScope.Minutes(summary: ReplaySummary, headline: List<HeadlineR
     Headline(headline)
     Spacer(Modifier.weight(1f))
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        Box(
+            Modifier
+                .fillMaxWidth(0.92f)
+                .aspectRatio(1f)
+                .clip(CircleShape)
+                .background(Brush.linearGradient(listOf(ReplayViolet, Color(0xFF4C1D95)))),
+        )
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(formatMinutes(summary.totalMs), fontSize = 92.sp, lineHeight = 98.sp, fontWeight = FontWeight.W900, color = Color.White)
-            Text(stringResource(R.string.minutes_listened), color = Color(0xFFD8B4FE), fontSize = 19.sp, fontWeight = FontWeight.W700)
+            Text(
+                formatMinutes(summary.totalMs),
+                // Shrinks with the number of digits so 100,000+ still fits the disc.
+                fontSize = when (formatMinutes(summary.totalMs).length) { in 0..5 -> 78.sp; 6 -> 66.sp; 7 -> 58.sp; else -> 50.sp },
+                lineHeight = 84.sp,
+                fontWeight = FontWeight.W900,
+                color = Color.White,
+                maxLines = 1,
+                softWrap = false,
+            )
+            Text(stringResource(R.string.minutes_listened), color = Color(0xFFEDE4FF), fontSize = 19.sp, fontWeight = FontWeight.W800)
         }
     }
     Spacer(Modifier.weight(1f))
@@ -626,65 +606,67 @@ private fun ColumnScope.Leaderboard(
     val lead = rows.firstOrNull() ?: return
     val shape = if (circular) CircleShape else RoundedCornerShape(10.dp)
     Headline(headline)
-    Spacer(Modifier.height(18.dp))
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Cover(lead.artworkUrl, lead.title, 116.dp, shape, HEADER_ART_PX, elevated = true)
-        Spacer(Modifier.width(16.dp))
-        Column(Modifier.weight(1f)) {
+    Spacer(Modifier.weight(0.5f))
+    // The number one, big and centred (Apple Music Replay), with the rest as a
+    // numbered list underneath (the old Spotify Wrapped).
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Cover(lead.artworkUrl, lead.title, 136.dp, shape, HEADER_ART_PX, elevated = true)
+        Spacer(Modifier.height(10.dp))
+        Text(
+            text = lead.title,
+            fontSize = 24.sp,
+            lineHeight = 28.sp,
+            fontWeight = FontWeight.W900,
+            color = Color.White,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        lead.subtitle?.let {
+            Text(it, color = ReplayLavender, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        Text(
+            text = "${formatListening(context, lead.ms)} · " + context.resources.getQuantityString(
+                R.plurals.replay_play_count,
+                lead.plays,
+                grouped(lead.plays.toLong()),
+            ),
+            fontSize = 13.sp,
+            color = Color.White.copy(alpha = 0.6f),
+        )
+    }
+    Spacer(Modifier.weight(0.5f))
+    rows.drop(1).forEach { row ->
+        Row(
+            Modifier.fillMaxWidth().padding(vertical = 3.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Text(
-                text = lead.title,
-                style = MaterialTheme.typography.headlineMedium,
+                text = row.rank.toString(),
                 fontSize = 26.sp,
-                lineHeight = 30.sp,
-                fontWeight = FontWeight.W800,
-                color = Color.White,
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis,
+                fontWeight = FontWeight.W900,
+                color = ReplayLavender,
+                modifier = Modifier.width(36.dp),
             )
-            lead.subtitle?.let {
+            Cover(row.artworkUrl, row.title, 36.dp, shape, ROW_ART_PX)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
                 Text(
-                    text = it,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = Color.White.copy(alpha = 0.7f),
+                    text = row.title,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.W700,
+                    color = Color.White,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = listOfNotNull(row.subtitle, formatListening(context, row.ms)).joinToString(" · "),
+                    fontSize = 12.5.sp,
+                    color = Color.White.copy(alpha = 0.55f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            Spacer(Modifier.height(4.dp))
-            Text(
-                text = "${formatListening(context, lead.ms)} · " + context.resources.getQuantityString(
-                    R.plurals.replay_play_count,
-                    lead.plays,
-                    grouped(lead.plays.toLong()),
-                ),
-                style = MaterialTheme.typography.bodyMedium,
-                color = Color.White.copy(alpha = 0.55f),
-            )
-        }
-    }
-    Spacer(Modifier.weight(1f))
-    rows.drop(1).forEach { row ->
-        Row(
-            Modifier.fillMaxWidth().padding(vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            RankBadge(row.rank, AccentRed)
-            Cover(row.artworkUrl, row.title, 36.dp, shape, ROW_ART_PX)
-            Spacer(Modifier.width(12.dp))
-            Text(
-                text = row.title,
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.W600,
-                color = Color.White.copy(alpha = 0.92f),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
-            Text(
-                text = formatListening(context, row.ms),
-                style = MaterialTheme.typography.labelMedium,
-                color = Color.White.copy(alpha = 0.5f),
-            )
         }
     }
 }
@@ -717,7 +699,7 @@ private fun ColumnScope.Genres(summary: ReplaySummary, headline: List<HeadlineRu
             Modifier.fillMaxWidth().padding(vertical = 5.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            RankBadge(row.rank, AccentRed)
+            RankBadge(row.rank, ReplayLavender)
             Text(
                 text = row.title,
                 style = MaterialTheme.typography.titleMedium,
@@ -739,7 +721,7 @@ private fun ColumnScope.Genres(summary: ReplaySummary, headline: List<HeadlineRu
 private fun ColumnScope.Habits(summary: ReplaySummary, headline: List<HeadlineRun>) {
     val context = LocalContext.current
     Headline(headline)
-    Spacer(Modifier.weight(1f))
+    Spacer(Modifier.height(36.dp))
     if (summary.distinctAlbums > 0) {
         BigStat(grouped(summary.distinctAlbums.toLong()), stringResource(R.string.different_albums))
     }
@@ -752,7 +734,7 @@ private fun ColumnScope.Habits(summary: ReplaySummary, headline: List<HeadlineRu
     summary.peakHour?.let {
         BigStat(formatHour(context, it), stringResource(R.string.when_you_listen_the_most))
     }
-    Spacer(Modifier.height(8.dp))
+    Spacer(Modifier.weight(1f))
 }
 
 @Composable
@@ -946,3 +928,70 @@ private const val PAGE_MILLIS = 14_000f
 
 /** The share of the width that means "back" — the left edge, as everywhere else. */
 internal const val BACK_ZONE = 0.32f
+
+
+// ── Lyner look ──────────────────────────────────────────────────────────────
+
+internal val ReplayInk = Color(0xFF07040D)
+internal val ReplayViolet = Color(0xFF8B5CF6)
+internal val ReplayLavender = Color(0xFFD8B4FE)
+private val ReplayRose = Color(0xFFF0ABFC)
+private val ReplayPlum = Color(0xFF4C1D95)
+
+/**
+ * The backdrop: black with a few big, slowly drifting violet shapes, placed
+ * differently on every card. Flat colour and geometry, as the early Wrapped
+ * did, in Lyner's palette instead of a mesh lifted off the artwork.
+ */
+@Composable
+private fun ReplayShapes(page: ReplayStoryPage) {
+    val drift by androidx.compose.animation.core.rememberInfiniteTransition(label = "replayShapes")
+        .animateFloat(
+            initialValue = -1f,
+            targetValue = 1f,
+            animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+                tween(9_000, easing = androidx.compose.animation.core.LinearEasing),
+                androidx.compose.animation.core.RepeatMode.Reverse,
+            ),
+            label = "replayDrift",
+        )
+    val seed = page.ordinal
+    androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+        val w = size.width
+        val h = size.height
+        val d = drift * 0.03f
+        fun circle(color: Color, alpha: Float, fx: Float, fy: Float, r: Float) =
+            drawCircle(color.copy(alpha = alpha), radius = w * r, center = androidx.compose.ui.geometry.Offset(w * (fx + d), h * (fy - d)))
+        fun block(color: Color, alpha: Float, fx: Float, fy: Float, fw: Float, fh: Float, deg: Float) =
+            rotate(deg + drift * 4f, pivot = androidx.compose.ui.geometry.Offset(w * fx, h * fy)) {
+                drawRoundRect(
+                    color.copy(alpha = alpha),
+                    topLeft = androidx.compose.ui.geometry.Offset(w * fx - w * fw / 2, h * fy - h * fh / 2),
+                    size = androidx.compose.ui.geometry.Size(w * fw, h * fh),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(w * 0.08f),
+                )
+            }
+        when (seed % 4) {
+            0 -> {
+                circle(ReplayViolet, 0.55f, 1.0f, 0.12f, 0.62f)
+                circle(ReplayRose, 0.22f, 0.05f, 0.92f, 0.48f)
+                block(ReplayPlum, 0.7f, 0.15f, 0.55f, 0.5f, 0.16f, -18f)
+            }
+            1 -> {
+                circle(ReplayPlum, 0.85f, 0.0f, 0.2f, 0.7f)
+                circle(ReplayLavender, 0.18f, 0.95f, 0.85f, 0.42f)
+                block(ReplayViolet, 0.35f, 0.85f, 0.4f, 0.36f, 0.12f, 24f)
+            }
+            2 -> {
+                circle(ReplayViolet, 0.4f, 0.5f, 1.02f, 0.75f)
+                block(ReplayRose, 0.16f, 0.78f, 0.12f, 0.6f, 0.14f, -12f)
+                circle(ReplayPlum, 0.8f, 0.08f, 0.18f, 0.3f)
+            }
+            else -> {
+                block(ReplayPlum, 0.8f, 0.6f, 0.2f, 0.9f, 0.22f, 14f)
+                circle(ReplayViolet, 0.42f, 0.1f, 0.75f, 0.5f)
+                circle(ReplayRose, 0.18f, 0.92f, 0.95f, 0.3f)
+            }
+        }
+    }
+}

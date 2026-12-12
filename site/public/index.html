@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lyner — música no seu ritmo</title>
+<meta name="description" content="Lyner é um player de música gratuito para Android, com letras sincronizadas, Replay, Party para ouvir junto e Souls para descobrir sua compatibilidade musical.">
+<meta name="theme-color" content="#07040d">
+<meta property="og:title" content="Lyner">
+<meta property="og:description" content="Player de música gratuito para Android: Replay, Party, Souls e letras sincronizadas.">
+<meta property="og:image" content="https://lyner.pages.dev/img/story.webp">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="logo" viewBox="0 0 420 270">
+    <g transform="translate(58 0)" fill="currentColor">
+      <path d="M0,140 C30,68 62,68 90,140 Z"/>
+      <path opacity=".6" d="M18,140 C45,252 91,264 120,140 Z"/>
+      <path opacity=".9" d="M60,140 L120,140 C137,46 156,0 180,0 C207,0 225,59 237,140 L190,140 C168,233 151,270 121,270 C91,270 75,211 60,140 Z"/>
+      <path opacity=".75" d="M190,140 C204,84 218,56 233,56 C256,56 274,95 285,140 Z"/>
+      <path opacity=".5" d="M200,140 L237,140 C225,183 211,181 200,140 Z"/>
+      <path opacity=".8" d="M237,140 L304,140 C280,208 256,210 237,140 Z"/>
+    </g>
+  </symbol>
+</svg>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="/" aria-label="Lyner, início"><svg aria-hidden="true" style="color:var(--lavender)"><use href="#logo"/></svg>Lyner</a>
+    <nav aria-label="Seções">
+      <a href="#recursos">Recursos</a>
+      <a href="#novidades">Novidades</a>
+      <a href="#duvidas">Dúvidas</a>
+      <a class="pill" href="#baixar">Baixar</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="hero" aria-labelledby="titulo">
+    <svg class="wave" viewBox="0 0 1200 260" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="waveGrad" x1="0" x2="1">
+          <stop offset="0" stop-color="#8b5cf6" stop-opacity="0"/>
+          <stop offset=".35" stop-color="#8b5cf6"/>
+          <stop offset=".65" stop-color="#f0abfc"/>
+          <stop offset="1" stop-color="#d8b4fe" stop-opacity="0"/>
+        </linearGradient>
+      </defs>
+      <path class="b" d="M0 140 C80 140 110 60 170 60 S260 220 330 220 S420 40 500 40 S600 230 680 230 S780 90 850 90 S950 180 1020 180 S1120 130 1200 130"/>
+      <path class="a" d="M0 130 C70 130 100 90 150 90 S230 200 300 200 S380 20 470 20 S570 250 660 250 S760 70 840 70 S940 200 1010 200 S1120 120 1200 120"/>
+    </svg>
+    <div class="wrap">
+      <div>
+        <h1 id="titulo" class="wordmark">Lyner</h1>
+        <p class="lede">Sua música, com letra no tempo certo, uma retrospectiva que acompanha o mês e espaço para ouvir com quem você gosta.</p>
+        <div class="actions">
+          <a class="pill big" href="#baixar">Baixe App</a>
+          <span class="note" data-version-note>Grátis · Android 8.0 ou mais recente</span>
+        </div>
+      </div>
+      <div class="phone glass">
+        <img src="/img/story.webp" width="640" height="1135" alt="Story do Replay do Lyner mostrando minutos ouvidos, música, artista e álbum principais do mês" fetchpriority="high">
+      </div>
+    </div>
+  </section>
+
+  <section id="recursos" aria-label="Recursos">
+    <div class="wrap">
+      <div class="stage">
+        <div class="copy">
+          <h2>Replay, o mês inteiro</h2>
+          <p>Não precisa esperar o ano acabar. O Replay mostra seus minutos, artistas, músicas e álbuns do mês enquanto ele acontece, e vira stories para compartilhar.</p>
+          <ul>
+            <li>Contado pelo que você realmente ouviu</li>
+            <li>Meses anteriores sempre guardados</li>
+            <li>Retrospectiva anual em dezembro</li>
+          </ul>
+        </div>
+        <div class="shot glass"><img src="/img/replay.webp" width="640" height="895" alt="Tela do Replay com minutos ouvidos e padrão de escuta do mês" loading="lazy"></div>
+      </div>
+
+      <div class="stage flip">
+        <div class="copy">
+          <h2>Souls: duas almas, uma frequência</h2>
+          <p>Mande um convite e descubra quanto vocês combinam na música. Depois da porcentagem vêm o artista e a música que mais unem os dois, e uma playlist feita para a dupla.</p>
+          <ul>
+            <li>Convite privado, vale uma vez por 24 horas</li>
+            <li>Só um resumo do seu gosto é compartilhado, com sua autorização</li>
+            <li>Playlist que os dois podem editar</li>
+          </ul>
+        </div>
+        <div class="souls-card glass" aria-hidden="true">
+          <div class="steps"><span></span><span></span><span></span><span></span></div>
+          <div class="mark">souls.</div>
+          <div class="pct">87%</div>
+          <p class="phrase">As almas de vocês quase cantam juntas.</p>
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="copy">
+          <h2>Party: a mesma música, ao mesmo tempo</h2>
+          <p>Crie uma sessão, compartilhe o código e ouçam juntos em sincronia, cada um no seu celular. O tempo que vocês passam juntos também entra no Replay.</p>
+        </div>
+        <div class="party-card glass" aria-hidden="true">
+          <div class="code">LY7K2</div>
+          <div class="who"><span></span><span></span><span></span></div>
+          <p class="now">Tocando agora para 3 pessoas<strong>Sincronizado</strong></p>
+        </div>
+      </div>
+
+      <div class="more">
+        <div><h3>Letras sincronizadas</h3><p>Linha por linha e, quando a fonte permite, palavra por palavra.</p></div>
+        <div><h3>Som de alta resolução</h3><p>FLAC e ALAC em fontes compatíveis, equalizador e controle de velocidade.</p></div>
+        <div><h3>Transições suaves</h3><p>AutoMix, crossfade e reprodução sem intervalos entre faixas.</p></div>
+        <div><h3>Backup no Google Drive</h3><p>Opcional: seu histórico e o Replay seguem com você ao trocar de celular.</p></div>
+        <div><h3>Discord, Last.fm e ListenBrainz</h3><p>Mostre o que está ouvindo e registre suas reproduções, se quiser.</p></div>
+        <div><h3>Offline e arquivos locais</h3><p>Baixe para ouvir sem internet, quando a fonte permite, e toque suas próprias músicas.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="baixar" aria-labelledby="baixar-titulo">
+    <div class="wrap">
+      <div class="download glass">
+        <div>
+          <h2 id="baixar-titulo">Baixe o Lyner</h2>
+          <p style="margin-top:14px;color:var(--muted)">O Lyner é instalado pelo arquivo APK oficial. Depois disso, o próprio app avisa quando houver uma versão nova.</p>
+          <div class="actions" style="margin-top:28px;display:flex;flex-wrap:wrap;gap:14px;align-items:center">
+            <a class="pill big" id="apk" href="https://github.com/pedrowyu/Lyner/releases/latest">Baixar APK</a>
+            <span class="note" id="apk-meta" style="color:var(--muted);font-size:var(--step--1)">Versão mais recente</span>
+          </div>
+          <div class="actions" style="margin-top:14px;display:flex;flex-wrap:wrap;gap:14px;align-items:center">
+            <a class="pill big outline" id="apk-tv" href="https://github.com/pedrowyu/Lyner/releases/latest">Baixar para TV</a>
+            <span class="note" id="apk-tv-meta" style="color:var(--muted);font-size:var(--step--1)">Android TV e Google TV</span>
+          </div>
+          <dl class="facts">
+            <dt>Requisitos</dt><dd>Android 8.0 ou mais recente</dd>
+            <dt>Preço</dt><dd>Grátis e de código aberto (GPLv3)</dd>
+            <dt>Assinatura</dt><dd><span class="fingerprint">SHA-256 74:02:E2:FB:B8:36:64:75:94:F7:95:48:9C:24:62:2B:11:D4:CC:55:69:CD:42:4B:E1:84:C3:19:A7:6F:83:9C</span></dd>
+          </dl>
+        </div>
+        <div>
+          <h3>Como instalar</h3>
+          <ol class="install" style="margin-top:16px">
+            <li>Toque em Baixar APK e abra o arquivo quando o download terminar.</li>
+            <li>Se o Android pedir, permita instalar apps desta fonte (navegador ou gerenciador de arquivos).</li>
+            <li>Toque em Instalar e abra o Lyner.</li>
+          </ol>
+          <h3 style="margin-top:26px">Na TV</h3>
+          <ol class="install" style="margin-top:16px">
+            <li>Baixe o arquivo da TV e passe para ela por pendrive ou pelo app Send Files to TV.</li>
+            <li>Abra o arquivo com um gerenciador de arquivos e permita instalar apps desta fonte.</li>
+            <li>Abra a Lyner TV, escolha Entrar pelo celular e, no Lyner do celular, vá em Configurações → Conta e integrações → Conectar à TV.</li>
+          </ol>
+          <p style="margin-top:18px;color:var(--muted);font-size:var(--step--1)">Baixe só por este site ou pela página oficial no GitHub. Se o Android disser que a assinatura não confere, não instale.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="novidades" aria-labelledby="novidades-titulo" class="release">
+    <div class="wrap">
+      <h2 id="novidades-titulo">Novidades</h2>
+      <details open>
+        <summary>Lyner 2.0.1</summary>
+        <ul>
+          <li>Backup do Drive: o celular não aparece mais duplicado como "Nome (2)" depois de atualizar.</li>
+        </ul>
+      </details>
+      <details>
+        <summary>Lyner 2.0</summary>
+        <ul>
+          <li>Amigos: veja o que as pessoas que você segue estão ouvindo agora.</li>
+          <li>Mensagens com músicas e playlists, e notificações de seguidores e convites.</li>
+          <li>Letras offline, seguir playlists, convite por @ e pessoas na busca.</li>
+          <li>Seis ícones para o app e o celular como controle remoto da TV.</li>
+        </ul>
+      </details>
+      <details>
+        <summary>Lyner 1.4</summary>
+        <ul>
+          <li>Perfis do Lyner: banner, foto, @, seguidores e as playlists que você escolher mostrar, com link lyner.pages.dev/@seunome.</li>
+          <li>Nova barra com Início, Buscar, Biblioteca e o botão + para criar playlist, playlist colaborativa, Souls ou Party.</li>
+          <li>Playlists colaborativas para até 10 pessoas, com a foto de quem trouxe cada música.</li>
+          <li>Souls com cara de playlist e card de compartilhar para qualquer playlist.</li>
+        </ul>
+      </details>
+      <details>
+        <summary>Lyner 1.3</summary>
+        <ul>
+          <li>Seus Souls ficam salvos na sua conta Google e voltam ao reinstalar o app ou trocar de celular.</li>
+          <li>Stories do Souls sem cortes, com o card e os botões cabendo na tela.</li>
+        </ul>
+      </details>
+      <details>
+        <summary>Lyner 1.2</summary>
+        <ul>
+          <li>Lyner TV: o app para Android TV, com login pelo celular e a música passando do celular para a TV.</li>
+          <li>Replay redesenhado, com uma imagem nova para compartilhar o mês.</li>
+          <li>Botão de playlist no player e opção de copiar a letra.</li>
+        </ul>
+      </details>
+      <details>
+        <summary>Lyner 1.1</summary>
+        <ul>
+          <li>Discord sem login: com o app do Discord instalado, a música aparece no seu perfil sozinha, com artista, álbum e capa.</li>
+          <li>Backup no Google Drive após cada música, juntando a sessão num envio só.</li>
+          <li>Capas animadas ocupam a área inteira enquanto carregam, com troca mais suave.</li>
+        </ul>
+      </details>
+      <details>
+        <summary>Lyner 1.0</summary>
+        <ul>
+          <li>Primeira versão pública do Lyner.</li>
+          <li>Souls redesenhado: convite em poucos toques, stories com porcentagem, artista e música que mais combinam, e playlist de até 50 músicas para a dupla.</li>
+          <li>Atalhos do Party e da central de atualizações na tela inicial.</li>
+          <li>Replay abre direto na visão geral, e os stories ocupam a tela inteira.</li>
+          <li>Backup do histórico e do Replay no Google Drive.</li>
+        </ul>
+      </details>
+    </div>
+  </section>
+
+  <section id="duvidas" aria-labelledby="duvidas-titulo">
+    <div class="wrap">
+      <h2 id="duvidas-titulo">Dúvidas</h2>
+      <div style="margin-top:20px">
+        <details><summary>O Lyner é grátis?</summary><p>Sim. Ele é gratuito e de código aberto, sob a licença GPLv3.</p></details>
+        <details><summary>Por que ele não está na Play Store?</summary><p>Por enquanto, a distribuição é feita pelo APK oficial deste site. O app verifica sozinho se há versões novas.</p></details>
+        <details><summary>Preciso conectar o Google Drive?</summary><p>Não. O backup é opcional e serve para não perder o histórico e o Replay ao trocar de celular ou reinstalar o app.</p></details>
+        <details><summary>O que o Souls compartilha?</summary><p>Só depois da sua autorização, um resumo do seu gosto: suas músicas e artistas mais ouvidos, sem datas nem horários. Qualquer um dos dois pode excluir a conexão quando quiser.</p></details>
+        <details><summary>Já tenho o Lyner. Como atualizo?</summary><p>Quando houver versão nova, o app avisa sozinho no Início. Você também pode procurar em Configurações › Sobre.</p></details>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <nav aria-label="Links">
+      <a href="https://github.com/pedrowyu/Lyner">Código no GitHub</a>
+      <a href="/privacidade">Privacidade</a>
+      <a href="https://github.com/pedrowyu/Lyner/blob/main/LICENSE">Licença GPLv3</a>
+    </nav>
+    <p>O Lyner é baseado no <a href="https://github.com/kushagrasinghx/BitChord">BitChord</a>, um projeto de código aberto. Obrigado a quem o criou e mantém.</p>
+  </div>
+</footer>
+
+<script>
+// Fill the download button from the latest GitHub release: the universal
+// Global APK ("Lyner-…" without an ABI suffix). Falls back to the releases page.
+(async () => {
+  try {
+    const r = await fetch("https://api.github.com/repos/pedrowyu/Lyner/releases/latest", { headers: { Accept: "application/vnd.github+json" } });
+    if (!r.ok) return;
+    const release = await r.json();
+    const apks = (release.assets || []).filter((a) => /^Lyner-.*\.apk$/.test(a.name));
+    const asset = apks.find((a) => !a.name.slice(6).includes("_")) || apks[0];
+    if (!asset) return;
+    const version = String(release.tag_name || "").replace(/^v/, "");
+    const mb = (asset.size / 1048576).toFixed(0);
+    document.getElementById("apk").href = asset.browser_download_url;
+    document.getElementById("apk-meta").textContent = `Versão ${version} · ${mb} MB`;
+    // Lyner TV: the universal "LynerTV-…" APK of the same release.
+    const tvs = (release.assets || []).filter((a) => /^LynerTV-.*\.apk$/.test(a.name));
+    const tv = tvs.find((a) => !a.name.slice(8).includes("_")) || tvs[0];
+    if (tv) {
+      document.getElementById("apk-tv").href = tv.browser_download_url;
+      document.getElementById("apk-tv-meta").textContent = `Android TV · Versão ${version} · ${(tv.size / 1048576).toFixed(0)} MB`;
+    }
+    const note = document.querySelector("[data-version-note]");
+    if (note) note.textContent = `Versão ${version} · Grátis · Android 8.0 ou mais recente`;
+  } catch {}
+})();
+</script>
+</body>
+</html>

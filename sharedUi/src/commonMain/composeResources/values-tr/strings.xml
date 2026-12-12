@@ -19,7 +19,7 @@
     <string name="cast">Cast</string>
     <string name="cast_casting">Casting</string>
     <string name="cast_connecting">Connecting…</string>
-    <string name="cast_row_subtitle">Chromecast and Google Cast speakers</string>
+    <string name="cast_row_subtitle">Lyner TV, Chromecast, Google Cast</string>
     <string name="channel_count">%1$d kanal</string>
     <string name="choose_lyrics_provider">Söz sağlayıcısını seç</string>
     <string name="clear">Temizle</string>
@@ -209,4 +209,5 @@
     <string name="queue_add_all_to_playlist">Tümünü çalma listesine ekle</string>
     <string name="mixes_yours">Mikslerin</string>
     <string name="mixes_none">Henüz miks yok. Dinlemeye devam et, YouTube Music senin için miksler oluşturacak.</string>
+    <string name="search_prompt">Ne dinlemek istersin?</string>
 </resources>

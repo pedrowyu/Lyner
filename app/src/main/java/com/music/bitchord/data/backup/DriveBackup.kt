@@ -40,6 +40,12 @@ import java.util.concurrent.TimeUnit
 /** How often this phone syncs on its own. */
 enum class BackupFrequency(val days: Long) {
     OFF(0),
+    /**
+     * A few minutes after a song counts as played, with every other play in
+     * that window riding along in the same sync: one sync per stretch of
+     * listening rather than one per song. A daily run stays as the safety net.
+     */
+    AFTER_PLAY(1),
     DAILY(1),
     WEEKLY(7),
     MONTHLY(30),
@@ -125,12 +131,18 @@ object DriveBackup {
 
     private const val PERIODIC_WORK = "drive_sync"
     private const val CATCH_UP_WORK = "drive_sync_catch_up"
+    private const val AFTER_PLAY_WORK = "drive_sync_after_play"
+    internal const val KEY_AFTER_PLAY = "after_play"
+
+    /** How long after a counted play the sync waits, gathering the plays that follow. */
+    private const val AFTER_PLAY_DELAY_MIN = 10L
     internal const val KEY_PUSH = "push"
 
     /** How stale other devices' listening may be when the app comes to the front. */
     private val CATCH_UP_MILLIS = TimeUnit.HOURS.toMillis(12)
 
     private lateinit var prefs: SharedPreferences
+    private var appContext: Context? = null
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val running = Mutex()
 
@@ -153,8 +165,10 @@ object DriveBackup {
      * front and it is more than half a day old.
      */
     fun init(app: Application) {
+        appContext = app
         prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         _settings.value = read()
+        com.music.bitchord.data.souls.SoulsClient.onChanged = { syncSouls(app) }
         if (_settings.value.identity.installId.isEmpty()) {
             save { it.copy(identity = it.identity.copy(installId = UUID.randomUUID().toString())) }
         }
@@ -184,6 +198,26 @@ object DriveBackup {
                 WorkManager.getInstance(app).enqueueUniqueWork(CATCH_UP_WORK, ExistingWorkPolicy.KEEP, request)
             }
         })
+    }
+
+    /**
+     * A song has just counted as played (see ListeningRecorder). With the
+     * after-each-song schedule, makes sure one sync is pending; plays while it
+     * waits join it rather than queueing more (KEEP), so listening for an hour
+     * costs about six small uploads of the current month, and none when idle.
+     */
+    fun onPlayCounted() {
+        val app = appContext ?: return
+        if (!::prefs.isInitialized) return
+        val s = _settings.value
+        if (s.frequency != BackupFrequency.AFTER_PLAY) return
+        if (s.account == null || s.needsDevice || s.needsSignIn) return
+        val request = OneTimeWorkRequestBuilder<DriveBackupWorker>()
+            .setConstraints(constraints(s.overCellular))
+            .setInitialDelay(AFTER_PLAY_DELAY_MIN, TimeUnit.MINUTES)
+            .setInputData(workDataOf(KEY_PUSH to true, KEY_AFTER_PLAY to true))
+            .build()
+        WorkManager.getInstance(app).enqueueUniqueWork(AFTER_PLAY_WORK, ExistingWorkPolicy.KEEP, request)
     }
 
     // ---- Settings -----------------------------------------------------------
@@ -240,6 +274,10 @@ object DriveBackup {
             )
         }
         refreshDevices(context)
+        syncSouls(context)
+        // The Lyner profile is the same Google account's: it comes along.
+        val app = context.applicationContext
+        scope.launch { com.music.bitchord.data.profile.ProfileClient.autoSignIn(app) }
         val found = (_devices.value as? Devices.Loaded)?.list.orEmpty()
         if (_settings.value.needsDevice && found.isEmpty()) chooseNewDevice(context)
     }
@@ -401,6 +439,7 @@ object DriveBackup {
     internal suspend fun runSync(context: Context, push: Boolean): RunOutcome {
         val s = _settings.value
         if (s.account == null) return RunOutcome.NeedsSignIn
+        syncSoulsNow(context)
         if (s.needsDevice) return RunOutcome.NotReady
         if (!running.tryLock()) return RunOutcome.Busy
         return try {
@@ -476,6 +515,25 @@ object DriveBackup {
         }
     }
 
+    /** Brings the Souls connections in line with the account, in the background. */
+    fun syncSouls(context: Context) {
+        if (_settings.value.account == null) return
+        val app = context.applicationContext
+        scope.launch { syncSoulsNow(app) }
+    }
+
+    /** Best effort: Souls never holds up or fails the listening sync. */
+    suspend fun syncSoulsNow(context: Context): Boolean {
+        if (_settings.value.account == null) return false
+        return try {
+            withToken(context) { SoulsDriveSync.sync(context, it) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            false
+        }
+    }
+
     /** "Google Pixel 8", or "Pixel 8" alone where the model already names its maker. */
     internal fun deviceName(): String {
         val model = Build.MODEL.orEmpty()
@@ -495,7 +553,7 @@ object DriveBackup {
         // the last part of the period: a few hours for a daily sync, a day or
         // so for the longer ones.
         val flex = when (frequency) {
-            BackupFrequency.DAILY -> 6L
+            BackupFrequency.DAILY, BackupFrequency.AFTER_PLAY -> 6L
             BackupFrequency.WEEKLY -> 24L
             else -> 72L
         }
@@ -515,7 +573,8 @@ object DriveBackup {
         accountName = prefs.getString(KEY_ACCOUNT_NAME, null),
         frequency = prefs.getString(KEY_FREQUENCY, null)
             ?.let { name -> BackupFrequency.entries.firstOrNull { it.name == name } }
-            ?: BackupFrequency.DAILY,
+            // Lyner: listening goes up as it happens unless the listener picked another schedule.
+            ?: BackupFrequency.AFTER_PLAY,
         overCellular = prefs.getBoolean(KEY_CELLULAR, false),
         lastSyncAt = prefs.getLong(KEY_LAST_SYNC, 0L),
         lastError = prefs.getString(KEY_LAST_ERROR, null),
@@ -557,7 +616,8 @@ object DriveBackup {
 class DriveBackupWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         val push = inputData.getBoolean(DriveBackup.KEY_PUSH, true)
-        if (push && !DriveBackup.scheduledRunDue()) return Result.success()
+        val afterPlay = inputData.getBoolean(DriveBackup.KEY_AFTER_PLAY, false)
+        if (push && !afterPlay && !DriveBackup.scheduledRunDue()) return Result.success()
         return when (val outcome = DriveBackup.runSync(applicationContext, push)) {
             is DriveBackup.RunOutcome.Failed ->
                 if (outcome.retryable && runAttemptCount < MAX_ATTEMPTS) Result.retry() else Result.success()

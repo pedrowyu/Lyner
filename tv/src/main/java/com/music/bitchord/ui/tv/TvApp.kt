@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.tv
 
+import com.music.bitchord.ui.tv.i18n.L
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -85,11 +87,11 @@ import kotlinx.coroutines.delay
 
 /** The tabs of the top bar. Now Playing is a tab too, but it opens the player rather than a page. */
 enum class TvDestination(val label: String) {
-    HOME("Home"),
-    EXPLORE("Explore"),
-    LIBRARY("Library"),
-    SEARCH("Search"),
-    SETTINGS("Settings"),
+    HOME(L("Home")),
+    EXPLORE(L("Explore")),
+    LIBRARY(L("Library")),
+    SEARCH(L("Search")),
+    SETTINGS(L("Settings")),
 }
 
 /** A pushed album, playlist or artist page. */
@@ -244,7 +246,7 @@ fun TvApp(
                     sessionAuthenticated = true
                     showAccountDialog = false
                 },
-                allowPhoneSignIn = false,
+                allowPhoneSignIn = true,
             )
         }
 
@@ -300,6 +302,15 @@ private fun TvMainShell(
     val openNowPlaying: () -> Unit = {
         focusBeforePlayer = chrome.lastFocused
         onOpenNowPlaying()
+    }
+    // Music sent from the phone (Lyner Connect) opens the player.
+    LaunchedEffect(Unit) {
+        com.music.bitchord.connect.TvConnectService.openPlayerRequested.collect { requested ->
+            if (requested) {
+                com.music.bitchord.connect.TvConnectService.openPlayerRequested.value = false
+                openNowPlaying()
+            }
+        }
     }
     val stateHolder = rememberSaveableStateHolder()
     var destination by remember { mutableStateOf(TvDestination.HOME) }
@@ -561,7 +572,7 @@ private fun TvTopBar(
         // The mark only, as the phone's Home heading shows it.
         Icon(
             painter = painterResource(R.drawable.ic_logo),
-            contentDescription = "BitChord",
+            contentDescription = L("Lyner"),
             tint = TvGlass.TextPrimary,
             modifier = Modifier
                 .align(Alignment.CenterStart)
@@ -602,21 +613,21 @@ private fun TvTopBar(
                 )
             }
             TvTabPill(
-                label = "Now Playing",
+                label = L("Now Playing"),
                 selected = false,
                 modifier = downToContent,
                 onClick = onOpenNowPlaying,
             )
             TvTabIcon(
                 icon = Icons.Rounded.Search,
-                contentDescription = "Search",
+                contentDescription = L("Search"),
                 selected = destination == TvDestination.SEARCH,
                 onClick = { onSelect(TvDestination.SEARCH) },
                 modifier = downToContent.then(if (destination == TvDestination.SEARCH) Modifier.focusRequester(tabFocus) else Modifier),
             )
             TvTabIcon(
                 icon = Icons.Rounded.Settings,
-                contentDescription = "Settings",
+                contentDescription = L("Settings"),
                 selected = destination == TvDestination.SETTINGS,
                 onClick = { onSelect(TvDestination.SETTINGS) },
                 modifier = downToContent.then(if (destination == TvDestination.SETTINGS) Modifier.focusRequester(tabFocus) else Modifier),
@@ -644,7 +655,7 @@ private fun TvAvatarButton(
         if (imageUrl.isNullOrBlank()) {
             Icon(
                 imageVector = Icons.Rounded.Person,
-                contentDescription = "Account",
+                contentDescription = L("Account"),
                 tint = TvGlass.TextSecondary,
                 modifier = Modifier.size(18.dp),
             )
@@ -662,13 +673,13 @@ fun TvAppMark(modifier: Modifier = Modifier, size: androidx.compose.ui.unit.Dp =
             .size(size)
             .clip(androidx.compose.foundation.shape.RoundedCornerShape(size * 0.225f))
             .background(
-                Brush.linearGradient(listOf(Color(0xFFFF5468), Color(0xFFE3173A))),
+                Brush.linearGradient(listOf(Color(0xFFBC8BE4), Color(0xFF470078))),
             ),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
             painter = painterResource(R.drawable.ic_logo),
-            contentDescription = "BitChord",
+            contentDescription = L("Lyner"),
             tint = Color.White,
             modifier = Modifier.size(size * 0.52f),
         )

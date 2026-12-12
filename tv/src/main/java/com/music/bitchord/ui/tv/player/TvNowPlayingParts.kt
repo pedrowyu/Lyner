@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.tv.player
 
+import com.music.bitchord.ui.tv.i18n.L
+
 import android.view.KeyEvent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
@@ -369,25 +371,25 @@ internal fun TvTransport(
             Row(horizontalArrangement = Arrangement.spacedBy(11.dp)) {
                 TvTransportButton(
                     icon = if (isLiked) BitChordIcons.StarFilled else BitChordIcons.Star,
-                    contentDescription = if (isLiked) "Unfavorite" else "Favorite",
+                    contentDescription = if (isLiked) L("Unfavorite") else L("Favorite"),
                     onClick = onToggleLike,
                 )
                 TvTransportButton(
                     icon = BitChordIcons.LyricsQuote,
-                    contentDescription = "Lyrics",
+                    contentDescription = L("Lyrics"),
                     active = lyricsOn,
                     enabled = lyricsAvailable,
                     onClick = onToggleLyrics,
                 )
                 TvTransportButton(
                     icon = BitChordIcons.Queue,
-                    contentDescription = "Up Next",
+                    contentDescription = L("Up Next"),
                     active = upNextOpen,
                     onClick = onToggleUpNext,
                 )
                 TvTransportButton(
                     icon = Icons.Rounded.MoreHoriz,
-                    contentDescription = "More",
+                    contentDescription = L("More"),
                     onClick = onMore,
                 )
             }
@@ -597,9 +599,9 @@ private fun TvQualityLine(showStats: Boolean, modifier: Modifier = Modifier) {
     val snapshot by NerdStats.current.collectAsState()
     val stats = snapshot ?: return
     val label = when {
-        stats.isDolbyAtmos -> "Dolby Atmos"
-        stats.isHiRes -> "Hi-Res Lossless"
-        stats.isLossless -> "Lossless"
+        stats.isDolbyAtmos -> L("Dolby Atmos")
+        stats.isHiRes -> L("Hi-Res Lossless")
+        stats.isLossless -> L("Lossless")
         else -> null
     }
     val detail = if (showStats) streamDetail(stats) else null
@@ -642,16 +644,16 @@ private fun TvQualityLine(showStats: Boolean, modifier: Modifier = Modifier) {
 private fun streamDetail(s: NerdStats.Snapshot): String {
     val codec = when (val mime = s.mimeType?.lowercase()) {
         null -> null
-        "audio/flac" -> "FLAC"
-        "audio/alac" -> "ALAC"
-        "audio/mp4a-latm", "audio/aac" -> "AAC"
-        "audio/opus" -> "Opus"
-        "audio/vorbis" -> "Vorbis"
-        "audio/mpeg" -> "MP3"
-        "audio/eac3", "audio/eac3-joc" -> "Dolby Digital Plus"
-        "audio/ac3" -> "Dolby Digital"
-        "audio/ac4" -> "Dolby AC-4"
-        "audio/raw" -> "PCM"
+        "audio/flac" -> L("FLAC")
+        "audio/alac" -> L("ALAC")
+        "audio/mp4a-latm", "audio/aac" -> L("AAC")
+        "audio/opus" -> L("Opus")
+        "audio/vorbis" -> L("Vorbis")
+        "audio/mpeg" -> L("MP3")
+        "audio/eac3", "audio/eac3-joc" -> L("Dolby Digital Plus")
+        "audio/ac3" -> L("Dolby Digital")
+        "audio/ac4" -> L("Dolby AC-4")
+        "audio/raw" -> L("PCM")
         else -> mime.substringAfter('/').uppercase()
     }
     val rate = s.sampleRateHz
@@ -667,7 +669,7 @@ private fun streamDetail(s: NerdStats.Snapshot): String {
 
 private fun khz(hz: Int): String {
     val k = hz / 1000f
-    return if (k % 1f == 0f) "${k.toInt()} kHz" else String.format(Locale.US, "%.1f kHz", k)
+    return if (k % 1f == 0f) "${k.toInt()} kHz" else String.format(Locale.US, L("%%.1f kHz"), k)
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -692,7 +694,7 @@ internal fun TvUpNext(
     Column {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                text = "Up Next",
+                text = L("Up Next"),
                 style = TvType.Headline,
                 color = TvGlass.TextPrimary,
                 modifier = Modifier.weight(1f),
@@ -700,7 +702,7 @@ internal fun TvUpNext(
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 TvTransportButton(
                     icon = BitChordIcons.Shuffle,
-                    contentDescription = "Shuffle",
+                    contentDescription = L("Shuffle"),
                     active = shuffle,
                     size = 32.dp,
                     onClick = onToggleShuffle,
@@ -708,9 +710,9 @@ internal fun TvUpNext(
                 TvTransportButton(
                     icon = if (repeatMode == Player.REPEAT_MODE_ONE) null else BitChordIcons.Repeat,
                     contentDescription = when (repeatMode) {
-                        Player.REPEAT_MODE_ONE -> "Repeat One"
-                        Player.REPEAT_MODE_ALL -> "Repeat All"
-                        else -> "Repeat Off"
+                        Player.REPEAT_MODE_ONE -> L("Repeat One")
+                        Player.REPEAT_MODE_ALL -> L("Repeat All")
+                        else -> L("Repeat Off")
                     },
                     active = repeatMode != Player.REPEAT_MODE_OFF,
                     badge = if (repeatMode == Player.REPEAT_MODE_ONE) "1" else null,
@@ -719,7 +721,7 @@ internal fun TvUpNext(
                 )
                 TvTransportButton(
                     icon = BitChordIcons.Infinity,
-                    contentDescription = "Autoplay",
+                    contentDescription = L("Autoplay"),
                     active = autoplay,
                     size = 32.dp,
                     onClick = onToggleAutoplay,
@@ -728,7 +730,7 @@ internal fun TvUpNext(
         }
         if (upcoming.isEmpty()) {
             Text(
-                text = if (autoplay) "Similar music will play when this song ends." else "Nothing is queued after this song.",
+                text = if (autoplay) L("Similar music will play when this song ends.") else L("Nothing is queued after this song."),
                 style = TvType.Callout,
                 color = TvGlass.TextSecondary,
                 modifier = Modifier
@@ -829,16 +831,16 @@ internal fun TvNothingPlaying(onBrowse: () -> Unit, modifier: Modifier = Modifie
             modifier = Modifier.size(58.dp),
         )
         Spacer(modifier = Modifier.height(19.dp))
-        Text(text = "Not Playing", style = TvType.Title, color = TvGlass.TextPrimary)
+        Text(text = L("Not Playing"), style = TvType.Title, color = TvGlass.TextPrimary)
         Spacer(modifier = Modifier.height(6.dp))
         Text(
-            text = "Choose something from Home, Explore or your Library.",
+            text = L("Choose something from Home, Explore or your Library."),
             style = TvType.Callout,
             color = TvGlass.TextSecondary,
             textAlign = TextAlign.Center,
             modifier = Modifier.widthIn(max = 384.dp),
         )
         Spacer(modifier = Modifier.height(21.dp))
-        TvButton(text = "Browse Music", onClick = onBrowse, modifier = Modifier.width(208.dp).tvInitialFocus())
+        TvButton(text = L("Browse Music"), onClick = onBrowse, modifier = Modifier.width(208.dp).tvInitialFocus())
     }
 }

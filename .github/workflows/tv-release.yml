@@ -1,0 +1,61 @@
+name: Publish Lyner TV
+
+# Adds the Lyner TV (Global) APKs to an existing GitHub release, where the TV
+# app's updater looks (latest release, assets named LynerTV-). Takes the TV
+# build signed by "Android Release APK" (latest successful run on main),
+# checks the Lyner signature, the com.lyner.app.tv package and the version,
+# renames them (LynerTV-v<version>.apk + per-ABI splits) and uploads them.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release to add the TV app to (e.g. 1.1, for v1.1)"
+        required: true
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  publish-tv:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
+      VERSION: ${{ inputs.version }}
+      LYNER_CERT: 7402e2fbb836647594f795489c24622b11d4cc5569cd424be184c319a76f839c
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the release exists
+        run: |
+          [[ "$VERSION" =~ ^[0-9]+(\.[0-9]+)*$ ]] || { echo "::error::Global versions are plain numbers like 1.1"; exit 1; }
+          gh release view "v$VERSION" >/dev/null || { echo "::error::Release v$VERSION does not exist"; exit 1; }
+
+      - name: Download the latest signed TV build of main
+        run: |
+          run=$(gh run list --workflow android.yml --branch main --status success --limit 1 --json databaseId --jq '.[0].databaseId')
+          [ -n "$run" ] || { echo "::error::No successful Android Release APK run on main yet"; exit 1; }
+          echo "Using build $run"
+          gh run download "$run" --name lyner-tv-prod-release-signed --dir apk
+
+      - name: Verify signature, package and version, then rename
+        run: |
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          mkdir out
+          for f in apk/*.apk; do
+            cert=$("$tools/apksigner" verify --print-certs "$f" 2>/dev/null | awk '/certificate SHA-256 digest/{print $NF; exit}')
+            [ "$cert" = "$LYNER_CERT" ] || { echo "::error::$f is not signed with the Lyner key ($cert)"; exit 1; }
+            badging=$("$tools/aapt2" dump badging "$f")
+            grep -q "package: name='com.lyner.app.tv' " <<<"$badging" || { echo "::error::$f is not com.lyner.app.tv"; exit 1; }
+            grep -q "versionName='$VERSION'" <<<"$badging" || { echo "::error::$f is not version $VERSION"; exit 1; }
+            abi=$(basename "$f" .apk); abi=${abi#tv-prod-}; abi=${abi%-release}
+            if [ "$abi" = universal ]; then name="LynerTV-v$VERSION.apk"; else name="LynerTV-v${VERSION}_$abi.apk"; fi
+            cp "$f" "out/$name"
+          done
+          ls -la out
+          sha256sum out/*.apk
+
+      - name: Upload to the release
+        run: |
+          gh release upload "v$VERSION" out/*.apk --clobber
+          echo "Added to https://github.com/$GITHUB_REPOSITORY/releases/tag/v$VERSION"

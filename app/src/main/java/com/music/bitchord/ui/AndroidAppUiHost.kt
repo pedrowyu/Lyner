@@ -13,6 +13,7 @@ import com.music.bitchord.download.Downloads
 
 /** The shared pages' settings and downloads, answered from the phone's own stores. */
 object AndroidAppUiHost : AppUiHost {
+    lateinit var context: android.content.Context
     override val swipeToPlayNext = AppSettings.swipeToPlayNext
     override val pinnedPlaylists = AppSettings.pinnedPlaylists
     override val librarySort = AppSettings.librarySort
@@ -40,5 +41,23 @@ object AndroidAppUiHost : AppUiHost {
             YtMusicRepository.artistLanding(browseId).getOrNull()?.let(AppleCatalogue::titlesOf).orEmpty()
         }
         return art?.videoUrl?.let { CanvasArtwork(url = it) }
+    }
+
+    @Composable
+    override fun peopleSearchLabel(): String? = androidx.compose.ui.res.stringResource(com.music.bitchord.R.string.search_people)
+
+    @Composable
+    override fun PeopleResults(query: String) = com.music.bitchord.ui.screens.PeopleSearchResults(query)
+
+    override fun shareRatedSongs(stars: Int, songs: List<com.music.bitchord.data.model.ShelfItem>) {
+        if (songs.isEmpty()) return
+        com.music.bitchord.ui.share.PlaylistShare.open(
+            com.music.bitchord.ui.share.PlaylistShareRequest(
+                title = "★".repeat(stars.coerceIn(1, 5)) + "☆".repeat(5 - stars.coerceIn(1, 5)),
+                subtitle = context.getString(com.music.bitchord.R.string.rated_card_subtitle),
+                coverUrl = songs.first().thumbnailUrl,
+                tracks = songs.map { com.music.bitchord.ui.share.PlaylistShareTrack(it.title, it.subtitle, it.thumbnailUrl) },
+            ),
+        )
     }
 }

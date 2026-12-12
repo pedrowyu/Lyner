@@ -55,6 +55,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -172,6 +175,8 @@ fun SearchScreen(
 ) {
     val focusRequester = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
+    // The People filter is the platform's own (Lyner profiles), not one of YouTube's.
+    var searchingPeople by remember { mutableStateOf(false) }
     val keyboardController = LocalSoftwareKeyboardController.current
     // Tapping the search tab from the nav bar sets focusRequested;
     // respond by focusing the field and opening the keyboard.
@@ -249,10 +254,26 @@ fun SearchScreen(
             // The same selector as the sources above it and a folder's tabs, so
             // the app has one look for "pick one of these".
             if (results != null && !suggesting && !searchingLibrary && !searchingAddons) {
+                // Lyner profiles go just before Library, where the platform has them.
+                val people = com.music.bitchord.ui.AppUi.host.peopleSearchLabel()
+                val labels = SearchFilter.entries.map { it.label }.toMutableList()
+                val peopleAt = SearchFilter.LIBRARY.ordinal
+                if (people != null) labels.add(peopleAt, people)
                 PillSegmentedControl(
-                    options = SearchFilter.entries.map { it.label },
-                    selectedIndex = filter.ordinal,
-                    onSelect = { onFilterChange(SearchFilter.entries[it]) },
+                    options = labels,
+                    selectedIndex = when {
+                        people != null && searchingPeople -> peopleAt
+                        people != null && filter.ordinal >= peopleAt -> filter.ordinal + 1
+                        else -> filter.ordinal
+                    },
+                    onSelect = { i ->
+                        if (people != null && i == peopleAt) {
+                            searchingPeople = true
+                        } else {
+                            searchingPeople = false
+                            onFilterChange(SearchFilter.entries[if (people != null && i > peopleAt) i - 1 else i])
+                        }
+                    },
                     modifier = Modifier.padding(start = PAGE_GUTTER, end = PAGE_GUTTER, bottom = 6.dp),
                 )
             }
@@ -264,6 +285,9 @@ fun SearchScreen(
             contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding()),
         ) {
             when {
+                searchingPeople && results != null && !suggesting && !searchingLibrary && !searchingAddons -> item(key = "lyner-people") {
+                    com.music.bitchord.ui.AppUi.host.PeopleResults(query.trim())
+                }
                 searchingLibrary || searchingAddons -> librarySearchResults(
                     query = query.trim(),
                     results = if (searchingAddons) addonResults else libraryResults,

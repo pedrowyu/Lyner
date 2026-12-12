@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.tv.screens
 
+import com.music.bitchord.ui.tv.i18n.L
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -51,6 +53,8 @@ fun TvHomeScreen(
     onNavigateToNowPlaying: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // As on the phone: the tab tells the view model it is shown.
+    androidx.compose.runtime.LaunchedEffect(Unit) { viewModel.onHomeShown() }
     val homeState by viewModel.home.collectAsState()
     val loadingMore by viewModel.homeLoadingMore.collectAsState()
     val scope = rememberCoroutineScope()
@@ -66,8 +70,8 @@ fun TvHomeScreen(
         is UiState.Success -> {
             if (state.data.isEmpty()) {
                 TvEmptyState(
-                    title = "Nothing Here Yet",
-                    message = "Sign in from Settings, or check your connection, to see your recommendations.",
+                    title = L("Nothing Here Yet"),
+                    message = L("Sign in from Settings, or check your connection, to see your recommendations."),
                     modifier = modifier,
                 )
             } else {

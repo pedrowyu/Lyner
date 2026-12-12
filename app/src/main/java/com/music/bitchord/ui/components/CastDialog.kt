@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.components
 
+import com.music.bitchord.playback.playSongs
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -42,6 +43,9 @@ import com.music.bitchord.playback.cast.CastController
 import com.music.bitchord.ui.haptics.Haptic
 import com.music.bitchord.ui.haptics.rememberHaptics
 import dev.chrisbanes.haze.HazeState
+import kotlinx.coroutines.launch
+import com.music.bitchord.playback.toSong
+import androidx.compose.material.icons.rounded.Tv
 
 /**
  * Where to send the music: the receivers on this network, opened from the
@@ -68,6 +72,53 @@ fun CastDialog(
         val stop = CastController.discover(active = true)
         onDispose(stop)
     }
+    // Lyner Connect: Lyner TVs on this Wi-Fi signed in to the same account.
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val connect by com.music.bitchord.connect.LynerConnect.state.collectAsStateWithLifecycle()
+    val controller = com.music.bitchord.playback.rememberMediaController()
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    DisposableEffect(Unit) {
+        val stop = com.music.bitchord.connect.LynerConnect.discover(context)
+        onDispose(stop)
+    }
+    var pairingTv by remember { mutableStateOf<com.music.bitchord.connect.LynerConnect.Tv?>(null) }
+    pairingTv?.let { tv ->
+        var code by remember(tv.id) { mutableStateOf("") }
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { pairingTv = null },
+            title = { Text(stringResource(R.string.lyner_connect_sign_in_tv, tv.name)) },
+            text = {
+                Column {
+                    Text(stringResource(R.string.lyner_connect_code_hint))
+                    androidx.compose.material3.OutlinedTextField(
+                        value = code,
+                        onValueChange = { v -> code = v.filter(Char::isDigit).take(4) },
+                        singleLine = true,
+                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                            keyboardType = androidx.compose.ui.text.input.KeyboardType.NumberPassword,
+                        ),
+                        modifier = Modifier.padding(top = 12.dp),
+                    )
+                }
+            },
+            confirmButton = {
+                androidx.compose.material3.TextButton(
+                    enabled = code.length == 4,
+                    onClick = {
+                        val picked = tv
+                        val typed = code
+                        pairingTv = null
+                        scope.launch { com.music.bitchord.connect.LynerConnect.pair(picked, typed) }
+                    },
+                ) { Text(stringResource(R.string.lyner_connect_sign_in)) }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(onClick = { pairingTv = null }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            },
+        )
+    }
     LaunchedEffect(cast.connectedName, picked) {
         if (picked && cast.connectedName != null) onDismiss()
     }
@@ -82,7 +133,106 @@ fun CastDialog(
     ) {
         Column(Modifier.fillMaxWidth()) {
             PipelineRule(Modifier)
-            if (cast.devices.isEmpty()) {
+            connect.tvs.forEach { tv ->
+                CastDeviceRow(
+                    name = tv.name,
+                    connecting = connect.sending == tv.id,
+                    connected = connect.playingOn?.id == tv.id,
+                    tv = true,
+                    onClick = {
+                        val c = controller ?: return@CastDeviceRow
+                        if (c.mediaItemCount == 0 || connect.sending != null) return@CastDeviceRow
+                        haptics.play(Haptic.Select)
+                        val start = c.currentMediaItemIndex.coerceAtLeast(0)
+                        val end = minOf(c.mediaItemCount, start + com.music.bitchord.connect.LynerConnect.MAX_SONGS)
+                        val songs = (start until end).map { i ->
+                            c.getMediaItemAt(i).toSong()
+                        }
+                        val position = c.currentPosition
+                        scope.launch {
+                            if (com.music.bitchord.connect.LynerConnect.play(tv, songs, 0, position)) {
+                                c.pause()
+                                onDismiss()
+                            }
+                        }
+                    },
+                )
+                PipelineRule(Modifier.padding(start = 56.dp))
+            }
+            // TVs showing a code to be signed in with this phone's account.
+            connect.pairable.forEach { tv ->
+                CastDeviceRow(
+                    name = stringResource(R.string.lyner_connect_sign_in_tv, tv.name),
+                    connecting = connect.sending == tv.id,
+                    connected = false,
+                    tv = true,
+                    onClick = {
+                        haptics.play(Haptic.Select)
+                        pairingTv = tv
+                    },
+                )
+                PipelineRule(Modifier.padding(start = 56.dp))
+            }
+            connect.others.forEach { tv ->
+                CastDeviceRow(
+                    name = stringResource(R.string.lyner_connect_other_account, tv.name),
+                    connecting = false,
+                    connected = false,
+                    tv = true,
+                    onClick = {},
+                )
+                PipelineRule(Modifier.padding(start = 56.dp))
+            }
+            if (connect.pairResult == true) {
+                Text(
+                    text = stringResource(R.string.lyner_connect_signed_in_tv),
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp, lineHeight = 17.sp),
+                    color = Color.White.copy(alpha = 0.8f),
+                )
+            } else if (connect.pairResult == false) {
+                Text(
+                    text = stringResource(R.string.lyner_connect_wrong_code),
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp, lineHeight = 17.sp),
+                    color = Color(0xFFFF6B63),
+                )
+            }
+            if (connect.failed) {
+                Text(
+                    text = stringResource(R.string.lyner_connect_failed),
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp, lineHeight = 17.sp),
+                    color = Color(0xFFFF6B63),
+                )
+            }
+            if (connect.playingOn != null) {
+                CastActionRow(
+                    label = stringResource(R.string.lyner_connect_back_here),
+                    onClick = {
+                        haptics.play(Haptic.Select)
+                        scope.launch {
+                            val at = com.music.bitchord.connect.LynerConnect.position()
+                            val tvSong = com.music.bitchord.connect.LynerConnect.state.value.remote?.song
+                            com.music.bitchord.connect.LynerConnect.control("pause")
+                            com.music.bitchord.connect.LynerConnect.forget()
+                            controller?.let { c ->
+                                if (at != null && c.currentMediaItem?.mediaId == at.first) {
+                                    c.seekTo(at.second)
+                                } else if (at != null && tvSong?.videoId == at.first) {
+                                    // Picked on the phone while it was the TV's remote: the
+                                    // phone's own queue is behind, so carry on with the TV's song.
+                                    c.playSongs(listOf(tvSong), 0)
+                                    c.seekTo(at.second)
+                                }
+                                c.play()
+                            }
+                        }
+                        onDismiss()
+                    },
+                )
+            }
+            if (cast.devices.isEmpty() && connect.tvs.isEmpty() && connect.pairable.isEmpty() && connect.others.isEmpty()) {
                 SearchingRow()
             } else {
                 cast.devices.forEach { device ->
@@ -120,6 +270,7 @@ private fun CastDeviceRow(
     name: String,
     connecting: Boolean,
     connected: Boolean,
+    tv: Boolean = false,
     onClick: () -> Unit,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
@@ -134,7 +285,11 @@ private fun CastDeviceRow(
     ) {
         Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
             Icon(
-                imageVector = if (connected) Icons.Rounded.CastConnected else Icons.Rounded.Cast,
+                imageVector = when {
+                    tv -> Icons.Rounded.Tv
+                    connected -> Icons.Rounded.CastConnected
+                    else -> Icons.Rounded.Cast
+                },
                 contentDescription = null,
                 tint = Color.White.copy(alpha = if (connected) 1f else 0.8f),
                 modifier = Modifier.size(20.dp),

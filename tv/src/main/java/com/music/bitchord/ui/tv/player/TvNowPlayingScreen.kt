@@ -115,6 +115,27 @@ fun TvNowPlayingScreen(
         )
     }
 
+    // Lyrics translated into the TV's language, switched from the player menu,
+    // with the same translator and cache as the phone.
+    val translateLyrics by TvLyricsTranslate.enabled.collectAsState()
+    var translatedLyrics by remember(song.videoId) {
+        mutableStateOf<List<com.music.bitchord.data.lyrics.LyricLine>?>(null)
+    }
+    LaunchedEffect(song.videoId, lyrics, translateLyrics) {
+        translatedLyrics = null
+        val original = lyrics
+        if (translateLyrics && !original.isNullOrEmpty()) {
+            val result = runCatching {
+                com.music.bitchord.data.lyrics.LyricsTranslation.translate(
+                    song.videoId,
+                    original,
+                    java.util.Locale.getDefault().toLanguageTag(),
+                )
+            }.getOrNull()
+            translatedLyrics = (result as? com.music.bitchord.data.lyrics.LyricsTranslation.Result.Translated)?.lines
+        }
+    }
+
     var lyricsHidden by rememberSaveable { mutableStateOf(false) }
     val hasLyrics = !lyrics.isNullOrEmpty()
     val showLyrics = hasLyrics && !lyricsHidden
@@ -247,7 +268,7 @@ fun TvNowPlayingScreen(
             song = song,
             isPlaying = isPlaying,
             position = position,
-            lyrics = lyrics.orEmpty(),
+            lyrics = (translatedLyrics ?: lyrics).orEmpty(),
             showLyrics = showLyrics,
             lyricsLoading = !lyricsChecked && lyrics == null && !lyricsHidden,
             controlsVisible = controlsVisible,
@@ -330,4 +351,10 @@ fun TvNowPlayingScreen(
         )
         null -> Unit
     }
+}
+
+
+/** Whether the TV player shows lyrics translated into the TV's language. */
+object TvLyricsTranslate {
+    val enabled = kotlinx.coroutines.flow.MutableStateFlow(false)
 }

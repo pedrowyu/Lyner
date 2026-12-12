@@ -1,4 +1,4 @@
-import type { DetectedExtension } from '@bitchord/shared/bridge';
+import type { DetectedExtension } from '@lyner/shared/bridge';
 import { create } from 'zustand';
 import type { Track } from '@/data/music/types';
 import { extensionQueryKey } from '@/extension/useExtension';
@@ -106,7 +106,7 @@ interface PlayerState extends Settings {
 
 // ---- Settings, kept across visits ---------------------------------------------------
 
-const SETTINGS_KEY = 'bitchord:player';
+const SETTINGS_KEY = 'lyner:player';
 const DEFAULT_SETTINGS: Settings = {
   shuffle: false,
   repeat: 'off',
@@ -114,7 +114,11 @@ const DEFAULT_SETTINGS: Settings = {
   volume: 1,
   muted: false,
   crossfadeSec: 0,
-  automix: false,
+  // On by default, like the Android app's smartFade: AutoMix decides the
+  // blend per track, so crossfadeSec stays 0. loadSettings() lets a stored
+  // value win, so anyone who already picked Off (or a plain crossfade)
+  // keeps their choice; only fresh browsers get the new default.
+  automix: true,
   automixBars: 16,
   showNerdStats: false,
 };
@@ -679,7 +683,7 @@ async function startAt(at: number, { startSec = 0, auto = false, autoplay = true
       index: at,
       nowPlaying: { ...hintOf(entry.track), title: entry.track.title || 'Can’t play this here yet' },
       status: 'error',
-      error: 'YouTube playback needs the BitChord extension.',
+      error: 'YouTube playback needs the Lyner extension.',
     });
     return;
   }

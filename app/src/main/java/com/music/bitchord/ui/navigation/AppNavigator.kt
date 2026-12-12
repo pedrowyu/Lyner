@@ -20,6 +20,10 @@ sealed interface AppRoute {
     data object AccountScrobbling : AppRoute
     data object Sources : AppRoute
     data object Souls : AppRoute
+    /** Collaborative playlists. */
+    data object Group : AppRoute
+    /** Lyner profiles: one's own, and others'. */
+    data object Profile : AppRoute
     data object ListenTogether : AppRoute
     data object WearOs : AppRoute
     data object Equalizer : AppRoute
