@@ -444,7 +444,6 @@ class MainActivity : AppCompatActivity() {
         // the request already standing by the time BitChordApp first reads it.
         PlayerDeepLink.consume(intent)
         JamInviteLink.consume(intent)
-        com.music.bitchord.connect.LynerConnectLink.consume(this, intent)
         SoulsLinks.consume(intent)
         com.music.bitchord.data.souls.GroupLinks.consume(intent)
         consumeProfileLink(intent)
@@ -556,7 +555,6 @@ class MainActivity : AppCompatActivity() {
         setIntent(intent)
         PlayerDeepLink.consume(intent)
         JamInviteLink.consume(intent)
-        com.music.bitchord.connect.LynerConnectLink.consume(this, intent)
         SoulsLinks.consume(intent)
         com.music.bitchord.data.souls.GroupLinks.consume(intent)
         consumeProfileLink(intent)
@@ -1654,7 +1652,6 @@ private fun BitChordApp(
         activeRadioSeed = null
         scope.launch {
             if (refusedByHost()) return@launch
-            if (playOnConnectedTv(songs, index)) return@launch
             val c = controller ?: return@launch
             val currentTimeline = player.queue.takeIf { it.size == c.mediaItemCount }
                 ?: (0 until c.mediaItemCount).map { c.getMediaItemAt(it).toSong() }
@@ -1747,7 +1744,6 @@ private fun BitChordApp(
         activeRadioSeed = null
         scope.launch {
             if (refusedByHost()) return@launch
-            if (playOnConnectedTv(listOf(song), 0)) return@launch
             val c = controller ?: return@launch
             val currentTimeline = player.queue.takeIf { it.size == c.mediaItemCount }
                 ?: (0 until c.mediaItemCount).map { c.getMediaItemAt(it).toSong() }
@@ -2046,7 +2042,6 @@ private fun BitChordApp(
         if (songs.isNotEmpty()) {
             scope.launch {
                 if (refusedByHost()) return@launch
-                if (queueOnConnectedTv(songs, next)) return@launch
                 val c = controller
                 if (c == null || c.mediaItemCount == 0) {
                     // Nothing to queue behind. "Add to queue" on a silent
@@ -4613,16 +4608,7 @@ private fun BitChordApp(
                 ) {
                     QueueActionNoticeHost(queueNotice)
                     com.music.bitchord.ui.screens.LynerNowPlayingReporter(player.song, player.isPlaying)
-                    val connectRemote = com.music.bitchord.connect.LynerConnect.state
-                        .collectAsStateWithLifecycle().value.playingOn != null
-                    if (connectRemote) {
-                        com.music.bitchord.ui.components.ConnectRemoteBar(
-                            hazeState = hazeState,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                        Spacer(Modifier.height(8.dp))
-                    }
-                    player.song?.takeIf { !connectRemote }?.let { song ->
+                    player.song?.let { song ->
                         MiniPlayer(
                             song = song,
                             isPlaying = player.isPlaying,
@@ -7017,20 +7003,6 @@ private fun lynerAccount(account: com.music.bitchord.data.model.Account?): com.m
         ?: com.music.bitchord.data.model.Account(name = profile?.name.orEmpty(), email = "", thumbnailUrl = photo)
 }
 
-
-/**
- * While the phone is the remote of a Lyner TV, a song picked here plays there.
- * False when no TV is the target, or it did not answer: then it plays here.
- */
-private suspend fun playOnConnectedTv(songs: List<Song>, index: Int): Boolean =
-    com.music.bitchord.connect.LynerConnect.state.value.playingOn != null &&
-        !ListenTogether.state.value.inParty &&
-        com.music.bitchord.connect.LynerConnect.playOnTv(songs, index)
-
-private suspend fun queueOnConnectedTv(songs: List<Song>, next: Boolean): Boolean =
-    com.music.bitchord.connect.LynerConnect.state.value.playingOn != null &&
-        !ListenTogether.state.value.inParty &&
-        com.music.bitchord.connect.LynerConnect.queueOnTv(songs, next)
 
 
 /** The bell on Home: opens the profile's notifications, with a dot for anything unread. */

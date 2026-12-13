@@ -250,9 +250,11 @@ private fun layoutStory(
     if (showLogo) {
         val baseline = panel.bottom - STORY_PAD
         val mark = ResourcesCompat.getDrawable(context.resources, R.drawable.ic_launcher_foreground, null)
-        mark?.setBounds(x.toInt(), (baseline - 52f).toInt(), (x + 52f).toInt(), baseline.toInt())
+        // The launcher drawing carries its safe margin, so at 52 px the wave
+        // came out small beside the word; 76 px, centred on the same line.
+        mark?.setBounds((x - 12f).toInt(), (baseline - 64f).toInt(), (x + 64f).toInt(), (baseline + 12f).toInt())
         mark?.draw(canvas)
-        canvas.drawText(BRAND, x + 60f, baseline - 8f, type.body(38f, Color.WHITE, bold = true))
+        canvas.drawText(BRAND, x + 62f, baseline - 8f, type.body(38f, Color.WHITE, bold = true))
     }
     return CardLayout(bitmap.width, bitmap.height, bitmap, place(plan, x, thumbY + headerH),
         drawCredit.takeIf { card.lines.isEmpty() }, compactness)

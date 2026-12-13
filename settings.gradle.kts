@@ -37,7 +37,6 @@ if (androidSdk != null && file(androidSdk).isDirectory) {
     include(":app")
     // Archived platforms are opt-in during mobile development.
     if (providers.gradleProperty("lyner.otherPlatforms").orNull == "true") {
-        include(":tv")
         include(":wearos")
     }
 } else {
