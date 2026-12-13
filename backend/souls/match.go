@@ -124,9 +124,42 @@ func exclusiveKeys(a, b map[string]float64) []string {
 func publicTrack(t Track) Track { t.Weight = 0; return t }
 func publicArtist(a Artist) Artist { a.Weight = 0; return a }
 
+// bestKey is what "matches the two of them most": the item they share most
+// (the larger of the two smaller shares), or, when they share nothing, the one
+// with the most combined weight across both tastes — so the story always has
+// an answer derived from both listeners.
+func bestKey(a, b map[string]float64) string {
+	if common := commonKeys(a, b); len(common) > 0 { return common[0] }
+	best, bestWeight := "", -1.0
+	keys := make([]string, 0, len(a)+len(b))
+	seen := map[string]bool{}
+	for k := range a { if !seen[k] { seen[k] = true; keys = append(keys, k) } }
+	for k := range b { if !seen[k] { seen[k] = true; keys = append(keys, k) } }
+	sort.Strings(keys)
+	for _, k := range keys {
+		if w := a[k] + b[k]; w > bestWeight { best, bestWeight = k, w }
+	}
+	return best
+}
+
+// PlaylistShares splits MaxPlaylist between shared tracks and each listener's
+// own, following compatibility: 10 shared at 0%, 40 at 100%, the rest split
+// evenly. Exported for tests.
+func PlaylistShares(percent int) (both, first, second int) {
+	if percent < 0 { percent = 0 }
+	if percent > 100 { percent = 100 }
+	both = 10 + int(math.Round(float64(percent)*30/100))
+	rest := MaxPlaylist - both
+	first = rest / 2
+	second = rest - first
+	return
+}
+
 // Compare yields a symmetric compatibility score and shared highlights.
 // An empty history is not a zero-percent match: it is insufficient data.
-// Playlist entries include shared tracks and alternating solo discoveries.
+// The playlist mixes shared tracks with each listener's own in proportions
+// that follow the score (see PlaylistShares); a group that runs short hands
+// its places to the others, and the three are woven together.
 func Compare(first, second Profile) (Match, error) {
 	if len(first.Tracks) > MaxTracks || len(second.Tracks) > MaxTracks ||
 		len(first.Artists) > MaxArtists || len(second.Artists) > MaxArtists {
@@ -144,18 +177,42 @@ func Compare(first, second Profile) (Match, error) {
 	score := overlap(x,y)
 	if len(u) > 0 && len(v) > 0 { score = 0.4*score + 0.6*overlap(u,v) }
 	result := Match{Percent: int(math.Round(100*score)), Playlist: make([]PlaylistTrack, 0, MaxPlaylist)}
-	common := commonKeys(x,y)
-	if len(common) > 0 { t := publicTrack(at[common[0]]); result.Song = &t }
-	if commonArtists := commonKeys(u,v); len(commonArtists) > 0 {
-		a := publicArtist(aa[commonArtists[0]]); result.Artist = &a
+	if k := bestKey(x, y); k != "" {
+		t, ok := at[k]; if !ok { t = bt[k] }
+		t = publicTrack(t); result.Song = &t
 	}
-	left, right := exclusiveKeys(x,y), exclusiveKeys(y,x)
-	// Reserve space for discoveries whenever they exist, even with a large
-	// common catalogue. Then cycle through the three groups.
-	for i := 0; len(result.Playlist) < MaxPlaylist && (i < len(common) || i < len(left) || i < len(right)); i++ {
-		if i < len(common) { result.Playlist = append(result.Playlist, PlaylistTrack{publicTrack(at[common[i]]), "both"}) }
-		if i < len(left) && len(result.Playlist) < MaxPlaylist { result.Playlist = append(result.Playlist, PlaylistTrack{publicTrack(at[left[i]]), "first"}) }
-		if i < len(right) && len(result.Playlist) < MaxPlaylist { result.Playlist = append(result.Playlist, PlaylistTrack{publicTrack(bt[right[i]]), "second"}) }
+	if k := bestKey(u, v); k != "" {
+		a, ok := aa[k]; if !ok { a = ba[k] }
+		a = publicArtist(a); result.Artist = &a
+	}
+
+	common, left, right := commonKeys(x,y), exclusiveKeys(x,y), exclusiveKeys(y,x)
+	wantBoth, wantFirst, wantSecond := PlaylistShares(result.Percent)
+	nb, nf, ns := min(wantBoth, len(common)), min(wantFirst, len(left)), min(wantSecond, len(right))
+	// Hand unused places to whichever groups still have tracks, shared first.
+	for spare := MaxPlaylist - nb - nf - ns; spare > 0; {
+		moved := false
+		if nb < len(common) && spare > 0 { nb++; spare--; moved = true }
+		if nf < len(left) && spare > 0 { nf++; spare--; moved = true }
+		if ns < len(right) && spare > 0 { ns++; spare--; moved = true }
+		if !moved { break }
+	}
+	groups := []struct{ keys []string; n int; source string; from map[string]Track }{
+		{common, nb, "both", at}, {left, nf, "first", at}, {right, ns, "second", bt},
+	}
+	// Weave by proportion: each step takes from the group furthest behind its share.
+	used := make([]int, len(groups))
+	total := nb + nf + ns
+	for len(result.Playlist) < total {
+		pick, lag := -1, 2.0
+		for g := range groups {
+			if used[g] >= groups[g].n { continue }
+			if r := float64(used[g]) / float64(groups[g].n); r < lag { pick, lag = g, r }
+		}
+		if pick < 0 { break }
+		g := groups[pick]
+		result.Playlist = append(result.Playlist, PlaylistTrack{publicTrack(g.from[g.keys[used[pick]]]), g.source})
+		used[pick]++
 	}
 	return result, nil
 }

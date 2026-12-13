@@ -1,18 +1,17 @@
 package com.music.bitchord.data.discord
 
 /**
- * BitChord's own Discord application, shared by the phone and desktop presence.
+ * Lyner's own Discord application, shared by every presence path: the login
+ * (gateway) one, the Discord app on the phone, and the desktop socket.
  *
- * Discord reads more off this id than the code suggests. The local socket on
- * the desktop titles the activity with the application's registered name, some
- * Discord surfaces do the same for a gateway activity that carries it, and an
- * activity with no `large_image` shows the application's icon. Both come from
- * the developer portal entry, so the name there has to stay "BitChord".
+ * Discord reads more off this id than the code suggests. Local connections
+ * title the activity with the application's registered name, and an activity
+ * with no `large_image` shows the application's icon. Both come from the
+ * developer portal entry, so the name there has to stay "Lyner".
  *
- * It replaced Metrolist's id, inherited along with the Kizzy port, which made
- * presences read "Listening to Metrolist" wherever Discord preferred the
- * application's name to the activity's.
+ * It replaced BitChord's id (1543679166967193620), which made some Discord
+ * surfaces read "Listening to BitChord".
  */
 object DiscordApplication {
-    const val ID = "1543679166967193620"
+    const val ID = "1579224455886938203"
 }

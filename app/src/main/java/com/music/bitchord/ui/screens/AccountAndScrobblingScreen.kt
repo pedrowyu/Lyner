@@ -31,6 +31,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.R
+import androidx.compose.runtime.setValue
+import com.music.bitchord.playback.toSong
+import kotlinx.coroutines.launch
 import com.music.bitchord.data.model.Account
 import com.music.bitchord.data.settings.AppSettings
 import kotlin.math.roundToInt
@@ -345,3 +348,5 @@ fun AccountAndScrobblingScreen(
 private fun FullWidthDivider() {
     HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.outline)
 }
+
+

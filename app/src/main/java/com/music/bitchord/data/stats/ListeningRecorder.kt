@@ -99,7 +99,21 @@ object ListeningRecorder {
         val counts = !playCounted && playedThisTrack >= threshold
         if (counts) playCounted = true
 
-        ListeningStats.record(enriched(song), step, counts, inParty = sharedSample)
+        ListeningStats.record(
+            enriched(song), step, counts,
+            inParty = sharedSample,
+            // Tagged when the queue was started from a Souls shared playlist
+            // (see SoulsPlayback); the same track played from anywhere else
+            // carries another source and is not counted as Souls listening.
+            inSouls = com.music.bitchord.data.souls.SoulsPlayback.isSoulsSource(song.playbackSourceId),
+        )
+
+        if (counts) {
+            // On disk before Drive is told, so the pending sync carries this play.
+            ListeningStats.flush()
+            samplesSinceFlush = 0
+            com.music.bitchord.data.backup.DriveBackup.onPlayCounted()
+        }
 
         if (++samplesSinceFlush >= FLUSH_EVERY) {
             samplesSinceFlush = 0

@@ -202,13 +202,10 @@ fun ReplayScreen(
                 ) {
                     item("detail-heading") {
                         Column(Modifier.padding(horizontal = PAGE_GUTTER + 4.dp)) {
-                            Spacer(Modifier.height(46.dp))
-                            Row(Modifier.clickable { detailPage = null }.padding(vertical = 12.dp),
-                                verticalAlignment = Alignment.CenterVertically) {
-                                Text("‹", color = textColor, fontSize = 30.sp)
-                                Spacer(Modifier.width(10.dp))
-                                Text(stringResource(R.string.replay), color = textColor, fontWeight = FontWeight.W700)
-                            }
+                            // One way back: the round button at the top (and the
+                            // gesture), both handled by the BackHandler above.
+                            Spacer(Modifier.height(58.dp))
+                            Text(stringResource(R.string.replay), color = textColor, fontWeight = FontWeight.W800, fontSize = 28.sp)
                             Text(summary.localizedLabel(context), color = textVariant)
                         }
                     }
@@ -225,7 +222,7 @@ fun ReplayScreen(
                         else -> {
                             item("minutes") {
                                 summary.cards(context).firstOrNull { it.page == ReplayStoryPage.MINUTES }?.let {
-                                    ReplayOverviewTile(it, dark, Modifier.fillMaxWidth().padding(PAGE_GUTTER), onCardClick = { onOpenStory(ReplayStoryPage.MINUTES) })
+                                    ReplayOverviewTile(it, dark, Modifier.fillMaxWidth().padding(PAGE_GUTTER), onCardClick = {})
                                 }
                             }
                             item("habits") { Habits(summary, dark) }
@@ -378,6 +375,46 @@ private fun ReplayOverviewGrid(
                 }
             }
         }
+        SoulsReplaySection(summary, dark)
+    }
+}
+
+/**
+ * Souls in Replay, from what this phone measured or completed itself: minutes
+ * played from Souls shared playlists (already part of the totals above, never
+ * added to them) and the connections completed in the period. Nothing about
+ * the other person is shown, so a shared Replay card reveals no one.
+ */
+@Composable
+private fun SoulsReplaySection(summary: ReplaySummary, dark: Boolean) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val range = androidx.compose.runtime.remember(summary.monthKey, summary.period) {
+        summary.monthKey?.let { key ->
+            runCatching { java.time.YearMonth.parse(key) }.getOrNull()?.let { it.atDay(1) to it.atEndOfMonth() }
+        } ?: summary.period.range(java.time.LocalDate.now())
+    }
+    val matches by androidx.compose.runtime.produceState(
+        initialValue = emptyList<com.music.bitchord.data.souls.SoulsReplayLog.Entry>(), range,
+    ) { value = com.music.bitchord.data.souls.SoulsReplayLog.between(context, range) }
+    if (summary.soulsMs <= 0L && matches.isEmpty()) return
+    val accent = if (dark) Color(0xFFD8B4FE) else Color(0xFF6D28D9)
+    val ink = if (dark) Color.White else Color.Black
+    Text("souls.", color = accent, fontSize = 22.sp, fontWeight = FontWeight.W800)
+    if (matches.isNotEmpty()) {
+        Text(
+            context.resources.getQuantityString(R.plurals.replay_souls_connections, matches.size, matches.size) +
+                " · " + stringResource(R.string.replay_souls_best, matches.maxOf { it.percent }),
+            color = ink,
+        )
+    }
+    if (summary.soulsMs > 0L) {
+        Text(stringResource(R.string.replay_souls_minutes) + " · " + formatMinutes(summary.soulsMs), color = ink)
+        summary.topSoulsSong?.let {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                PartyReplayFact(stringResource(R.string.top_song), it.song.title, it.song.thumbnailUrl, false, dark, Modifier.weight(1f))
+                Spacer(Modifier.weight(1f))
+            }
+        }
     }
 }
 
@@ -431,7 +468,8 @@ private fun ReplayOverviewTile(
                 ),
             )
             .border(1.dp, accent.copy(alpha = 0.16f), shape)
-            .clickable { onCardClick(card.page) }
+            // The minutes are the whole answer already: that tile opens nothing.
+            .then(if (minutes) Modifier else Modifier.clickable { onCardClick(card.page) })
             .padding(14.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -443,7 +481,7 @@ private fun ReplayOverviewTile(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
-            Icon(BitChordIcons.ChevronRight, contentDescription = null, tint = accent, modifier = Modifier.size(14.dp))
+            if (!minutes) Icon(BitChordIcons.ChevronRight, contentDescription = null, tint = accent, modifier = Modifier.size(14.dp))
         }
         Spacer(Modifier.height(6.dp))
         Text(

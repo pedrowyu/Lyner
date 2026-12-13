@@ -956,6 +956,8 @@ internal fun ShelfCard(
     modifier: Modifier = Modifier.width(SHELF_CARD_WIDTH),
     /** Set on a Library playlist card that's in [AppSettings.pinnedPlaylists][com.music.bitchord.data.settings.AppSettings.pinnedPlaylists]. */
     isPinned: Boolean = false,
+    /** Set on a Library card whose playlist or album is downloaded whole. */
+    isDownloaded: Boolean = false,
     isCurrent: Boolean = false,
     isPlaying: Boolean = false,
 ) {
@@ -964,7 +966,35 @@ internal fun ShelfCard(
             .longPressMenuClickable(onClick = onClick, onLongClick = onLongPress)
             .contextClick(onLongPress),
     ) {
-        when (item.browseId) {
+        val soulsCard = item.browseId?.startsWith("souls:") == true
+        if (soulsCard || item.browseId?.startsWith("group:") == true) {
+            // A Souls pair's or a collaborative playlist: its mark rather than a cover.
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(1f)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(
+                        Brush.linearGradient(
+                            if (soulsCard) listOf(Color(0xFF8B5CF6), Color(0xFF3B1E5E), Color(0xFFDB2777))
+                            else listOf(Color(0xFF8B5CF6), Color(0xFF1E2A5E), Color(0xFF0EA5E9)),
+                        ),
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (item.thumbnailUrl != null) AsyncImage(
+                    model = item.thumbnailUrl,
+                    contentDescription = null,
+                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                ) else Text(
+                    if (soulsCard) "souls." else "juntos.",
+                    color = Color(0xFFF3E8FF),
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.Black,
+                    fontSize = androidx.compose.ui.unit.TextUnit(34f, androidx.compose.ui.unit.TextUnitType.Sp),
+                )
+            }
+        } else when (item.browseId) {
             "local:downloads" -> {
                 val palette = remember { MeshPalette(listOf(Color(0xFF1E3C72), Color(0xFF2A5298))) }
                 Box(
@@ -1038,6 +1068,15 @@ internal fun ShelfCard(
                     contentDescription = stringResource(Res.string.pinned),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(14.dp),
+                )
+                Spacer(Modifier.width(4.dp))
+            }
+            if (isDownloaded) {
+                Icon(
+                    imageVector = BitChordIcons.Download,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(16.dp),
                 )
                 Spacer(Modifier.width(4.dp))
             }

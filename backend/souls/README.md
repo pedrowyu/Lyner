@@ -1,5 +1,7 @@
 # Lyner Souls
 
+> Produção: o Souls roda na Cloudflare a partir de `site/` (Pages Functions + D1), com a mesma API e o mesmo algoritmo (ver `site/test/parity.json`). Este servidor Go continua sendo a referência e serve para hospedagem própria.
+
 A separate, opt-in two-person matching service. The Party server and its deployment are untouched.
 
 ## Start locally

@@ -72,7 +72,10 @@ import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.rounded.IosShare
+import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.material.icons.rounded.OpenInFull
+import androidx.compose.material.icons.rounded.CloseFullscreen
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -131,6 +134,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.input.pointer.util.addPointerInputChange
@@ -1523,12 +1527,10 @@ fun NowPlayingScreen(
     // Never while a finger is on the scrubber or the volume bar: those are the
     // two controls that are *being used* while nothing else on screen moves,
     // and timing out underneath them would take the thing away mid-gesture.
-    LaunchedEffect(lyricsOpen, lyricsControlsOpen, scrub.scrubbing, volume.dragging) {
-        if (lyricsOpen && lyricsControlsOpen && !scrub.scrubbing && !volume.dragging) {
-            delay(LYRICS_CONTROLS_IDLE_MS)
-            lyricsControlsOpen = false
-        }
-    }
+    //
+    // Retired: the controls over the lyrics now come and go only with the
+    // expand button on the panel, never on a timer or a scroll — the screen
+    // growing and shrinking while someone read was what people disliked.
     // How collapsed the sleeve is, whichever surface asked for it — one 420ms
     // ease for the queue and the lyrics both.
     val animatedCollapse = animateFloatAsState(
@@ -1695,6 +1697,16 @@ fun NowPlayingScreen(
     }
     val clipFullscreen = spotifyCanvasOnPhone &&
         heroClipMounted?.source == CanvasSource.SPOTIFY
+    // Lyner: a track with a full-screen Spotify Canvas shows its still cover at
+    // that same full-screen crop while the clip loads, so the video then fades
+    // in over a picture of the same shape instead of over the square banner.
+    // AutoMix handoffs and gestures keep their own still choreography.
+    val canvasStillFullscreen = clipFullscreen && heroClip != null && pair == null && !videoMode
+    val canvasStillFullscreenT by animateFloatAsState(
+        targetValue = if (canvasStillFullscreen) 1f else 0f,
+        animationSpec = tween(durationMillis = 450, easing = FastOutSlowInEasing),
+        label = "canvasStillFullscreen",
+    )
     val clipPortrait = !clipFullscreen &&
         heroClipMounted != null && canvasAspect > 0f && canvasAspect < 1f
 
@@ -2870,7 +2882,11 @@ fun NowPlayingScreen(
                 // verticalScroll clips the sleeve at the top of its viewport. Paint
                 // the missing part of the same banner in root coordinates, behind
                 // the status bar and header, with the identical cover crop.
-                if (heroMode && heroHeight > 0.dp && heroClip == null &&
+                // Lyner: also while an animated cover is loading or fading in.
+                // The clip paints from the top of the screen, so without this the
+                // still stood cut off under the header until the clip arrived.
+                val clipCovering = heroClip != null && canvasCover.floatValue >= 1f
+                if (heroMode && heroHeight > 0.dp && !clipCovering &&
                     staticHeroUnderlay == null && gesturePair == null
                 ) {
                     val bannerHeight = with(density) {
@@ -2884,7 +2900,8 @@ fun NowPlayingScreen(
                             .fillMaxWidth()
                             .height(bannerHeight)
                             .graphicsLayer {
-                                alpha = heroT.value * (1f - p()).coerceIn(0f, 1f) * dockFade()
+                                alpha = heroT.value * (1f - p()).coerceIn(0f, 1f) * dockFade() *
+                                    (if (heroClip != null) (1f - canvasCover.floatValue) * (1f - canvasStillFullscreenT) else 1f)
                                 translationY = -detailsScroll.value.toFloat()
                             }
                             .drawWithContent {
@@ -2927,6 +2944,18 @@ fun NowPlayingScreen(
                                 }
                                 .then(if (heroMode) Modifier.artworkBottomFade({ 1f }, { HERO_FADE_FRACTION }) else Modifier)
                                 .hazeSource(playerHaze),
+                        )
+                    }
+                    if (canvasStillFullscreenT > 0f && gesturePair == null) {
+                        AutoMixPlayerCover(
+                            art = art,
+                            frames = null,
+                            modifier = Modifier
+                                .align(Alignment.TopStart)
+                                .fillMaxSize()
+                                .graphicsLayer {
+                                    alpha = canvasStillFullscreenT * clipTransitionAlpha()
+                                },
                         )
                     }
                     CanvasPresentationHost(heroClipMounted, standbyClip) { clip, standby ->
@@ -3342,9 +3371,26 @@ fun NowPlayingScreen(
                         LaunchedEffect(detailsEnabled) {
                             if (!detailsEnabled) detailsScroll.scrollTo(0)
                         }
+                        // Scrolling back up from the lyrics card and the details
+                        // stops at the player, as Spotify's does: a drag or fling
+                        // that started below the top keeps what is left of it
+                        // instead of handing it to the sheet, which used to close
+                        // the whole player under someone who was only scrolling up.
+                        // A drag that starts at the top still closes it.
+                        val detailsKeep = remember(detailsScroll) { DetailsScrollKeep(detailsScroll) }
                         Column(
                             Modifier.fillMaxSize().then(
-                                if (detailsEnabled) Modifier.verticalScroll(detailsScroll) else Modifier,
+                                if (detailsEnabled) {
+                                    Modifier
+                                        .pointerInput(detailsKeep) {
+                                            awaitEachGesture {
+                                                awaitFirstDown(requireUnconsumed = false, pass = androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                                                detailsKeep.startedScrolled = detailsScroll.value > 0
+                                            }
+                                        }
+                                        .nestedScroll(detailsKeep)
+                                        .verticalScroll(detailsScroll)
+                                } else Modifier,
                             ),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
@@ -3871,7 +3917,7 @@ fun NowPlayingScreen(
                                         else if (heroMode && pair?.liveOutgoing == true) 1f
                                         else if ((heroMode || incomingFullWindow) && pair?.liveIncoming == true) 1f - pair.standbyOpacity()
                                         else if (staticCanvasMix) 1f
-                                        else if (heroClip != null) 1f - canvasCover.floatValue
+                                        else if (heroClip != null) (1f - canvasCover.floatValue) * (1f - canvasStillFullscreenT)
                                         else 1f
                                         ) *
                                         // A music video has no square sleeve: its
@@ -4403,6 +4449,17 @@ fun NowPlayingScreen(
                                             },
                                         )
                                     }
+                                    // Lyner: straight to the playlist picker, without the menu.
+                                    if (signedIn) {
+                                        LynerPlainGlyph(
+                                            icon = Icons.AutoMirrored.Rounded.PlaylistAdd,
+                                            description = stringResource(Res.string.queue_add_to_playlist),
+                                            onClick = {
+                                                haptics.play(Haptic.Tap)
+                                                onQueueAddAllToPlaylist(listOf(song))
+                                            },
+                                        )
+                                    }
                                     if (lyricsShareEnabled) {
                                         LynerPlainGlyph(
                                             icon = Icons.Rounded.IosShare,
@@ -4439,6 +4496,15 @@ fun NowPlayingScreen(
                                         onClick = onToggleLike,
                                         active = liked,
                                         haptic = if (liked) Haptic.ToggleOff else Haptic.ToggleOn,
+                                    )
+                                    Spacer(Modifier.width(8.dp))
+                                }
+                                if (signedIn && !lyricsOpen && !queueOpen && !showRevertCue) {
+                                    CircleGlyph(
+                                        icon = Icons.AutoMirrored.Rounded.PlaylistAdd,
+                                        contentDescription = stringResource(Res.string.queue_add_to_playlist),
+                                        onClick = { onQueueAddAllToPlaylist(listOf(song)) },
+                                        haptic = Haptic.Tap,
                                     )
                                     Spacer(Modifier.width(8.dp))
                                 }
@@ -4571,21 +4637,12 @@ fun NowPlayingScreen(
                                 label = "translateFade",
                             )
                             if (translateFade > 0.01f && !lyricPicker.picking) {
+                                // Translation on the left, where romanization used to
+                                // be (that button is gone); the right corner is the
+                                // expand button's.
                                 Box(
                                     modifier = Modifier
                                         .align(Alignment.BottomStart)
-                                        .graphicsLayer { alpha = translateFade },
-                                ) {
-                                    RomanizationToggleButton(
-                                        state = lyricsTranslation.romanizationState,
-                                        showingRomanization = lyricsTranslation.showingRomanization,
-                                        enabled = translateShown && !lyrics.isNullOrEmpty(),
-                                        onClick = lyricsTranslation.toggleRomanization,
-                                    )
-                                }
-                                Box(
-                                    modifier = Modifier
-                                        .align(Alignment.BottomEnd)
                                         .graphicsLayer { alpha = translateFade },
                                 ) {
                                     TranslationToggleButton(
@@ -4595,6 +4652,27 @@ fun NowPlayingScreen(
                                         // opacity is on its way to gone, not a target.
                                         enabled = translateShown && !lyrics.isNullOrEmpty(),
                                         onClick = lyricsTranslation.toggleTranslation,
+                                    )
+                                }
+                            }
+                            // Expand the lyrics to the whole screen, or bring the player
+                            // back under them: the one way the controls come and go.
+                            if (lyricsPanelVisible && !lyricPicker.picking) {
+                                Box(
+                                    modifier = Modifier
+                                        .align(Alignment.BottomEnd)
+                                        // The translate button's size, so the two corners match.
+                                        .size(34.dp)
+                                        .clip(androidx.compose.foundation.shape.CircleShape)
+                                        .background(Color.White.copy(alpha = 0.18f))
+                                        .clickable { lyricsControlsOpen = !lyricsControlsOpen },
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Icon(
+                                        if (lyricsControlsOpen) Icons.Rounded.OpenInFull else Icons.Rounded.CloseFullscreen,
+                                        contentDescription = null,
+                                        tint = Color.White,
+                                        modifier = Modifier.size(16.dp),
                                     )
                                 }
                             }
@@ -4846,7 +4924,12 @@ fun NowPlayingScreen(
                                                     fontWeight = FontWeight.SemiBold,
                                                     color = Color.White,
                                                 )
-                                                Text("↗", color = Color.White, fontSize = 20.sp)
+                                                Icon(
+                                                    Icons.Rounded.OpenInFull,
+                                                    contentDescription = null,
+                                                    tint = Color.White,
+                                                    modifier = Modifier.size(20.dp),
+                                                )
                                             }
                                             Spacer(Modifier.height(10.dp))
                                             CurrentLyricStrip(
@@ -5036,7 +5119,7 @@ private fun LynerRatingDialog(
                     val scale by animateFloatAsState(if (value == rating) 1.22f else 1f, tween(240), label = "ratingStar")
                     Box(Modifier.weight(1f).height(52.dp).clip(RoundedCornerShape(15.dp))
                         .background(if (filled) gold.copy(alpha = 0.12f) else Color.Transparent)
-                        .clickable(role = androidx.compose.ui.semantics.Role.Button) { onRate(value) }
+                        .clickable(role = androidx.compose.ui.semantics.Role.Button) { onRate(if (value == rating) 0 else value) }
                         .semantics { contentDescription = "$value/5" }, contentAlignment = Alignment.Center) {
                         Text(if (filled) "★" else "☆", color = if (filled) gold else muted, fontSize = 29.sp, modifier = Modifier.scale(scale))
                     }
@@ -5161,4 +5244,28 @@ private fun LynerArtistDetail(
             )
         }
     }
+}
+
+/**
+ * Holds on to the part of an upward scroll of the player's details that the
+ * details could not use, when the gesture began below the top — so reaching
+ * the top on the way back up does not go on to close the player.
+ */
+private class DetailsScrollKeep(private val scroll: androidx.compose.foundation.ScrollState) :
+    androidx.compose.ui.input.nestedscroll.NestedScrollConnection {
+    /** Whether the current gesture began with the details scrolled down. */
+    var startedScrolled = false
+
+    override fun onPostScroll(
+        consumed: Offset,
+        available: Offset,
+        source: androidx.compose.ui.input.nestedscroll.NestedScrollSource,
+    ): Offset = if (startedScrolled && available.y > 0f) Offset(0f, available.y) else Offset.Zero
+
+    override suspend fun onPostFling(
+        consumed: androidx.compose.ui.unit.Velocity,
+        available: androidx.compose.ui.unit.Velocity,
+    ): androidx.compose.ui.unit.Velocity =
+        if (startedScrolled && available.y > 0f) available.also { startedScrolled = scroll.value > 0 }
+        else androidx.compose.ui.unit.Velocity.Zero
 }

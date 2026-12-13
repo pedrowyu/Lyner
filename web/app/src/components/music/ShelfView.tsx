@@ -4,6 +4,7 @@ import { PrefetchLink } from '@/components/PrefetchLink';
 import { shelfHeader, shelfKinds, shelfList, shelfSection, type ShelfKind } from '@/components/shelf';
 import type { MusicItem, Shelf, Track } from '@/data/music/types';
 import type { QueueSource } from '@/playback/queue/timeline';
+import { useT } from '@/i18n';
 import { browseHref } from './links';
 import { CircleLockup, SquareLockup, TrackLockup, VideoLockup } from './Lockups';
 import { playList } from './play';
@@ -30,6 +31,7 @@ function renderItem(shelf: Shelf, item: MusicItem): ReactNode {
  * list items: the shelves below, and the artist page's Top Songs.
  */
 export function ShelfScroller({ kind, children }: { kind: ShelfKind; children: ReactNode }) {
+  const t = useT();
   const list = useRef<HTMLUListElement>(null);
   const [edges, setEdges] = useState({ start: true, end: true });
 
@@ -60,7 +62,7 @@ export function ShelfScroller({ kind, children }: { kind: ShelfKind; children: R
     <div className="group/shelf relative">
       <button
         className={`${arrow} left-1.5`}
-        aria-label="Previous Page"
+        aria-label={t.shelf.previousPage}
         disabled={edges.start}
         onClick={() => page(-1)}
       >
@@ -71,7 +73,7 @@ export function ShelfScroller({ kind, children }: { kind: ShelfKind; children: R
       </ul>
       <button
         className={`${arrow} right-1.5`}
-        aria-label="Next Page"
+        aria-label={t.shelf.nextPage}
         disabled={edges.end}
         onClick={() => page(1)}
       >

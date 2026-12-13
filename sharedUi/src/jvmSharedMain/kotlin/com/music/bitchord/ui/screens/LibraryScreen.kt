@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.screens
 
+import androidx.compose.material.icons.rounded.Share
 import com.music.bitchord.sharedui.resources.*
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
@@ -118,6 +119,14 @@ fun LibraryScreen(
      * whole. Left off the page entirely while there are none.
      */
     deviceItems: List<ShelfItem>,
+    /**
+     * The browse ids of playlists and albums downloaded whole. Their cards in
+     * the Library's own shelves wear a download mark, and they are left off
+     * the On device shelf, so a downloaded playlist shows up once.
+     */
+    downloadedIds: Set<String> = emptySet(),
+    /** Cards put at the front of the Playlists shelf: the Souls playlists. */
+    extraPlaylists: List<ShelfItem> = emptyList(),
     /** The big "Library" heading; the desktop's pages carry none. */
     showTitle: Boolean = true,
 ) {
@@ -125,7 +134,9 @@ fun LibraryScreen(
     val onDevice = stringResource(Res.string.on_device)
     val ratingHost = com.music.bitchord.ui.player.PlayerPlatform.host
     val ratedSongs by ratingHost.ratedSongs.collectAsStateWithLifecycle()
-    var ratingFilter by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(0) }
+    // Rated songs sit just above Artists; where there is no Artists shelf,
+    // after everything else.
+    val hasArtistsShelf = (state as? UiState.Success)?.data?.shelves.orEmpty().any { it.title == "Artists" } && signedIn
     PullToRefresh(
         refreshing = refreshing,
         onRefresh = onRefresh,
@@ -159,60 +170,19 @@ fun LibraryScreen(
                     replay()
                 }
             }
-            if (ratingHost.supportsSongRatings) {
-                item(key = "lyner-rated-heading") {
-                    Column(Modifier.fillMaxWidth().padding(horizontal = PAGE_GUTTER, vertical = 12.dp)) {
-                        Text(stringResource(Res.string.lyner_rated_songs), style = MaterialTheme.typography.titleLarge)
-                        androidx.compose.foundation.lazy.LazyRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            items((0..5).toList()) { value ->
-                                androidx.compose.material3.FilterChip(
-                                    selected = ratingFilter == value,
-                                    onClick = { ratingFilter = value },
-                                    label = { Text(if (value == 0) stringResource(Res.string.lyner_rated_all) else "$value ★") },
-                                )
-                            }
-                        }
-                        if (ratedSongs.none { ratingFilter == 0 || it.rating == ratingFilter }) {
-                            Text(stringResource(Res.string.lyner_rated_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    }
-                }
-                items(
-                    ratedSongs.filter { ratingFilter == 0 || it.rating == ratingFilter },
-                    key = { "lyner-rated:" + it.item.videoId },
-                ) { rated ->
-                    Row(
-                        Modifier.fillMaxWidth()
-                            .clickable(enabled = rated.playable) { onShelfItemClick(rated.item) }
-                            .padding(horizontal = PAGE_GUTTER, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        coil3.compose.AsyncImage(
-                            model = rated.item.thumbnailUrl,
-                            contentDescription = null,
-                            modifier = Modifier.size(48.dp).clip(RoundedCornerShape(8.dp))
-                                .background(MaterialTheme.colorScheme.surfaceVariant),
-                            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                        )
-                        Spacer(Modifier.width(12.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(rated.item.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(rated.item.subtitle, style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                        Text("★".repeat(rated.rating) + "☆".repeat(5 - rated.rating),
-                            color = Color(0xFFFFC857), style = MaterialTheme.typography.bodyMedium)
-                    }
-                }
-            }
             if (links.isNotEmpty()) {
                 item(key = "links") { LibraryLinkList(links = links, onClick = onShelfItemClick) }
             }
-            if (deviceItems.isNotEmpty()) {
+            // Only what the Library's own shelves don't already show: offline,
+            // when they can't load, every download is still listed here.
+            val inLibrary = (state as? UiState.Success)?.data?.shelves.orEmpty()
+                .flatMap { it.items }.mapNotNull { it.browseId?.let(::releaseKey) }.toSet()
+            val deviceOnly = if (!signedIn) deviceItems
+                else deviceItems.filterNot { item -> item.browseId?.let(::releaseKey)?.let { it in inLibrary } == true }
+            val downloaded = downloadedIds.map(::releaseKey).toSet()
+            if (deviceOnly.isNotEmpty()) {
                 item(key = "shelf:$onDevice") {
-                    val onDeviceShelf = HomeShelf(title = onDevice, items = deviceItems)
+                    val onDeviceShelf = HomeShelf(title = onDevice, items = deviceOnly)
                     LibraryGridShelf(
                         shelf = onDeviceShelf,
                         onItemClick = onShelfItemClick,
@@ -223,7 +193,7 @@ fun LibraryScreen(
             }
             if (!signedIn) {
                 item(key = "shelf:$PLAYLISTS") {
-                    val emptyPlaylists = HomeShelf(PLAYLISTS, emptyList())
+                    val emptyPlaylists = HomeShelf(PLAYLISTS, extraPlaylists)
                     PlaylistShelf(
                         shelf = emptyPlaylists,
                         onItemClick = onShelfItemClick,
@@ -255,7 +225,7 @@ fun LibraryScreen(
                     val shelves = state.data.shelves
                     if (shelves.none { it.title == PLAYLISTS }) {
                         item(key = "shelf:$PLAYLISTS") {
-                            val emptyPlaylists = HomeShelf(PLAYLISTS, emptyList())
+                            val emptyPlaylists = HomeShelf(PLAYLISTS, extraPlaylists)
                             PlaylistShelf(
                                 shelf = emptyPlaylists,
                                 onItemClick = onShelfItemClick,
@@ -267,9 +237,17 @@ fun LibraryScreen(
                         }
                     }
                     shelves.forEach { shelf ->
+                        // Rated songs take the place of the Artists shelf, which is left out.
+                        if (shelf.title == "Artists") {
+                            if (ratingHost.supportsSongRatings && ratedSongs.isNotEmpty()) {
+                                item(key = "lyner-rated") { RatedSongsShelf(ratedSongs, onShelfItemClick) }
+                            }
+                            return@forEach
+                        }
                         item(key = "shelf:${shelf.title}") {
                             if (shelf.title == PLAYLISTS) {
                                 val pinnedFirst = shelf.pinnedFirst(pinnedPlaylists)
+                                    .let { it.copy(items = extraPlaylists + it.items) }
                                 PlaylistShelf(
                                     shelf = pinnedFirst,
                                     onItemClick = onShelfItemClick,
@@ -278,6 +256,7 @@ fun LibraryScreen(
                                     onImportSpotifyPlaylist = onImportSpotifyPlaylist,
                                     onShowAll = { onShowAll(pinnedFirst) },
                                     pinnedPlaylists = pinnedPlaylists,
+                                    downloaded = downloaded,
                                 )
                             } else {
                                 LibraryGridShelf(
@@ -285,6 +264,120 @@ fun LibraryScreen(
                                     onItemClick = onShelfItemClick,
                                     onItemLongPress = onShelfItemLongPress,
                                     onShowAll = { onShowAll(shelf) },
+                                    downloaded = downloaded,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+            if (!hasArtistsShelf && ratingHost.supportsSongRatings && ratedSongs.isNotEmpty()) {
+                item(key = "lyner-rated") { RatedSongsShelf(ratedSongs, onShelfItemClick) }
+            }
+        }
+    }
+}
+
+/**
+ * Rated songs as a shelf: pick 1 to 5 stars above, the songs with that many
+ * slide sideways underneath, each with its stars below the title.
+ */
+@Composable
+private fun RatedSongsShelf(
+    rated: List<com.music.bitchord.ui.player.RatedSong>,
+    onClick: (ShelfItem) -> Unit,
+) {
+    val best = rated.maxOfOrNull { it.rating } ?: 5
+    var stars by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableIntStateOf(best) }
+    val shown = rated.filter { it.rating == stars }
+    Column(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 18.dp)) {
+        Row(Modifier.fillMaxWidth().padding(start = PAGE_GUTTER, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                stringResource(Res.string.lyner_rated_songs),
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.weight(1f),
+            )
+            // A story card of the songs with this many stars.
+            if (shown.isNotEmpty()) androidx.compose.material3.IconButton(
+                onClick = { AppUi.host.shareRatedSongs(stars, shown.map { it.item }) },
+            ) {
+                androidx.compose.material3.Icon(
+                    androidx.compose.material.icons.Icons.Rounded.Share, contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onBackground,
+                )
+            }
+        }
+        androidx.compose.foundation.lazy.LazyRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = PAGE_GUTTER),
+            modifier = Modifier.padding(top = 10.dp, bottom = 12.dp),
+        ) {
+            items((1..5).toList()) { value ->
+                val count = rated.count { it.rating == value }
+                androidx.compose.material3.FilterChip(
+                    selected = stars == value,
+                    onClick = { stars = value },
+                    label = { Text("$value ★" + if (count > 0) "  $count" else "") },
+                )
+            }
+        }
+        if (shown.isEmpty()) {
+            Text(
+                stringResource(Res.string.lyner_rated_empty),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = PAGE_GUTTER),
+            )
+        } else {
+            androidx.compose.foundation.lazy.LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = PAGE_GUTTER),
+            ) {
+                items(shown, key = { "rated:" + it.item.videoId }) { song ->
+                    Column(
+                        Modifier.width(132.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable { onClick(song.item) },
+                    ) {
+                        coil3.compose.AsyncImage(
+                            model = song.item.thumbnailUrl,
+                            contentDescription = null,
+                            modifier = Modifier.size(132.dp).clip(RoundedCornerShape(12.dp))
+                                .background(MaterialTheme.colorScheme.surfaceVariant),
+                            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                        )
+                        Spacer(Modifier.size(8.dp))
+                        Text(
+                            song.item.title, color = MaterialTheme.colorScheme.onBackground,
+                            style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            song.item.subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        )
+                        // The stars change the rating right here: tap the one it should be.
+                        Row {
+                            for (value in 1..5) {
+                                Text(
+                                    if (value <= song.rating) "★" else "☆",
+                                    color = Color(0xFFFFC857),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(6.dp))
+                                        .clickable {
+                                            val item = song.item
+                                            com.music.bitchord.ui.player.PlayerPlatform.host.setSongRating(
+                                                com.music.bitchord.data.model.Song(
+                                                    videoId = item.videoId ?: return@clickable,
+                                                    title = item.title,
+                                                    artist = item.subtitle,
+                                                    thumbnailUrl = item.thumbnailUrl,
+                                                ),
+                                                // The star it already has takes the rating off.
+                                                if (value == song.rating) 0 else value,
+                                            )
+                                        }
+                                        .padding(horizontal = 2.dp, vertical = 4.dp),
                                 )
                             }
                         }
@@ -377,6 +470,7 @@ private fun PlaylistShelf(
     onImportSpotifyPlaylist: (() -> Unit)? = null,
     onShowAll: () -> Unit,
     pinnedPlaylists: List<String> = emptyList(),
+    downloaded: Set<String> = emptySet(),
 ) {
     val creationCards: @Composable () -> Unit = {
         Row(horizontalArrangement = Arrangement.spacedBy(LIBRARY_GRID_SPACING)) {
@@ -406,6 +500,7 @@ private fun PlaylistShelf(
         onItemLongPress = onItemLongPress,
         onShowAll = onShowAll,
         pinnedPlaylists = pinnedPlaylists,
+        downloaded = downloaded,
         leadingCard = if (!hasPlaylists) creationCards else null,
         trailingCard = if (hasPlaylists) creationCards else null,
     )
@@ -433,6 +528,7 @@ internal fun LibraryGridShelf(
     leadingCard: (@Composable () -> Unit)? = null,
     trailingCard: (@Composable () -> Unit)? = null,
     pinnedPlaylists: List<String> = emptyList(),
+    downloaded: Set<String> = emptySet(),
 ) {
     val extraCount = (if (leadingCard != null) 1 else 0) + (if (trailingCard != null) 1 else 0)
     val visibleItems = shelf.items.take((LIBRARY_ROW_MAX_ITEMS - extraCount).coerceAtLeast(0))
@@ -456,6 +552,7 @@ internal fun LibraryGridShelf(
                     onClick = { onItemClick(item) },
                     onLongPress = { onItemLongPress(item) },
                     isPinned = item.browseId != null && item.browseId in pinnedPlaylists,
+                    isDownloaded = item.browseId?.let(::releaseKey)?.let { it in downloaded } == true,
                 )
             }
             trailingCard?.let { card -> item(key = "trailing") { card() } }
@@ -492,7 +589,9 @@ fun LibraryGridPage(
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
     onNewPlaylist: (() -> Unit)? = null,
+    downloadedIds: Set<String> = emptySet(),
 ) {
+    val downloaded = remember(downloadedIds) { downloadedIds.map(::releaseKey).toSet() }
     // Re-read live rather than trusting [shelf] to already be sorted: this page
     // is opened from a snapshot (see `AppRoute.LibraryShowAll`), and a
     // pin toggled from this page's own long-press menu must move the card
@@ -531,6 +630,7 @@ fun LibraryGridPage(
                     onLongPress = { onItemLongPress(item) },
                     modifier = Modifier.fillMaxWidth(),
                     isPinned = item.browseId != null && item.browseId in pinnedPlaylists,
+                    isDownloaded = item.browseId?.let(::releaseKey)?.let { it in downloaded } == true,
                 )
             }
         }
@@ -568,3 +668,10 @@ private fun HomeShelf.sortedForLibrary(sort: LibrarySort): HomeShelf = when (sor
 
 /** The library feed whose cards are the account's own — see [PlaylistShelf]. */
 private const val PLAYLISTS = YtMusicRepository.PLAYLISTS_SHELF
+
+/**
+ * One key for a release however it is addressed: its playlist page ("VLPL…"),
+ * its bare id ("PL…") or its downloaded copy ("local:playlist:PL…").
+ */
+internal fun releaseKey(browseId: String): String =
+    browseId.removePrefix("local:playlist:").removePrefix("VL")

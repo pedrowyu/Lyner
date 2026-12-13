@@ -1,4 +1,4 @@
-# BitChord Web
+# Lyner Web
 
 The web player and its companion browser extension. The plan, and the decisions behind it, are in [`docs/web-app-build-prompt.md`](../docs/web-app-build-prompt.md).
 
@@ -46,7 +46,7 @@ corepack pnpm --dir web/extension package
 
 This builds both targets and writes three files to `app/public/downloads/` (git-ignored):
 
-- `bitchord-extension-chrome.zip` and `bitchord-extension-firefox.zip`. Each holds a single folder (`bitchord-extension-<browser>/`), so extracting it in place leaves one folder to load unpacked.
+- `lyner-extension-chrome.zip` and `lyner-extension-firefox.zip`. Each holds a single folder (`lyner-extension-<browser>/`), so extracting it in place leaves one folder to load unpacked.
 - `extension.json`, with the version. The site compares it with the installed extension's version and shows **Update** in the sidebar and an update row on the Extension page when the zip is newer. Bump `version` in `extension/package.json` to publish an update.
 
 `VITE_EXTENSION_CHROME_URL`, `VITE_EXTENSION_FIREFOX_URL` and `VITE_EXTENSION_MANIFEST_URL` override those links, for example to point at store listings.
@@ -59,13 +59,44 @@ Then open `http://localhost:5173/extension`. It shows "Installed", with the vers
 
 | Variable | Where | Default |
 |---|---|---|
-| `BITCHORD_SITE_ORIGINS` | extension build | `https://bitchord.in,https://bitchord-8bw.pages.dev,http://localhost:5173` (store builds leave out localhost). Comma-separated origins the extension serves; replaces the default |
-| `BITCHORD_STORE_BUILD=1` | extension build | Leaves out the dev `key` for a Chrome Web Store upload |
+| `LYNER_SITE_ORIGINS` | extension build | `https://lyner-web.pages.dev,http://localhost:5173` (store builds leave out localhost). Comma-separated origins the extension serves; replaces the default. The player lives at `https://lyner-web.pages.dev` (Cloudflare Pages project `lyner-web`) |
+| `LYNER_STORE_BUILD=1` | extension build | Leaves out the dev `key` for a Chrome Web Store upload |
 | `VITE_EXTENSION_ID_CHROMIUM` | app (`app/.env.local`) | The pinned dev id. Set it for a store-built extension |
-| `VITE_ANDROID_APP_URL` | app | The GitHub releases page |
-| `VITE_PARTY_SERVER_URL` | app (`app/.env.local`, Pages env) | None. The Listen Together server; `vite build` fails without it |
+| `VITE_ANDROID_APP_URL` | app | The Lyner site (https://lyner.pages.dev/) |
+| `VITE_PARTY_SERVER_URL` | app (`app/.env.local`, Pages env) | None. The Listen Together server; `vite build` fails without it. Lyner has no Party server of its own yet — use the same one the Android app ships with, `https://bitchord-listen-together.onrender.com`, until a Lyner-owned server exists |
+| `VITE_PROFILE_SERVER_URL` | app | `https://lyner.pages.dev`. The Souls/profile API origin (the Lyner site) |
+| `VITE_GOOGLE_CLIENT_ID` | app (`app/.env.local`, Pages env) | None. The Google OAuth **web** client id for Lyner profile sign-in. Without it the profile page still shows public profiles and search, but sign-in shows a "not set up yet" notice instead of a button. See below |
+
+### Lyner profile sign-in (Google)
+
+The profile server only accepts a Google access token and asks Drive's
+`about.get` whose it is — the same `drive.appdata` grant the Android app's
+Drive backup already uses. On the web that token comes from a Google Identity
+Services token client, which needs its own **web** OAuth client (the Android
+client can't serve a web origin). One-time setup in the same Google Cloud
+project the Android app uses:
+
+1. **APIs & Services → Credentials → Create Credentials → OAuth client ID → Web application.**
+2. **Authorised JavaScript origins:** add `https://lyner-web.pages.dev` (and
+   `http://localhost:5173` for local development).
+3. **OAuth consent screen:** add the scope
+   `https://www.googleapis.com/auth/drive.appdata` (the same scope the Android
+   app uses). While the consent screen is in testing mode, add the Google
+   accounts that will sign in as test users; publishing it removes that step.
+4. Copy the client id (it ends in `.apps.googleusercontent.com`) into the
+   Cloudflare Pages project `lyner-web` → Settings → Environment variables as
+   `VITE_GOOGLE_CLIENT_ID`, then redeploy. For local development put it in
+   `app/.env.local` instead.
+
+The client id is public by design (it ships in the page's JavaScript); the
+secret stays in Google — there is no client secret for this flow.
 
 ## Deploy (Cloudflare Pages)
+
+> Live at https://lyner-web.pages.dev (Cloudflare Pages project `lyner-web`,
+> same Cloudflare account as the `lyner` site project). If the player ever
+> moves, point `web/extension/site.config.ts` at its new origin
+> (or set `LYNER_SITE_ORIGINS` at extension build time).
 
 | Setting | Value |
 | --- | --- |

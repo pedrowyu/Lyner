@@ -133,7 +133,7 @@ object ListeningStats {
      * watching the track rather than here — see [ListeningRecorder], which holds
      * the same threshold the scrobbler uses.
      */
-    fun record(song: Song, playedMs: Long, countsAsPlay: Boolean, inParty: Boolean = false) {
+    fun record(song: Song, playedMs: Long, countsAsPlay: Boolean, inParty: Boolean = false, inSouls: Boolean = false) {
         if (!ready) return
         if (playedMs <= 0 && !countsAsPlay) return
         if (song.videoId.isBlank()) return
@@ -156,6 +156,11 @@ object ListeningStats {
             track.ms += playedMs
             if (inParty && playedMs > 0) {
                 track.partyDays = track.partyDays + (dayKey to ((track.partyDays[dayKey] ?: 0L) + playedMs))
+            }
+            // A part of the same measured minutes, never added on top of them:
+            // Souls time is already inside track.ms, this only says where it came from.
+            if (inSouls && playedMs > 0) {
+                track.soulsDays = track.soulsDays + (dayKey to ((track.soulsDays[dayKey] ?: 0L) + playedMs))
             }
             track.last = now
             // Filled in as it becomes known: a track queued from search reaches
@@ -850,6 +855,13 @@ object ListeningStats {
                 rankedArtists.firstOrNull { it.title.equals(name, ignoreCase = true) }?.copy(ms = ms, plays = 0)
                     ?: RankedEntry(name, null, ArtistFacts.imageFor(name), ArtistFacts.browseIdFor(name), ms, 0)
             }
+            val soulsTracks = tracks.values.mapNotNull { track ->
+                val ms = track.soulsMs(weekRange)
+                if (ms > 0) track to ms else null
+            }.sortedWith(compareByDescending<Pair<TrackEntry, Long>> { it.second }.thenBy { it.first.id })
+            val topSoulsSong = soulsTracks.firstOrNull()?.let { (track, ms) ->
+                rankedSongs.firstOrNull { it.song.videoId == track.id }?.copy(ms = ms, plays = 0)
+            }
             val busiest = days.entries.maxByOrNull { it.value }
             return ReplaySummary(
                 period = period,
@@ -870,6 +882,9 @@ object ListeningStats {
                 partyMs = partyTracks.sumOf { it.second },
                 topPartySong = topPartySong,
                 topPartyArtist = topPartyArtist,
+                soulsMs = soulsTracks.sumOf { it.second },
+                soulsSongs = soulsTracks.size,
+                topSoulsSong = topSoulsSong,
             )
         }
     }
@@ -1029,7 +1044,15 @@ data class TrackEntry(
     var days: MutableMap<String, DayStats> = mutableMapOf(),
     /** Measured listening time with another connected Party member, by calendar day. */
     var partyDays: Map<String, Long> = emptyMap(),
+    /** Measured listening time while playing from a Souls shared playlist, by calendar day. */
+    var soulsDays: Map<String, Long> = emptyMap(),
 ) {
+    fun soulsMs(range: Pair<LocalDate, LocalDate>? = null): Long =
+        soulsDays.entries.sumOf { (day, ms) ->
+            val date = runCatching { LocalDate.parse(day) }.getOrNull()
+            if (date != null && (range == null || date in range.first..range.second)) ms else 0L
+        }
+
     fun partyMs(range: Pair<LocalDate, LocalDate>? = null): Long =
         partyDays.entries.sumOf { (day, ms) ->
             val date = runCatching { LocalDate.parse(day) }.getOrNull()
@@ -1037,6 +1060,9 @@ data class TrackEntry(
         }
 
     fun absorb(other: TrackEntry) {
+        soulsDays = (soulsDays.keys + other.soulsDays.keys).associateWith { day ->
+            (soulsDays[day] ?: 0L) + (other.soulsDays[day] ?: 0L)
+        }
         partyDays = (partyDays.keys + other.partyDays.keys).associateWith { day ->
             (partyDays[day] ?: 0L) + (other.partyDays[day] ?: 0L)
         }
@@ -1263,6 +1289,11 @@ data class ReplaySummary(
     val partyMs: Long = 0L,
     val topPartySong: RankedSong? = null,
     val topPartyArtist: RankedEntry? = null,
+    /** Minutes measured while a Souls shared playlist was the playing context. */
+    val soulsMs: Long = 0L,
+    /** Distinct songs heard from Souls shared playlists. */
+    val soulsSongs: Int = 0,
+    val topSoulsSong: RankedSong? = null,
 ) {
     val minutes: Long get() = totalMs / 60_000
     val hours: Long get() = totalMs / 3_600_000

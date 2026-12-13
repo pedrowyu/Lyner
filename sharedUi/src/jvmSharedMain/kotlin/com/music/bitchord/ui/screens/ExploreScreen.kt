@@ -16,6 +16,12 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.shadow
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
@@ -68,6 +74,12 @@ fun ExploreScreen(
     modifier: Modifier = Modifier,
     /** The big "Explore" heading; the desktop's pages carry none. */
     showTitle: Boolean = true,
+    /**
+     * Set on the phone, where this page is the Search tab: a search field
+     * heads it (tapping it opens the search screen) and the categories are
+     * drawn as Spotify's coloured tiles.
+     */
+    onSearchClick: (() -> Unit)? = null,
 ) {
     PullToRefresh(
         refreshing = refreshing,
@@ -82,7 +94,9 @@ fun ExploreScreen(
                 contentPadding = contentPadding,
                 modifier = Modifier.fillMaxSize(),
             ) {
-                if (showTitle) {
+                if (onSearchClick != null) {
+                    item(key = "search-head") { SearchHead(onSearchClick) }
+                } else if (showTitle) {
                     item {
                         Text(
                             text = stringResource(Res.string.explore),
@@ -111,7 +125,7 @@ fun ExploreScreen(
                             .distinctBy { it.browseId to it.params }
                             .chunked(columns)
                         items(rows, key = { row -> row.first().let { "${it.browseId}|${it.params}" } }) { row ->
-                            MoodGenreRow(row = row, columns = columns, onCategoryClick = onCategoryClick)
+                            MoodGenreRow(row = row, columns = columns, onCategoryClick = onCategoryClick, tiles = onSearchClick != null)
                         }
                     }
                 }
@@ -125,6 +139,7 @@ private fun MoodGenreRow(
     row: List<MoodGenre>,
     columns: Int,
     onCategoryClick: (MoodGenre) -> Unit,
+    tiles: Boolean = false,
 ) {
     Row(
         horizontalArrangement = Arrangement.spacedBy(MOOD_SPACING),
@@ -133,11 +148,15 @@ private fun MoodGenreRow(
             .padding(bottom = MOOD_SPACING),
     ) {
         row.forEach { item ->
-            MoodGenreCard(
-                item = item,
-                onClick = { onCategoryClick(item) },
-                modifier = Modifier.weight(1f),
-            )
+            if (tiles) {
+                SearchTile(item = item, onClick = { onCategoryClick(item) }, modifier = Modifier.weight(1f))
+            } else {
+                MoodGenreCard(
+                    item = item,
+                    onClick = { onCategoryClick(item) },
+                    modifier = Modifier.weight(1f),
+                )
+            }
         }
         // Short rows keep their cards the size of a full row's.
         repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
@@ -333,3 +352,91 @@ fun MoodGenrePlaylistsScreen(
         }
     }
 }
+
+/** "Search" and the field under it, the way Spotify's Search tab opens. */
+@Composable
+private fun SearchHead(onSearchClick: () -> Unit) {
+    Column(Modifier.padding(start = PAGE_GUTTER, end = PAGE_GUTTER, top = 8.dp, bottom = 18.dp)) {
+        Text(
+            text = stringResource(Res.string.search),
+            style = MaterialTheme.typography.displayLarge,
+            color = MaterialTheme.colorScheme.onBackground,
+        )
+        Spacer(Modifier.height(16.dp))
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .height(54.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .background(Color.White)
+                .clickable(onClick = onSearchClick)
+                .padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            androidx.compose.material3.Icon(
+                imageVector = com.music.bitchord.ui.icons.BitChordIcons.TabSearch,
+                contentDescription = null,
+                tint = Color(0xFF121212),
+                modifier = Modifier.size(24.dp),
+            )
+            Spacer(Modifier.width(12.dp))
+            Text(
+                text = stringResource(Res.string.search_prompt),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = Color(0xFF4A4A4A),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+/**
+ * A category as Spotify's Search draws it: a solid colour, the name in bold
+ * at the top left, and the cover tipped over the bottom right corner.
+ */
+@Composable
+private fun SearchTile(item: MoodGenre, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val base = item.stripeColor?.let { Color(it.toInt()) } ?: fallbackMoodColor(item.title)
+    // YouTube's colours are pastel; deepened so white type sits on them.
+    val fill = lerp(base, Color.Black, .38f)
+    BoxWithConstraints(
+        modifier
+            .aspectRatio(SEARCH_TILE_ASPECT)
+            .clip(RoundedCornerShape(10.dp))
+            .background(fill)
+            .clickable(onClick = onClick),
+    ) {
+        val art = maxHeight * 0.66f
+        item.thumbnailUrl?.let { artwork ->
+            AsyncImage(
+                model = artwork,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .offset(x = art * 0.18f, y = art * 0.08f)
+                    .size(art)
+                    .graphicsLayer { rotationZ = 25f }
+                    .shadow(8.dp, RoundedCornerShape(4.dp))
+                    .clip(RoundedCornerShape(4.dp)),
+            )
+        }
+        Text(
+            text = item.title,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Black,
+            color = Color.White,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .fillMaxWidth(0.68f)
+                .padding(start = 14.dp, top = 12.dp),
+        )
+    }
+}
+
+/** Width over height of a Search tile: a little taller than a mood card. */
+private const val SEARCH_TILE_ASPECT = 1.75f

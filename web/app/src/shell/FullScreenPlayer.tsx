@@ -21,6 +21,7 @@ import { MotionArtwork } from '@/components/music/MotionArtwork';
 import { VideoSurface } from '@/components/music/VideoSurface';
 import { useTrackMotion } from '@/data/apple/motionArt';
 import { sizedArtwork } from '@/lib/artwork';
+import { useT } from '@/i18n';
 import { usePlayer } from '@/state/player';
 import { useUi } from '@/state/ui';
 import { useHasVideo, useVideo } from '@/state/video';
@@ -46,6 +47,7 @@ function useBrowserFullScreen(): boolean {
 
 /** The seek line under the track's names: thicker on hover, with the times beneath its ends. */
 function Scrubber() {
+  const t = useT();
   const { bar, elapsed, remaining, mixLabel, dragging, handlers } = useScrubber();
   return (
     <div className="group/scrub mt-3.5" data-dragging={dragging || undefined}>
@@ -65,7 +67,7 @@ function Scrubber() {
       <div className="relative mt-0.5 flex justify-between type-[500_11px/14px] tabular-nums text-tertiary">
         <span ref={elapsed} />
         <span ref={mixLabel} className="pointer-events-none absolute inset-x-0 text-center text-secondary opacity-0" aria-hidden="true">
-          Mixing
+          {t.player.mixing}
         </span>
         <span ref={remaining} />
       </div>
@@ -81,6 +83,7 @@ const skip = `${transportButton} size-12 text-primary`;
 
 /** Shuffle, previous, play/pause, next, repeat. No volume: the pill keeps that. */
 function Transport() {
+  const t = useT();
   const hasTrack = usePlayer((s) => s.nowPlaying !== null);
   const playing = usePlayer((s) => s.status === 'playing' || s.status === 'buffering');
   const hasNext = usePlayer((s) => s.index + 1 < s.queue.length || s.repeat !== 'off' || (s.autoplay && s.index >= 0));
@@ -90,21 +93,21 @@ function Transport() {
 
   return (
     <div className="mx-auto mt-[clamp(8px,1.6vh,16px)] mb-0 flex h-13 w-[min(100%,315px)] items-center justify-between">
-      <button className={toggle} aria-label="Shuffle" aria-pressed={shuffle} onClick={toggleShuffle}>
+      <button className={toggle} aria-label={t.player.shuffle} aria-pressed={shuffle} onClick={toggleShuffle}>
         <ShuffleIcon size={30} />
       </button>
-      <button className={skip} disabled={!hasTrack} aria-label="Previous" onClick={previous}>
+      <button className={skip} disabled={!hasTrack} aria-label={t.player.previous} onClick={previous}>
         <BackwardIcon size={40} />
       </button>
-      <button className={`${transportButton} size-14 text-primary`} disabled={!hasTrack} aria-label={playing ? 'Pause' : 'Play'} onClick={togglePlay}>
+      <button className={`${transportButton} size-14 text-primary`} disabled={!hasTrack} aria-label={playing ? t.player.pause : t.player.play} onClick={togglePlay}>
         {playing ? <PauseIcon size={48} /> : <PlayIcon size={48} />}
       </button>
-      <button className={skip} disabled={!hasTrack || !hasNext} aria-label="Next" onClick={next}>
+      <button className={skip} disabled={!hasTrack || !hasNext} aria-label={t.player.next} onClick={next}>
         <ForwardIcon size={40} />
       </button>
       <button
         className={toggle}
-        aria-label={repeat === 'one' ? 'Repeat one' : repeat === 'all' ? 'Repeat all' : 'Repeat'}
+        aria-label={repeat === 'one' ? t.player.repeatOne : repeat === 'all' ? t.player.repeatAll : t.player.repeat}
         aria-pressed={repeat !== 'off'}
         onClick={cycleRepeat}
       >
@@ -135,6 +138,7 @@ const IDLE_MS = 3000;
  * beside the lyrics or Up Next, it takes the artwork's place at 16:9.
  */
 export function FullScreenPlayer() {
+  const t = useT();
   const nowPlaying = usePlayer((s) => s.nowPlaying);
   // The queue's row for what's playing: it carries the album and each artist's channel.
   const track = usePlayer((s) => {
@@ -237,7 +241,7 @@ export function FullScreenPlayer() {
       className="fixed inset-0 z-[calc(var(--z-contextual-menus)-2)] isolate animate-enter overflow-hidden text-primary [--art:min(32vw,calc(100dvh-330px),720px)] motion-reduce:[animation-name:fade-in] max-md:[--art:min(84vw,calc(100dvh-330px),420px)]"
       role="dialog"
       aria-modal="true"
-      aria-label="Now Playing"
+      aria-label={t.player.nowPlaying}
       data-full-screen
       data-paused={!playing || undefined}
       onPointerMove={wake}
@@ -252,7 +256,7 @@ export function FullScreenPlayer() {
         </div>
       )}
 
-      <button ref={close} className={`${corner} top-4 left-5`} aria-label="Close" onClick={() => setFullScreen(false)}>
+      <button ref={close} className={`${corner} top-4 left-5`} aria-label={t.player.close} onClick={() => setFullScreen(false)}>
         <X size={20} />
       </button>
       {/* The music video's quality, just inside the full-screen button. */}
@@ -262,7 +266,7 @@ export function FullScreenPlayer() {
       {document.fullscreenEnabled && (
         <button
           className={`${corner} top-4 right-5`}
-          aria-label={browserFullScreen ? 'Exit full screen' : 'Enter full screen'}
+          aria-label={browserFullScreen ? t.player.exitFullScreen : t.player.enterFullScreen}
           onClick={toggleBrowserFullScreen}
         >
           {browserFullScreen ? <Minimize size={18} /> : <Maximize size={18} />}
@@ -286,7 +290,7 @@ export function FullScreenPlayer() {
           className={
             theater ? 'flex w-[min(720px,100%)] min-w-0 flex-col' : `flex w-(--art) min-w-0 flex-col${column ? ' max-md:order-2 max-md:w-full' : ''}`
           }
-          aria-label="Player"
+          aria-label={t.player.player}
         >
           {/* Shrinks a touch while paused, as Apple's does. Beside a column, a music video plays here at 16:9. */}
           <div
@@ -376,7 +380,7 @@ export function FullScreenPlayer() {
         </section>
 
         {showLyrics && (
-          <section className="flex min-h-0 animate-fade-in self-stretch" aria-label="Lyrics">
+          <section className="flex min-h-0 animate-fade-in self-stretch" aria-label={t.player.lyrics}>
             <LyricsPanel variant="full" />
           </section>
         )}
@@ -384,7 +388,7 @@ export function FullScreenPlayer() {
           // Up Next in the right-hand column: the side panel's list, laid out as a column.
           <section
             className="flex min-h-0 animate-fade-in flex-col self-stretch [mask-image:linear-gradient(180deg,#000_calc(100%-80px),transparent)]"
-            aria-label="Up Next"
+            aria-label={t.player.upNext}
           >
             <UpNext />
           </section>
@@ -393,7 +397,7 @@ export function FullScreenPlayer() {
 
       <button
         className={`${corner} bottom-5 left-5 aria-pressed:text-primary`}
-        aria-label="Lyrics"
+        aria-label={t.player.lyrics}
         aria-pressed={showLyrics}
         onClick={() => togglePanel('lyrics')}
       >
@@ -410,7 +414,7 @@ export function FullScreenPlayer() {
       >
         <button
           className={`${chromeButton} ${fadeForVolume} aria-pressed:text-primary`}
-          aria-label="Up Next"
+          aria-label={t.player.upNext}
           aria-pressed={showQueue}
           onClick={() => togglePanel('queue')}
         >

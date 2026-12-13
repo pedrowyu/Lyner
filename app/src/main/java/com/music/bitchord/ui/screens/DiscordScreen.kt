@@ -56,6 +56,7 @@ import coil3.compose.AsyncImage
 import com.music.bitchord.R
 import com.music.bitchord.auth.clearDiscordWebSession
 import com.music.bitchord.data.NerdStats
+import com.music.bitchord.data.discord.DiscordLocalPresence
 import com.music.bitchord.data.discord.DiscordRPC
 import com.music.bitchord.data.discord.SuperProperties
 import com.music.bitchord.data.discord.discordAudioQualityLine
@@ -183,6 +184,11 @@ fun DiscordScreen(
     val nerdStats by NerdStats.current.collectAsStateWithLifecycle()
 
     val connected = token.isNotEmpty()
+    // With the Discord app installed the card goes out through it, with no login
+    // (DiscordLocalPresence), so the presence settings work without an account.
+    val appContext = LocalContext.current
+    val discordAppInstalled = remember { DiscordLocalPresence.isAvailable(appContext) }
+    val canPresent = connected || discordAppInstalled
     val discordIcon = ImageVector.vectorResource(R.drawable.ic_discord)
 
     // Refreshes the cached profile whenever the connected account changes. A
@@ -250,13 +256,17 @@ fun DiscordScreen(
             SettingsRow(
                 icon = discordIcon,
                 title = stringResource(R.string.show_what_playing),
-                subtitle = if (connected) null else stringResource(R.string.connect_account_first),
-                enabled = connected,
+                subtitle = when {
+                    connected -> null
+                    discordAppInstalled -> stringResource(R.string.discord_via_app)
+                    else -> stringResource(R.string.connect_account_first)
+                },
+                enabled = canPresent,
                 trailing = {
                     IosSwitch(
-                        checked = rpcEnabled && connected,
+                        checked = rpcEnabled && canPresent,
                         onCheckedChange = AppSettings::setDiscordRpcEnabled,
-                        enabled = connected,
+                        enabled = canPresent,
                     )
                 },
                 onClick = { AppSettings.setDiscordRpcEnabled(!rpcEnabled) },
@@ -266,12 +276,12 @@ fun DiscordScreen(
                 icon = SfIcons.Label,
                 title = stringResource(R.string.lead_with_song),
                 subtitle = stringResource(R.string.lead_with_song_subtitle),
-                enabled = connected && rpcEnabled,
+                enabled = canPresent && rpcEnabled,
                 trailing = {
                     IosSwitch(
                         checked = useDetails,
                         onCheckedChange = AppSettings::setDiscordUseDetails,
-                        enabled = connected && rpcEnabled,
+                        enabled = canPresent && rpcEnabled,
                     )
                 },
                 onClick = { AppSettings.setDiscordUseDetails(!useDetails) },
@@ -281,12 +291,12 @@ fun DiscordScreen(
                 icon = SfIcons.GraphicEq,
                 title = stringResource(R.string.discord_show_audio_quality),
                 subtitle = stringResource(R.string.discord_show_audio_quality_subtitle),
-                enabled = connected && rpcEnabled,
+                enabled = canPresent && rpcEnabled,
                 trailing = {
                     IosSwitch(
                         checked = showAudioQuality,
                         onCheckedChange = AppSettings::setDiscordShowAudioQuality,
-                        enabled = connected && rpcEnabled,
+                        enabled = canPresent && rpcEnabled,
                     )
                 },
                 onClick = { AppSettings.setDiscordShowAudioQuality(!showAudioQuality) },
@@ -296,19 +306,19 @@ fun DiscordScreen(
                 icon = SfIcons.Tune,
                 title = stringResource(R.string.customize_card),
                 subtitle = stringResource(R.string.customize_card_subtitle),
-                enabled = connected && rpcEnabled,
+                enabled = canPresent && rpcEnabled,
                 trailing = {
                     IosSwitch(
                         checked = advancedMode,
                         onCheckedChange = AppSettings::setDiscordAdvancedMode,
-                        enabled = connected && rpcEnabled,
+                        enabled = canPresent && rpcEnabled,
                     )
                 },
                 onClick = { AppSettings.setDiscordAdvancedMode(!advancedMode) },
             )
         }
 
-        AnimatedVisibility(visible = connected && rpcEnabled && advancedMode) {
+        AnimatedVisibility(visible = canPresent && rpcEnabled && advancedMode) {
             Column(Modifier.fillMaxWidth()) {
                 SettingsGroup(header = stringResource(R.string.presence)) {
                     SettingsRow(

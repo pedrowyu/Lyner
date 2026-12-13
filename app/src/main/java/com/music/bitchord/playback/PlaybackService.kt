@@ -130,6 +130,7 @@ import com.music.bitchord.auth.SignedIn
 import com.music.bitchord.data.LikeState
 import com.music.bitchord.data.NerdStats
 import com.music.bitchord.data.TrackLog
+import com.music.bitchord.data.discord.DiscordLocalPresence
 import com.music.bitchord.data.discord.DiscordRPC
 import com.music.bitchord.data.discord.discordAudioQualityLine
 import com.music.bitchord.data.innertube.PlaybackTracker
@@ -763,6 +764,17 @@ class PlaybackService : MediaLibraryService() {
      * the feature is off or no account is connected. See [DiscordRPC].
      */
     private var discordRpc: DiscordRPC? = null
+
+    /**
+     * The presence published through the Discord app installed on the phone,
+     * used when no account is connected in Lyner. See [DiscordLocalPresence].
+     */
+    @Volatile
+    private var discordLocal: DiscordLocalPresence? = null
+
+    /** When the last local connection attempt ran, so a phone without Discord is asked rarely. */
+    @Volatile
+    private var discordLocalTriedAt = 0L
 
     /**
      * The in-flight presence push. Held so the next one can cancel it: the
@@ -8443,8 +8455,15 @@ class PlaybackService : MediaLibraryService() {
                         }
                     }
                     discordRpc = null
+                    // The local path steps aside for a connected account and
+                    // goes away with the switch; the next push reconnects it
+                    // when it still applies.
+                    closeLocalDiscord()
 
-                    if (token == null) return@collectLatest
+                    if (token == null) {
+                        player?.takeIf { it.isPlaying }?.let(::pushDiscordPresence)
+                        return@collectLatest
+                    }
                     discordRpc = DiscordRPC(this@PlaybackService, token)
                     // A presence that only appeared at the next track change
                     // would make turning the switch on look like it had done
@@ -8536,7 +8555,8 @@ class PlaybackService : MediaLibraryService() {
      * track change.
      */
     private fun pushDiscordPresence(exoPlayer: ExoPlayer) {
-        val rpc = discordRpc ?: return
+        val rpc = discordRpc
+        if (rpc == null && !AppSettings.discordRpcEnabled.value) return
         val song = exoPlayer.currentMediaItem?.toSong() ?: return
         // Read on the main thread, before the push is handed to IO: by the time
         // a coroutine gets to run, the queue may have moved on, and ExoPlayer's
@@ -8561,6 +8581,27 @@ class PlaybackService : MediaLibraryService() {
         discordUpdateJob?.cancel()
         discordPresenceUp = true
         discordUpdateJob = scope.launch(Dispatchers.IO) {
+            if (rpc == null) {
+                val local = localDiscordOrNull() ?: return@launch
+                val sent = local.updateSong(
+                    song = song,
+                    currentPlaybackTimeMillis = positionMs,
+                    durationMillis = durationMs,
+                    playbackSpeed = speed,
+                    useDetails = AppSettings.discordUseDetails.value,
+                    button1Text = AppSettings.discordButton1Text.value,
+                    button1Visible = AppSettings.discordButton1Visible.value,
+                    button2Text = AppSettings.discordButton2Text.value,
+                    button2Visible = AppSettings.discordButton2Visible.value,
+                    activityType = AppSettings.discordActivityType.value,
+                    activityName = AppSettings.discordActivityName.value.ifBlank {
+                        getString(R.string.app_name).removeSuffix(" Dev")
+                    },
+                    audioQuality = audioQuality,
+                )
+                if (!sent) TrackLog.d("BitChord", "Discord app presence not sent", about = song.videoId)
+                return@launch
+            }
             rpc.updateSong(
                 song = song,
                 currentPlaybackTimeMillis = positionMs,
@@ -8586,12 +8627,40 @@ class PlaybackService : MediaLibraryService() {
      * for a reconnect. Discord clears the card on an activity-less presence.
      */
     private fun clearDiscordPresence() {
-        val rpc = discordRpc ?: return
+        val rpc = discordRpc
+        val local = discordLocal
+        if (rpc == null && local == null) return
         if (!discordPresenceUp) return
         discordPresenceUp = false
         discordUpdateJob?.cancel()
         discordUpdateJob = scope.launch(Dispatchers.IO) {
-            runCatching { rpc.close() }
+            if (rpc != null) runCatching { rpc.close() } else runCatching { local?.clear() }
+        }
+    }
+
+    /**
+     * The open connection to the Discord app, opening one when there is none.
+     * Null when Discord is not installed, signed out or refusing; retried at
+     * most every [DISCORD_LOCAL_RETRY_MS] so that costs nothing per track.
+     */
+    private suspend fun localDiscordOrNull(): DiscordLocalPresence? {
+        discordLocal?.takeIf { it.isOpen }?.let { return it }
+        discordLocal?.close()
+        discordLocal = null
+        val now = System.currentTimeMillis()
+        if (now - discordLocalTriedAt < DISCORD_LOCAL_RETRY_MS) return null
+        discordLocalTriedAt = now
+        return DiscordLocalPresence.connectOrNull(this).also { discordLocal = it }
+    }
+
+    /** Clears the card and drops the connection to the Discord app, if there is one. */
+    private fun closeLocalDiscord() {
+        val local = discordLocal ?: return
+        discordLocal = null
+        discordLocalTriedAt = 0L
+        CoroutineScope(Dispatchers.IO).launch {
+            runCatching { local.clear() }
+            local.close()
         }
     }
 
@@ -8728,6 +8797,7 @@ class PlaybackService : MediaLibraryService() {
         // service scope is cancelled a few lines down, and a presence left up
         // would advertise a track that stopped when the process did — until
         // Discord noticed the socket had gone, which can take minutes.
+        closeLocalDiscord()
         discordRpc?.let { rpc ->
             discordRpc = null
             val wasUp = discordPresenceUp
@@ -10596,6 +10666,7 @@ class PlaybackService : MediaLibraryService() {
          * because whatever is tearing down is waiting on it.
          */
         const val DISCORD_TEARDOWN_TIMEOUT_MS = 3_000L
+        const val DISCORD_LOCAL_RETRY_MS = 15_000L
 
         /** Upper bound per range; [PlayerClient.rangeBytesFor] narrows it per client. */
         const val STREAM_CHUNK_BYTES = 1L * 1024 * 1024

@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.components
 
+import com.music.bitchord.playback.playSongs
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -42,6 +43,9 @@ import com.music.bitchord.playback.cast.CastController
 import com.music.bitchord.ui.haptics.Haptic
 import com.music.bitchord.ui.haptics.rememberHaptics
 import dev.chrisbanes.haze.HazeState
+import kotlinx.coroutines.launch
+import com.music.bitchord.playback.toSong
+import androidx.compose.material.icons.rounded.Tv
 
 /**
  * Where to send the music: the receivers on this network, opened from the
@@ -120,6 +124,7 @@ private fun CastDeviceRow(
     name: String,
     connecting: Boolean,
     connected: Boolean,
+    tv: Boolean = false,
     onClick: () -> Unit,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
@@ -134,7 +139,11 @@ private fun CastDeviceRow(
     ) {
         Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
             Icon(
-                imageVector = if (connected) Icons.Rounded.CastConnected else Icons.Rounded.Cast,
+                imageVector = when {
+                    tv -> Icons.Rounded.Tv
+                    connected -> Icons.Rounded.CastConnected
+                    else -> Icons.Rounded.Cast
+                },
                 contentDescription = null,
                 tint = Color.White.copy(alpha = if (connected) 1f else 0.8f),
                 modifier = Modifier.size(20.dp),

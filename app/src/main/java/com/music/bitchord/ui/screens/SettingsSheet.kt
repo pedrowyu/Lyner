@@ -16,6 +16,9 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
+import androidx.core.graphics.drawable.toBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -499,6 +502,13 @@ fun SettingsScreen(
                 // Sits with the account rather than with Playback: a party is up to
                 // five signed-in people, and being signed in is the whole of what
                 // the row needs before it will do anything.
+                // Souls first, with a heart of its own so it no longer reads as a
+                // second Party: one is about who you listen with, the other about
+                // how much you have in common.
+                val soulsSubtitle = stringResource(R.string.souls_settings_subtitle)
+                row("Souls", "match", "friends", "compatibilidade", soulsSubtitle) {
+                    SettingsRow(icon = SfIcons.Heart, title = "Souls", subtitle = soulsSubtitle, onClick = onSouls)
+                }
                 val listenTogetherTitle = stringResource(R.string.listen_together)
                 row(listenTogetherTitle, "jam", "party", "sync", "friends") {
                     SettingsRow(
@@ -510,9 +520,6 @@ fun SettingsScreen(
                         badge = party.members.size.takeIf { party.inParty && it > 1 }?.toString(),
                         onClick = onListenTogether,
                     )
-                }
-                row("Souls", "match", "friends", "compatibilidade") {
-                    SettingsRow(icon = SfIcons.Groups, title = "Souls", onClick = onSouls)
                 }
             }
 
@@ -652,7 +659,7 @@ fun SettingsScreen(
                     title = exportDownloadsTitle,
                     checked = exportDownloads,
                     onCheckedChange = AppSettings::setExportDownloads,
-                    subtitle = "Music/BitChord".takeIf { exportDownloads },
+                    subtitle = "Music/Lyner".takeIf { exportDownloads },
                 )
             }
             val syncPlaylistsTitle = stringResource(R.string.sync_downloaded_playlists)
@@ -1132,6 +1139,11 @@ fun SettingsScreen(
                     },
                     modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
                 )
+            }
+            val appIconTitle = stringResource(R.string.app_icon)
+            row(appIconTitle, "icon", "logo", "launcher") {
+                SettingsRow(icon = SfIcons.Apps, title = appIconTitle)
+                AppIconPicker(Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp))
             }
             val fontTitle = stringResource(R.string.font)
             row(fontTitle, "typeface", "sf pro", "legacy") {
@@ -1771,6 +1783,19 @@ fun SettingsScreen(
                     title = appLanguageTitle,
                     subtitle = stringResource(languageDisplayNameRes(selectedLanguage)),
                     onClick = onAppLanguage,
+                )
+            }
+        }
+
+        // About: its own group under Language — the version and the update check.
+        if (shows(SettingsCategory.ABOUT)) SearchableSettingsGroup(search, header = stringResource(R.string.settings_updates)) {
+            val updatesTitle = stringResource(R.string.settings_updates)
+            row(updatesTitle, "update", "version", "atualização", "about", "sobre") {
+                SettingsRow(
+                    icon = SfIcons.Upgrade,
+                    title = updatesTitle,
+                    subtitle = stringResource(R.string.settings_updates_desc),
+                    onClick = { com.music.bitchord.ui.components.UpdateCenterRequest.open.value = true },
                 )
             }
         }
@@ -2889,6 +2914,8 @@ enum class SettingsCategory(@param:StringRes val title: Int) {
     YOUR_DATA(R.string.your_data),
     MISCELLANEOUS(R.string.miscellaneous),
     LANGUAGE(R.string.language),
+    /** The app's version and the update check: its own page, under Language. */
+    ABOUT(R.string.settings_updates),
     ;
 
     val icon: ImageVector
@@ -2903,6 +2930,7 @@ enum class SettingsCategory(@param:StringRes val title: Int) {
             YOUR_DATA -> SfIcons.YourData
             MISCELLANEOUS -> SfIcons.Miscellaneous
             LANGUAGE -> SfIcons.Language
+            ABOUT -> SfIcons.Upgrade
         }
 }
 
@@ -2921,8 +2949,11 @@ enum class SettingsChoiceKind(@param:StringRes val title: Int) {
 private fun SettingsCategoryList(onOpen: (SettingsCategory) -> Unit) {
     SettingsGroup {
         listOf(SettingsCategory.PLAYBACK, SettingsCategory.APPEARANCE, SettingsCategory.CONTENT_PREFERENCES,
+            // "Avançado" (PERFORMANCE) is no longer listed for Lyner 1.0; its
+            // settings keep their defaults and stay reachable from search.
             SettingsCategory.DOWNLOADS, SettingsCategory.YOUR_DATA, SettingsCategory.LANGUAGE,
-            SettingsCategory.PERFORMANCE).forEachIndexed { index, category ->
+            SettingsCategory.ABOUT,
+            ).forEachIndexed { index, category ->
             if (index > 0) RowDivider()
             SettingsRow(
                 icon = category.icon,
@@ -2942,6 +2973,7 @@ private fun SettingsCategoryList(onOpen: (SettingsCategory) -> Unit) {
                     SettingsCategory.YOUR_DATA -> R.string.lyner_category_your_data_hint
                     SettingsCategory.MISCELLANEOUS -> R.string.lyner_category_miscellaneous_hint
                     SettingsCategory.LANGUAGE -> R.string.lyner_category_language_hint
+                    SettingsCategory.ABOUT -> R.string.settings_updates_desc
                 }),
                 onClick = { onOpen(category) },
             )
@@ -3134,6 +3166,67 @@ internal fun <T> ChoiceGroup(
                         modifier = Modifier.size(20.dp),
                     )
                 }
+            }
+        }
+    }
+}
+
+
+/**
+ * The six home-screen icons, all from the Lyner logo, side by side; the one in
+ * use is ringed. Switching swaps which launcher alias is enabled, so the
+ * launcher may take a moment to redraw it.
+ */
+@Composable
+private fun AppIconPicker(modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    var current by remember { mutableStateOf(com.music.bitchord.AppIcon.current(context)) }
+    androidx.compose.foundation.lazy.LazyRow(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        items(com.music.bitchord.AppIcon.entries.size) { i ->
+            val icon = com.music.bitchord.AppIcon.entries[i]
+            val bitmap = remember(icon) {
+                androidx.core.content.ContextCompat.getDrawable(context, icon.iconRes)
+                    ?.toBitmap(160, 160)?.asImageBitmap()
+            }
+            val selected = icon == current
+            Column(
+                Modifier
+                    .clip(RoundedCornerShape(16.dp))
+                    .clickable {
+                        if (!selected) {
+                            com.music.bitchord.AppIcon.choose(context, icon)
+                            current = icon
+                            android.widget.Toast.makeText(context, R.string.app_icon_applies_on_leave, android.widget.Toast.LENGTH_LONG).show()
+                        }
+                    }
+                    .padding(4.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box(
+                    Modifier.size(64.dp).clip(CircleShape)
+                        .border(
+                            if (selected) 3.dp else 0.dp,
+                            if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
+                            CircleShape,
+                        )
+                        .padding(if (selected) 4.dp else 0.dp)
+                        .clip(CircleShape),
+                ) {
+                    bitmap?.let {
+                        androidx.compose.foundation.Image(it, contentDescription = null, modifier = Modifier.fillMaxSize(),
+                            contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+                    }
+                }
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    stringResource(icon.labelRes),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
             }
         }
     }

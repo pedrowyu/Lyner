@@ -52,6 +52,23 @@ class BucketMathTest {
     }
 
     @Test
+    fun soulsListening_isAPartOfTotalsAndSurvivesMergeSubtractAndEncoding() {
+        val day = "2026-12-05"
+        val next = "2026-12-06"
+        val before = bucket(track("a", 1_000, 1).copy(soulsDays = mapOf(day to 400L)))
+        val extra = bucket(track("a", 600, 1).copy(soulsDays = mapOf(next to 300L)))
+        val merged = BucketMath.plus(before, extra)
+        val entry = merged.tracks.single()
+        assertEquals(700L, entry.soulsMs())
+        assertEquals(1_600L, entry.ms)
+        val date = java.time.LocalDate.parse(next)
+        assertEquals(300L, entry.soulsMs(date to date))
+        assertEquals(extra.tracks.single().soulsDays, BucketMath.minus(merged, before).tracks.single().soulsDays)
+        assertEquals(entry.soulsDays, BucketMath.decode(BucketMath.canonicalBytes(merged)).tracks.single().soulsDays)
+        assertEquals(0L, track("legacy", 500, 1).soulsMs())
+    }
+
+    @Test
     fun plus_addsEveryCounter() {
         val phone = bucket(track("a", 1_000, 1), track("b", 2_000, 2))
         val tablet = bucket(track("a", 500, 1), track("c", 3_000, 3), hour = 8)

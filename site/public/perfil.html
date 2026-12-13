@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Perfil · Lyner</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/style.css">
+<style>
+  body { background: var(--ink); }
+  .profile { max-width: 720px; margin: 0 auto; padding-bottom: 64px; }
+  .banner { height: 220px; background: linear-gradient(135deg, var(--plum), var(--violet)); background-size: cover; background-position: center; }
+  .head { padding: 0 var(--gutter); margin-top: -64px; }
+  .avatar { width: 128px; height: 128px; border-radius: 50%; border: 4px solid var(--ink); background: var(--plum) center/cover; display: grid; place-items: center; font: 800 3rem var(--display); color: var(--mist); }
+  .head h1 { font-size: var(--step-3); margin-top: 14px; }
+  .handle { color: var(--muted); }
+  .bio { margin-top: 12px; }
+  .counts { margin-top: 12px; color: var(--muted); }
+  .counts b { color: var(--mist); }
+  .open { margin-top: 20px; }
+  .lists { padding: 0 var(--gutter); margin-top: 36px; }
+  .lists h2 { font-size: var(--step-1); margin-bottom: 14px; }
+  .row { display: flex; gap: 14px; align-items: center; padding: 10px 0; }
+  .row img, .row .ph { width: 64px; height: 64px; border-radius: 10px; object-fit: cover; background: var(--plum); flex: none; }
+  .row small { display: block; color: var(--muted); }
+  .missing { padding: 120px var(--gutter); text-align: center; color: var(--muted); }
+</style>
+</head>
+<body>
+<main class="profile" id="root">
+  <p class="missing" id="state">Carregando…</p>
+</main>
+<script>
+const handle = decodeURIComponent(location.pathname.replace(/^\/@/, "")).toLowerCase();
+const root = document.getElementById("root");
+const el = (tag, attrs = {}, text) => {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  if (text !== undefined) e.textContent = text;
+  return e;
+};
+const safe = (u) => typeof u === "string" && /^https:\/\//.test(u) ? u : "";
+fetch("/api/profiles/@" + encodeURIComponent(handle)).then((r) => r.ok ? r.json() : Promise.reject(r.status)).then((p) => {
+  document.title = (p.name || "@" + p.handle) + " · Lyner";
+  root.textContent = "";
+  const banner = el("div", { class: "banner" });
+  if (safe(p.banner)) banner.style.backgroundImage = `url("${safe(p.banner)}")`;
+  root.append(banner);
+  const head = el("section", { class: "head" });
+  const avatar = el("div", { class: "avatar" });
+  if (safe(p.avatar)) avatar.style.backgroundImage = `url("${safe(p.avatar)}")`;
+  else avatar.textContent = (p.name || p.handle || "?").slice(0, 1).toUpperCase();
+  head.append(avatar, el("h1", {}, p.name || "@" + p.handle), el("div", { class: "handle" }, "@" + p.handle));
+  if (p.bio) head.append(el("p", { class: "bio" }, p.bio));
+  const counts = el("p", { class: "counts" });
+  counts.append(el("b", {}, String(p.followers)), " seguidores · ", el("b", {}, String(p.following)), " seguindo");
+  head.append(counts);
+  const open = el("a", { class: "pill big open", href: "bitchord://profile?h=" + encodeURIComponent(p.handle) }, "Abrir no Lyner");
+  head.append(open);
+  root.append(head);
+  const lists = el("section", { class: "lists" });
+  lists.append(el("h2", {}, "Playlists"));
+  if (!p.playlists.length) lists.append(el("p", { class: "handle" }, "Nenhuma playlist pública ainda."));
+  for (const pl of p.playlists) {
+    const row = el("div", { class: "row" });
+    row.append(safe(pl.cover) ? el("img", { src: safe(pl.cover), alt: "" }) : el("div", { class: "ph" }));
+    const text = el("div");
+    text.append(el("strong", {}, pl.title), el("small", {}, pl.count + (pl.count === 1 ? " música" : " músicas")));
+    row.append(text);
+    lists.append(row);
+  }
+  root.append(lists);
+}).catch(() => {
+  document.getElementById("state").textContent = "Perfil não encontrado.";
+});
+</script>
+</body>
+</html>

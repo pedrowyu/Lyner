@@ -7,7 +7,11 @@ import { startLivePresence } from '@/playback/livePresence';
 import { Outlet } from 'react-router';
 import { PrefetchLink } from '@/components/PrefetchLink';
 import { config } from '@/config';
+import { catchUpIfStale } from '@/data/backup/sync';
+import { startListeningRecorder } from '@/data/backup/recorder';
+import { startNowPlayingReporting } from '@/data/profile/nowPlaying';
 import { useExtension } from '@/extension/useExtension';
+import { useT } from '@/i18n';
 import { isMobileBrowser } from '@/lib/platform';
 import { useUi } from '@/state/ui';
 import { useKeyboardShortcuts } from './useKeyboardShortcuts';
@@ -27,6 +31,7 @@ const FullScreenPlayer = lazy(() => import('./FullScreenPlayer').then((m) => ({ 
  * player pill, the side panel, and the bottom band when there is one.
  */
 export function AppShell() {
+  const t = useT();
   useKeyboardShortcuts();
   useDiscordPresence();
   // Listen Together: pick a party back up after a reload, and keep the player in step with it.
@@ -36,6 +41,20 @@ export function AppShell() {
   }, []);
   // Plays into the account's YouTube Music history (Settings › Share Listening Activity).
   useEffect(() => startHistoryReporting(), []);
+  // Tells friends what is playing (Friends › Show what I'm listening to).
+  useEffect(() => startNowPlayingReporting(), []);
+  // Records what is played into this browser's listening history, for the
+  // Replay and the Drive backup (Settings › Backup).
+  useEffect(() => startListeningRecorder(), []);
+  // Pulls other devices' listening when the tab comes back, if it is stale.
+  useEffect(() => {
+    const onVisible = (): void => {
+      if (!document.hidden) catchUpIfStale();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    catchUpIfStale();
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, []);
   // Counts this tab in the "listening now" figure beside the phone and PC apps.
   useEffect(() => startLivePresence(), []);
   const extension = useExtension();
@@ -47,11 +66,11 @@ export function AppShell() {
   if (mobile) {
     banner = (
       <Banner
-        title="BitChord is better in the app."
-        detail="Phone browsers can’t run the BitChord extension. The Android app has everything."
+        title={t.banner.appTitle}
+        detail={t.banner.appDetail}
         action={
           <a className={bannerButtonClass} href={config.androidAppUrl} target="_blank" rel="noreferrer">
-            Get the App
+            {t.banner.getApp}
           </a>
         }
       />
@@ -59,11 +78,11 @@ export function AppShell() {
   } else if (extension.state === 'missing' && !bannerDismissed) {
     banner = (
       <Banner
-        title="Play YouTube Music with the BitChord extension."
-        detail="Playback, YouTube Music sign-in, Spotify and Discord need the extension. Addons and lyrics work without it."
+        title={t.banner.extTitle}
+        detail={t.banner.extDetail}
         action={
           <PrefetchLink className={bannerButtonClass} to="/extension">
-            Get the Extension
+            {t.banner.getExtension}
           </PrefetchLink>
         }
         onDismiss={dismissBanner}

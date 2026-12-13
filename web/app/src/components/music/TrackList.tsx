@@ -4,6 +4,7 @@ import { PrefetchLink } from '@/components/PrefetchLink';
 import { PauseIcon, PlayIcon } from '@/components/icons/Transport';
 import type { ArtistRef, Track } from '@/data/music/types';
 import { usePlayer } from '@/state/player';
+import { useT } from '@/i18n';
 import { Artwork } from './Artwork';
 import { ExplicitBadge } from './ExplicitBadge';
 import { albumHref, artistHref, formatDuration } from './links';
@@ -93,6 +94,7 @@ interface RowProps {
 }
 
 function Row({ track, variant, position, fallbackArtwork, onPlayRow }: RowProps) {
+  const t = useT();
   const current = usePlayer((s) => s.nowPlaying?.videoId === track.videoId);
   const playing = usePlayer((s) => s.nowPlaying?.videoId === track.videoId && (s.status === 'playing' || s.status === 'buffering'));
   const togglePlay = usePlayer((s) => s.togglePlay);
@@ -105,7 +107,7 @@ function Row({ track, variant, position, fallbackArtwork, onPlayRow }: RowProps)
       data-variant={variant}
       data-current={current || undefined}
       data-unavailable={unavailable}
-      title={unavailable === 'matching' ? 'Looking for this on YouTube Music…' : unavailable === 'missing' ? 'Not found on YouTube Music' : undefined}
+      title={unavailable === 'matching' ? t.trackList.lookingFor : unavailable === 'missing' ? t.trackList.notFoundOnYt : undefined}
       onDoubleClick={onPlay}
     >
       <div className={`${cell} gap-3`}>
@@ -117,7 +119,7 @@ function Row({ track, variant, position, fallbackArtwork, onPlayRow }: RowProps)
                 // The playing row's marker: a still play glyph over the artwork (or where the number was).
                 <span
                   className="absolute inset-0 grid place-items-center rounded-artwork-sm bg-[rgb(0_0_0/0.45)] text-white group-hover/row:invisible"
-                  aria-label="Now playing"
+                  aria-label={t.trackList.nowPlaying}
                 >
                   <PlayIcon size={18} />
                 </span>
@@ -126,7 +128,7 @@ function Row({ track, variant, position, fallbackArtwork, onPlayRow }: RowProps)
           ) : (
             <span className="type-body text-secondary group-hover/row:invisible">
               {current ? (
-                <span className="grid place-items-center text-primary group-hover/row:invisible" aria-label="Now playing">
+                <span className="grid place-items-center text-primary group-hover/row:invisible" aria-label={t.trackList.nowPlaying}>
                   <PlayIcon size={14} />
                 </span>
               ) : (
@@ -138,7 +140,7 @@ function Row({ track, variant, position, fallbackArtwork, onPlayRow }: RowProps)
             className={`absolute inset-0 grid place-items-center rounded-artwork-sm opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100 group-data-unavailable/row:hidden ${
               variant === 'playlist' ? 'bg-lockup-hover text-white' : 'text-primary'
             }`}
-            aria-label={playing ? `Pause ${track.title}` : `Play ${track.title}`}
+            aria-label={playing ? t.trackList.pause(track.title) : t.trackList.play(track.title)}
             onClick={onPlay}
             disabled={!!unavailable}
           >
@@ -183,7 +185,7 @@ function Row({ track, variant, position, fallbackArtwork, onPlayRow }: RowProps)
       <div className={`${cell} ${time[variant]} ${dimmed}`}>
         {/* The ⋯ button (TrackMenu) takes the time's place on hover, as Apple's rows do. */}
         <span className={unavailable ? undefined : 'group-focus-within/row:invisible group-hover/row:invisible group-has-[[data-open]]/row:invisible'}>
-          {unavailable === 'missing' ? 'Not found' : formatDuration(track.durationSec)}
+          {unavailable === 'missing' ? t.trackList.notFound : formatDuration(track.durationSec)}
         </span>
         {!unavailable && (
           <TrackMenu
@@ -197,12 +199,13 @@ function Row({ track, variant, position, fallbackArtwork, onPlayRow }: RowProps)
 }
 
 function Header() {
+  const t = useT();
   return (
     <div className={`grid h-8 items-center ${playlistColumns} type-callout-emphasized text-secondary max-md:hidden`} aria-hidden="true">
-      <div className={`${cell} gap-3 ps-[7px]`}>Song</div>
-      <div className={secondary}>Artist</div>
-      <div className={tertiary}>Album</div>
-      <div className={`${cell} ${time.playlist}`}>Time</div>
+      <div className={`${cell} gap-3 ps-[7px]`}>{t.trackList.song}</div>
+      <div className={secondary}>{t.trackList.artist}</div>
+      <div className={tertiary}>{t.trackList.album}</div>
+      <div className={`${cell} ${time.playlist}`}>{t.trackList.time}</div>
     </div>
   );
 }
@@ -213,6 +216,7 @@ function Header() {
  * are virtualized against the page's scroll container (prompt §3).
  */
 export function TrackList({ tracks, variant, fallbackArtwork, fallbackArtists, onNearEnd, source }: TrackListProps) {
+  const t = useT();
   const playRow = (i: number) => {
     // Rows from another catalogue that found no YouTube Music song stay out of the queue.
     if (source) {
@@ -243,7 +247,7 @@ export function TrackList({ tracks, variant, fallbackArtwork, fallbackArtists, o
   }, [last?.index, tracks.length, virtual, onNearEnd]);
 
   return (
-    <div className="mx-(--body-gutter) type-callout text-secondary" data-variant={variant} role="table" aria-label="Songs">
+    <div className="mx-(--body-gutter) type-callout text-secondary" data-variant={variant} role="table" aria-label={t.trackList.songs}>
       {variant === 'playlist' && <Header />}
       <div ref={container}>
         {virtual ? (

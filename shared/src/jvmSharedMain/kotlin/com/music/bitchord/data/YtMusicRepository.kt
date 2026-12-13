@@ -600,17 +600,52 @@ object YtMusicRepository {
             val likedSongs = likedPage?.songs.orEmpty()
             val likedIds = likedSongs.mapTo(HashSet()) { it.videoId }
             LikeState.seedLiked(likedIds)
+            val librarySongs = added.await().filterNot { it.videoId in likedIds }
             LibraryPage(
                 likedSongs = likedSongs,
                 // Thumbs-up'd tracks are also in the library feed; only what
                 // the "Liked Music" list doesn't already cover is worth a
                 // second section.
-                librarySongs = added.await().filterNot { it.videoId in likedIds },
-                shelves = shelves,
+                librarySongs = librarySongs,
+                shelves = shelves.map { if (it.title == "Artists") recountArtists(it, likedSongs + librarySongs) else it },
                 likedContinuation = likedPage?.continuation,
             )
         }
     }
+
+    /**
+     * YouTube's "Artists" feed counts only the songs saved to the library, so
+     * an artist whose songs were all liked read "1 song" however many there
+     * were. Counted again over the liked and saved songs the page already
+     * has, keeping YouTube's figure when it is the larger one.
+     */
+    internal fun recountArtists(shelf: HomeShelf, songs: List<Song>): HomeShelf {
+        val separators = Regex("\\s*(?:,|&|\\be\\b|\\band\\b|\\by\\b|\\bx\\b|feat\\.?|ft\\.?|•)\\s*", RegexOption.IGNORE_CASE)
+        val counts = HashMap<String, Int>()
+        songs.distinctBy { it.videoId }.forEach { song ->
+            song.artist.split(separators).map { it.trim().lowercase() }.filter { it.isNotEmpty() }.toSet()
+                .forEach { counts[it] = (counts[it] ?: 0) + 1 }
+        }
+        val number = Regex("\\d[\\d.,\\s]*")
+        return shelf.copy(items = shelf.items.map { item ->
+            val mine = counts[item.title.trim().lowercase()] ?: 0
+            val match = number.find(item.subtitle) ?: return@map item
+            val theirs = match.value.filter { it.isDigit() }.toIntOrNull() ?: return@map item
+            if (mine <= theirs) return@map item
+            var subtitle = item.subtitle.replaceRange(match.range, "$mine ")
+            if (theirs == 1) subtitle = PLURALS.entries.fold(subtitle) { acc, (one, many) ->
+                acc.replace(Regex("\\b" + one + "\\b"), many)
+            }
+            item.copy(subtitle = subtitle.replace(Regex("\\s+"), " ").trim())
+        })
+    }
+
+    /** "1 song" to "2 songs" in the languages YouTube answers this app in most. */
+    private val PLURALS = linkedMapOf(
+        "song" to "songs", "música" to "músicas", "canción" to "canciones", "chanson" to "chansons",
+        "Song" to "Songs", "brano" to "brani", "titre" to "titres", "utwór" to "utwory", "şarkı" to "şarkı",
+        "lagu" to "lagu", "bài hát" to "bài hát",
+    )
 
     /**
      * Finishes syncing the liked collection into [LikeState], following
