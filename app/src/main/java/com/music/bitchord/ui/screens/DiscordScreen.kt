@@ -188,6 +188,7 @@ fun DiscordScreen(
     // (DiscordLocalPresence), so the presence settings work without an account.
     val appContext = LocalContext.current
     val discordAppInstalled = remember { DiscordLocalPresence.isAvailable(appContext) }
+    val localPresenceStatus by DiscordLocalPresence.status.collectAsStateWithLifecycle()
     val canPresent = connected || discordAppInstalled
     val discordIcon = ImageVector.vectorResource(R.drawable.ic_discord)
 
@@ -258,7 +259,9 @@ fun DiscordScreen(
                 title = stringResource(R.string.show_what_playing),
                 subtitle = when {
                     connected -> null
-                    discordAppInstalled -> stringResource(R.string.discord_via_app)
+                    discordAppInstalled -> localPresenceStatus.ifBlank {
+                        stringResource(R.string.discord_via_app)
+                    }
                     else -> stringResource(R.string.connect_account_first)
                 },
                 enabled = canPresent,
