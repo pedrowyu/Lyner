@@ -46,6 +46,8 @@ class DiscordLocalPresence private constructor(
     private val connection: IDiscordRpcConnection,
     private val closedFlag: AtomicBoolean,
 ) {
+    private val released = AtomicBoolean(false)
+
     val isOpen: Boolean
         get() = !closedFlag.get() &&
             runCatching { connection.asBinder().isBinderAlive }.getOrDefault(false)
@@ -112,7 +114,8 @@ class DiscordLocalPresence private constructor(
     fun clear(): Boolean = send(frame(JSONObject.NULL))
 
     fun close() {
-        if (!closedFlag.compareAndSet(false, true)) return
+        if (!released.compareAndSet(false, true)) return
+        closedFlag.set(true)
         runCatching { connection.disconnect() }
         runCatching { context.unbindService(serviceConnection) }
     }
@@ -213,7 +216,8 @@ class DiscordLocalPresence private constructor(
                     val ok = runCatching { app.bindService(intent, conn, Context.BIND_AUTO_CREATE) }
                         .onFailure { Log.w(TAG, "bindService threw for $component", it) }
                         .getOrDefault(false)
-                    if (!ok) finish(null)
+                    if (ok) cont.invokeOnCancellation { runCatching { app.unbindService(conn) } }
+                    else finish(null)
                 }
             } ?: run {
                 connectionRef?.let { c -> runCatching { app.unbindService(c) } }

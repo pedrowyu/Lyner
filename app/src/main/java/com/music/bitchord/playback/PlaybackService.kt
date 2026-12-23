@@ -8425,13 +8425,14 @@ class PlaybackService : MediaLibraryService() {
             combine(
                 AppSettings.discordToken,
                 AppSettings.discordRpcEnabled,
-            ) { token, enabled -> token.takeIf { enabled && it.isNotBlank() } }
+            ) { token, enabled -> enabled to token.takeIf { enabled && it.isNotBlank() } }
                 .distinctUntilChanged()
-                .collectLatest { token ->
+                .collectLatest { (enabled, token) ->
                     // Torn down before anything is built, so switching accounts
                     // can't leave the old one's socket up publishing under a
                     // profile the user has just disconnected.
                     discordUpdateJob?.cancel()
+                    discordUpdateJob?.join()
                     discordRpc?.let { rpc ->
                         val wasUp = discordPresenceUp
                         discordPresenceUp = false
@@ -8459,7 +8460,10 @@ class PlaybackService : MediaLibraryService() {
                     // goes away with the switch; the next push reconnects it
                     // when it still applies.
                     closeLocalDiscord()
+                    discordPresenceUp = false
+                    discordLocalTriedAt = 0L
 
+                    if (!enabled) return@collectLatest
                     if (token == null) {
                         player?.takeIf { it.isPlaying }?.let(::pushDiscordPresence)
                         return@collectLatest
@@ -8470,6 +8474,19 @@ class PlaybackService : MediaLibraryService() {
                     // nothing for the length of a song.
                     player?.takeIf { it.isPlaying }?.let(::pushDiscordPresence)
                 }
+        }
+
+        // A refused or disconnected local service should recover even during a long track.
+        scope.launch {
+            while (isActive) {
+                delay(DISCORD_LOCAL_RETRY_MS)
+                if (AppSettings.discordRpcEnabled.value &&
+                    AppSettings.discordToken.value.isBlank() &&
+                    discordLocal?.isOpen != true && discordUpdateJob?.isActive != true
+                ) {
+                    player?.takeIf { it.isPlaying }?.let(::pushDiscordPresence)
+                }
+            }
         }
 
         // The card's own contents, plus the playback rate — which is not
@@ -8556,7 +8573,7 @@ class PlaybackService : MediaLibraryService() {
      */
     private fun pushDiscordPresence(exoPlayer: ExoPlayer) {
         val rpc = discordRpc
-        if (rpc == null && !AppSettings.discordRpcEnabled.value) return
+        if (!AppSettings.discordRpcEnabled.value) return
         val song = exoPlayer.currentMediaItem?.toSong() ?: return
         // Read on the main thread, before the push is handed to IO: by the time
         // a coroutine gets to run, the queue may have moved on, and ExoPlayer's
@@ -8629,8 +8646,7 @@ class PlaybackService : MediaLibraryService() {
     private fun clearDiscordPresence() {
         val rpc = discordRpc
         val local = discordLocal
-        if (rpc == null && local == null) return
-        if (!discordPresenceUp) return
+        if (!discordPresenceUp && discordUpdateJob?.isActive != true) return
         discordPresenceUp = false
         discordUpdateJob?.cancel()
         discordUpdateJob = scope.launch(Dispatchers.IO) {

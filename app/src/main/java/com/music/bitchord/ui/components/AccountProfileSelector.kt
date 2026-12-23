@@ -1,7 +1,5 @@
 package com.music.bitchord.ui.components
 
-import androidx.compose.material.icons.rounded.ChatBubbleOutline
-import androidx.compose.material.icons.rounded.Group
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -178,19 +176,6 @@ fun AccountProfileSelector(
                                 )
                             }
                             Icon(Icons.Rounded.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    }
-                    // Friends, then Messages, under the profile.
-                    item {
-                        SocialMenuRow(stringResource(R.string.friends_title), Icons.Rounded.Group) {
-                            com.music.bitchord.data.profile.ProfileClient.openRequest.value = "#friends"
-                            open()
-                        }
-                    }
-                    item {
-                        SocialMenuRow(stringResource(R.string.messages_title), Icons.Rounded.ChatBubbleOutline) {
-                            com.music.bitchord.data.profile.ProfileClient.openRequest.value = "#messages"
-                            open()
                         }
                     }
                 }
