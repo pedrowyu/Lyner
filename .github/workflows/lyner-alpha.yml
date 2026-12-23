@@ -25,3 +25,4 @@ jobs:
           name: lyner-alpha-test
           path: app/build/outputs/apk/dev/debug/*.apk
           if-no-files-found: error
+          retention-days: 7
