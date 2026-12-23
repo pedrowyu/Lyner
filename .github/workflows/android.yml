@@ -81,3 +81,5 @@ jobs:
         name: lyner-prod-release-signed
         path: app/build/outputs/apk/prod/release/*.apk
         if-no-files-found: error
+
+retention-days: 7
