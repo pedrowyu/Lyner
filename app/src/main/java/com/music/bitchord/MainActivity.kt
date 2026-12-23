@@ -7018,7 +7018,7 @@ private fun LynerNotificationBell() {
             kotlinx.coroutines.delay(60_000)
         }
     }
-    val any = unread.first + unread.second > 0
+    val any = unread.first > 0
     IconButton(
         onClick = { com.music.bitchord.data.profile.ProfileClient.openRequest.value = "#notifications" },
         modifier = Modifier.size(40.dp),

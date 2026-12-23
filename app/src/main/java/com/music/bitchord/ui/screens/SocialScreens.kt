@@ -474,7 +474,6 @@ private fun Bubble(
 internal fun NotificationsPage(
     onOpenProfile: (String) -> Unit,
     onOpenPlaylist: (String, String) -> Unit,
-    onMessages: () -> Unit,
 ) {
     val context = LocalContext.current
     var data by remember { mutableStateOf<JSONObject?>(null) }
@@ -484,12 +483,8 @@ internal fun NotificationsPage(
     }
     PageTitle(stringResource(R.string.notifications_title))
     val d = data ?: return
-    val unreadMessages = d.optInt("unread_messages")
-    if (unreadMessages > 0) {
-        PersonRow("", "✉", "", stringResource(R.string.notifications_unread_messages, unreadMessages), badge = unreadMessages, onClick = onMessages)
-    }
     val list = d.optJSONArray("notifications") ?: JSONArray()
-    if (list.length() == 0 && unreadMessages == 0) Faint(stringResource(R.string.notifications_empty))
+    if (list.length() == 0) Faint(stringResource(R.string.notifications_empty))
     for (i in 0 until list.length()) {
         val n = list.getJSONObject(i)
         val actor = n.optJSONObject("actor") ?: continue
@@ -624,11 +619,13 @@ internal fun FollowedPlaylists(onOpenPlaylist: (String, String) -> Unit) {
 internal object NowPlayingReport {
     val current = kotlinx.coroutines.flow.MutableStateFlow<Song?>(null)
     val playing = kotlinx.coroutines.flow.MutableStateFlow(false)
+    val sharingRevision = kotlinx.coroutines.flow.MutableStateFlow(0)
     private fun prefs(context: android.content.Context) =
         context.getSharedPreferences("lyner_now_playing", android.content.Context.MODE_PRIVATE)
     fun enabled(context: android.content.Context) = prefs(context).getBoolean("share", true)
     fun setEnabled(context: android.content.Context, on: Boolean) {
         prefs(context).edit().putBoolean("share", on).apply()
+        sharingRevision.value += 1
         if (!on) kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch { runCatching { ProfileClient.nowPlaying(context.applicationContext, null) } }
     }
 }
@@ -640,7 +637,8 @@ fun LynerNowPlayingReporter(song: Song?, playing: Boolean) {
     val active by ProfileClient.active.collectAsState()
     LaunchedEffect(song?.videoId) { NowPlayingReport.current.value = song }
     LaunchedEffect(playing) { NowPlayingReport.playing.value = playing }
-    LaunchedEffect(song?.videoId, playing, active?.handle) {
+    val sharingRevision by NowPlayingReport.sharingRevision.collectAsState()
+    LaunchedEffect(song?.videoId, playing, active?.handle, sharingRevision) {
         if (song == null || !playing || active?.handle == null || !NowPlayingReport.enabled(context)) return@LaunchedEffect
         delay(3_000) // a skip through several songs reports only the one kept
         while (true) {

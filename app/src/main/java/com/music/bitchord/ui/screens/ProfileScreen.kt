@@ -90,9 +90,6 @@ private sealed interface ProfilePage {
     data object Find : ProfilePage
     data class People(val handle: String, val which: String) : ProfilePage
     data class Playlist(val handle: String, val id: String) : ProfilePage
-    data object Friends : ProfilePage
-    data object Messages : ProfilePage
-    data class Chat(val handle: String) : ProfilePage
     data object Notifications : ProfilePage
 }
 
@@ -141,15 +138,10 @@ internal fun ProfileScreen(
     val requested by ProfileClient.openRequest.collectAsState()
     LaunchedEffect(requested) {
         val handle = requested ?: return@LaunchedEffect
-        // "#friends", "#messages", "#notifications", "#chat:handle": the menu
-        // and the bell; anything else is a handle.
-        // Friends, Messages and the bell open on their own, so going back
-        // leaves the profile for where the listener was (Home, usually).
+        // Old social shortcuts return to the profile; notifications remain available.
         stack = when {
-            handle == "#friends" -> listOf(ProfilePage.Friends)
-            handle == "#messages" -> listOf(ProfilePage.Messages)
+            handle == "#friends" || handle == "#messages" || handle.startsWith("#chat:") -> listOf(ProfilePage.View(null))
             handle == "#notifications" -> listOf(ProfilePage.Notifications)
-            handle.startsWith("#chat:") -> listOf(ProfilePage.Chat(handle.removePrefix("#chat:")))
             else -> listOf(ProfilePage.View(null), ProfilePage.View(handle))
         }
         ProfileClient.openRequest.value = null
@@ -174,16 +166,6 @@ internal fun ProfileScreen(
         }
     }
 
-    // A conversation is its own screen: the box to write in stays put above the player.
-    val chatWith = (page as? ProfilePage.Chat)?.handle
-    if (chatWith != null && active?.handle != null) {
-        ChatPage(
-            chatWith, contentPadding, onPlay = onPlay,
-            onOpenPlaylist = { h, id -> open(ProfilePage.Playlist(h, id)) },
-            onOpenProfile = { open(ProfilePage.View(it)) },
-        )
-        return
-    }
     Column(
         Modifier
             .fillMaxSize()
@@ -218,9 +200,6 @@ internal fun ProfileScreen(
                     onAddAccount = { signIn(pick = true) },
                     onSignOut = { run { ProfileClient.signOut(context, me); stack = listOf(ProfilePage.View(null)) } },
                     onOpenSettings = onOpenSettings,
-                    onFriends = { open(ProfilePage.Friends) },
-                    onMessages = { open(ProfilePage.Messages) },
-                    onChat = { open(ProfilePage.Chat(it)) },
                     run = ::run,
                 )
                 ProfilePage.Edit -> EditProfile(me, busy, top = contentPadding.calculateTopPadding(), run = ::run, onDone = { stack = stack.dropLast(1) })
@@ -228,15 +207,9 @@ internal fun ProfileScreen(
                 ProfilePage.Find -> FindPeople(onOpen = { open(ProfilePage.View(it)) })
                 is ProfilePage.People -> PeopleList(page.handle, page.which, onOpen = { open(ProfilePage.View(it)) })
                 is ProfilePage.Playlist -> PublicPlaylist(page.handle, page.id, mine = page.handle == me.handle, onPlay = onPlay)
-                ProfilePage.Friends -> FriendsPage(
-                    onOpenProfile = { open(ProfilePage.View(it)) }, onPlay = onPlay, onMessages = { open(ProfilePage.Messages) },
-                )
-                ProfilePage.Messages -> MessagesPage(onOpenChat = { open(ProfilePage.Chat(it)) })
-                is ProfilePage.Chat -> Unit
                 ProfilePage.Notifications -> NotificationsPage(
                     onOpenProfile = { open(ProfilePage.View(it)) },
                     onOpenPlaylist = { h, id -> open(ProfilePage.Playlist(h, id)) },
-                    onMessages = { open(ProfilePage.Messages) },
                 )
             }
         }
@@ -296,9 +269,6 @@ private fun ProfileView(
     onAddAccount: () -> Unit,
     onSignOut: () -> Unit,
     onOpenSettings: () -> Unit,
-    onFriends: () -> Unit,
-    onMessages: () -> Unit,
-    onChat: (String) -> Unit,
     run: (suspend () -> Unit) -> Unit,
 ) {
     val context = LocalContext.current
@@ -372,9 +342,6 @@ private fun ProfileView(
                 colors = ButtonDefaults.buttonColors(containerColor = if (following) SoulsRaised else SoulsViolet),
                 shape = RoundedCornerShape(50),
             ) { Text(stringResource(if (following) R.string.profile_following_button else R.string.profile_follow)) }
-            OutlinedButton(onClick = { onChat(shown) }, shape = RoundedCornerShape(50)) {
-                Text(stringResource(R.string.messages_send_message), color = Color.White)
-            }
         }
         Spacer(Modifier.weight(1f))
         IconButton(onClick = {
@@ -403,10 +370,19 @@ private fun ProfileView(
     }
 
     if (mine) {
-        // Friends and Messages, right under the profile.
-        Row(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            OutlinedButton(onClick = onFriends, shape = RoundedCornerShape(50)) { Text(stringResource(R.string.friends_title), color = Color.White) }
-            OutlinedButton(onClick = onMessages, shape = RoundedCornerShape(50)) { Text(stringResource(R.string.messages_title), color = Color.White) }
+        // Keep the listener's privacy control accessible after removing Friends.
+        var sharing by remember(active.id) { mutableStateOf(NowPlayingReport.enabled(context)) }
+        Row(
+            Modifier.padding(horizontal = 20.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(SoulsSurface)
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(stringResource(R.string.friends_share_listening), color = Color.White, modifier = Modifier.weight(1f))
+            Switch(
+                checked = sharing,
+                onCheckedChange = { sharing = it; NowPlayingReport.setEnabled(context, it) },
+                colors = SwitchDefaults.colors(checkedTrackColor = SoulsViolet),
+            )
         }
         FollowedPlaylists(onOpenPlaylist = onPlaylist)
         Spacer(Modifier.height(10.dp))
